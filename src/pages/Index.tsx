@@ -1,12 +1,96 @@
-// Update this page (the content is just a fallback if you fail to update the page)
+import { useState } from 'react';
+import { Cloud } from 'lucide-react';
+import CloudBackground from '@/components/CloudBackground';
+import Header from '@/components/Header';
+import ProductCard from '@/components/ProductCard';
+import ProductSheet from '@/components/ProductSheet';
+import CategoryFilter from '@/components/CategoryFilter';
+import { useStore } from '@/context/StoreContext';
+import { Product } from '@/types';
 
 const Index = () => {
+  const { products } = useStore();
+  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [isSheetOpen, setIsSheetOpen] = useState(false);
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+
+  const filteredProducts = selectedCategory
+    ? products.filter((product) => product.category === selectedCategory)
+    : products;
+
+  const handleViewDetails = (product: Product) => {
+    setSelectedProduct(product);
+    setIsSheetOpen(true);
+  };
+
+  const handleCloseSheet = () => {
+    setIsSheetOpen(false);
+    setTimeout(() => setSelectedProduct(null), 300);
+  };
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background">
-      <div className="text-center">
-        <h1 className="mb-4 text-4xl font-bold">Welcome to Your Blank App</h1>
-        <p className="text-xl text-muted-foreground">Start building your amazing project here!</p>
-      </div>
+    <div className="min-h-screen relative">
+      <CloudBackground />
+      <Header />
+
+      <main className="relative z-10 container mx-auto px-4 py-8">
+        {/* Hero Section */}
+        <section className="text-center mb-12">
+          <div className="inline-flex items-center gap-3 mb-4">
+            <Cloud size={48} className="text-primary fill-primary/30 animate-float" />
+            <h1 className="text-4xl sm:text-5xl font-bold text-foreground">
+              سحابة <span className="text-primary">الألعاب</span>
+            </h1>
+            <Cloud size={48} className="text-primary fill-primary/30 animate-float-slow" />
+          </div>
+          <p className="text-lg text-muted-foreground max-w-md mx-auto">
+            اكتشف عالماً من المرح والإبداع مع أفضل الألعاب والدمى للأطفال
+          </p>
+        </section>
+
+        {/* Category Filter */}
+        <CategoryFilter
+          selectedCategory={selectedCategory}
+          onSelectCategory={setSelectedCategory}
+        />
+
+        {/* Products Grid */}
+        <section>
+          <div className="flex items-center gap-2 mb-6">
+            <Cloud size={24} className="text-primary fill-primary/20" />
+            <h2 className="text-xl font-bold text-foreground">
+              {selectedCategory || 'جميع المنتجات'}
+            </h2>
+            <span className="text-muted-foreground text-sm">
+              ({filteredProducts.length} منتج)
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            {filteredProducts.map((product) => (
+              <ProductCard
+                key={product.id}
+                product={product}
+                onViewDetails={handleViewDetails}
+              />
+            ))}
+          </div>
+
+          {filteredProducts.length === 0 && (
+            <div className="text-center py-12">
+              <Cloud size={64} className="text-muted-foreground mx-auto mb-4 opacity-50" />
+              <p className="text-muted-foreground">لا توجد منتجات في هذا القسم</p>
+            </div>
+          )}
+        </section>
+      </main>
+
+      {/* Product Details Sheet */}
+      <ProductSheet
+        product={selectedProduct}
+        isOpen={isSheetOpen}
+        onClose={handleCloseSheet}
+      />
     </div>
   );
 };

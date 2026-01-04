@@ -1,8 +1,15 @@
 import { Link } from 'react-router-dom';
-import { ShoppingCart, Cloud, Settings } from 'lucide-react';
+import { ShoppingCart, Cloud, User } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useStore } from '@/context/StoreContext';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  DropdownMenuSeparator,
+} from '@/components/ui/dropdown-menu';
 
 const Header = () => {
   const { getCartItemsCount } = useStore();
@@ -26,7 +33,7 @@ const Header = () => {
           </Link>
 
           {/* Navigation */}
-          <nav className="flex items-center gap-4">
+          <nav className="flex items-center gap-3">
             <Link to="/cart">
               <Button variant="ghost" size="icon" className="relative">
                 <ShoppingCart size={24} />
@@ -40,12 +47,44 @@ const Header = () => {
               </Button>
             </Link>
             
-            <Link to="/admin">
-              <Button variant="outline" size="sm" className="gap-2">
-                <Settings size={18} />
-                <span className="hidden sm:inline">لوحة التحكم</span>
-              </Button>
-            </Link>
+            {/* Account Settings - Cloud Shaped */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button 
+                  variant="outline" 
+                  size="icon" 
+                  className="relative overflow-hidden transition-all duration-300 hover:scale-105"
+                  style={{
+                    borderRadius: '60% 40% 60% 40% / 50% 60% 40% 50%',
+                  }}
+                >
+                  <Cloud 
+                    size={20} 
+                    className="absolute text-primary/20 fill-primary/10" 
+                  />
+                  <User size={18} className="relative z-10" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent 
+                align="end" 
+                className="w-48"
+                style={{
+                  borderRadius: '20px',
+                }}
+              >
+                <DropdownMenuItem asChild>
+                  <Link to="/admin" className="flex items-center gap-2 cursor-pointer">
+                    <Cloud size={16} className="text-primary fill-primary/20" />
+                    لوحة التحكم
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem className="flex items-center gap-2 cursor-pointer opacity-50">
+                  <User size={16} />
+                  تسجيل الدخول
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </nav>
         </div>
       </div>

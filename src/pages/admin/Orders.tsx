@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { Cloud, Search, Eye, Trash2 } from 'lucide-react';
+import { Cloud, Search, Eye, Trash2, ShoppingBag } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import {
   Dialog,
@@ -68,9 +68,19 @@ const Orders = () => {
   return (
     <div>
       {/* Header */}
-      <div className="flex items-center gap-2 mb-6">
-        <Cloud size={28} className="text-primary fill-primary/20" />
-        <h1 className="text-2xl font-bold text-foreground">إدارة الطلبات</h1>
+      <div className="flex items-center gap-3 mb-6">
+        <div 
+          className="p-2 bg-primary/10"
+          style={{
+            borderRadius: '60% 40% 60% 40% / 50% 60% 40% 50%',
+          }}
+        >
+          <ShoppingBag size={24} className="text-primary" />
+        </div>
+        <div>
+          <h1 className="text-2xl font-bold text-foreground">إدارة الطلبات</h1>
+          <p className="text-sm text-muted-foreground">{orders.length} طلب</p>
+        </div>
       </div>
 
       {/* Filters */}
@@ -82,6 +92,7 @@ const Orders = () => {
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="بحث برقم الطلب أو اسم العميل..."
             className="pr-10"
+            style={{ borderRadius: '20px' }}
           />
         </div>
 
@@ -89,10 +100,13 @@ const Orders = () => {
           value={statusFilter}
           onValueChange={(value) => setStatusFilter(value as OrderStatus | 'all')}
         >
-          <SelectTrigger className="w-full sm:w-48">
+          <SelectTrigger 
+            className="w-full sm:w-48"
+            style={{ borderRadius: '20px' }}
+          >
             <SelectValue placeholder="فلترة حسب الحالة" />
           </SelectTrigger>
-          <SelectContent>
+          <SelectContent style={{ borderRadius: '15px' }}>
             <SelectItem value="all">جميع الحالات</SelectItem>
             {statusOptions.map((status) => (
               <SelectItem key={status} value={status}>
@@ -105,25 +119,25 @@ const Orders = () => {
 
       {/* Stats */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
-        <Card>
+        <Card style={{ borderRadius: '20px' }}>
           <CardContent className="p-4 text-center">
             <p className="text-2xl font-bold text-foreground">{orders.length}</p>
             <p className="text-sm text-muted-foreground">إجمالي الطلبات</p>
           </CardContent>
         </Card>
-        <Card>
+        <Card style={{ borderRadius: '20px' }}>
           <CardContent className="p-4 text-center">
             <p className="text-2xl font-bold text-warning">{orders.filter(o => o.status === 'pending').length}</p>
             <p className="text-sm text-muted-foreground">قيد الانتظار</p>
           </CardContent>
         </Card>
-        <Card>
+        <Card style={{ borderRadius: '20px' }}>
           <CardContent className="p-4 text-center">
             <p className="text-2xl font-bold text-success">{orders.filter(o => o.status === 'delivered').length}</p>
             <p className="text-sm text-muted-foreground">تم التوصيل</p>
           </CardContent>
         </Card>
-        <Card>
+        <Card style={{ borderRadius: '20px' }}>
           <CardContent className="p-4 text-center">
             <p className="text-2xl font-bold text-destructive">{orders.filter(o => o.status === 'cancelled' || o.status === 'returned').length}</p>
             <p className="text-sm text-muted-foreground">ملغي / مرتجع</p>
@@ -134,13 +148,20 @@ const Orders = () => {
       {/* Orders List */}
       <div className="space-y-4">
         {filteredOrders.map((order) => (
-          <Card key={order.id} className="overflow-hidden">
+          <Card 
+            key={order.id} 
+            className="overflow-hidden"
+            style={{ borderRadius: '20px' }}
+          >
             <CardContent className="p-4">
               <div className="flex flex-col sm:flex-row gap-4 justify-between">
                 <div className="flex-1">
                   <div className="flex items-center gap-3 mb-2">
                     <span className="font-mono text-sm text-muted-foreground">{order.id}</span>
-                    <Badge className={ORDER_STATUS_COLORS[order.status]}>
+                    <Badge 
+                      className={ORDER_STATUS_COLORS[order.status]}
+                      style={{ borderRadius: '20px' }}
+                    >
                       {ORDER_STATUS_LABELS[order.status]}
                     </Badge>
                   </div>
@@ -153,8 +174,8 @@ const Orders = () => {
                     <span className="text-muted-foreground">
                       {format(new Date(order.createdAt), 'dd MMM yyyy', { locale: ar })}
                     </span>
-                    <span className="font-bold text-primary">{order.totalPrice} ر.س</span>
-                    <span className="text-success">ربح: {order.totalPrice - order.totalCost} ر.س</span>
+                    <span className="font-bold text-primary">{order.totalPrice.toLocaleString()} د.ع</span>
+                    <span className="text-success">ربح: {(order.totalPrice - order.totalCost).toLocaleString()} د.ع</span>
                   </div>
                 </div>
 
@@ -163,10 +184,13 @@ const Orders = () => {
                     value={order.status}
                     onValueChange={(value) => handleStatusChange(order.id, value as OrderStatus)}
                   >
-                    <SelectTrigger className="w-full sm:w-40">
+                    <SelectTrigger 
+                      className="w-full sm:w-40"
+                      style={{ borderRadius: '15px' }}
+                    >
                       <SelectValue />
                     </SelectTrigger>
-                    <SelectContent>
+                    <SelectContent style={{ borderRadius: '15px' }}>
                       {statusOptions.map((status) => (
                         <SelectItem key={status} value={status}>
                           {ORDER_STATUS_LABELS[status]}
@@ -180,17 +204,23 @@ const Orders = () => {
                       variant="outline"
                       size="icon"
                       onClick={() => setSelectedOrder(order)}
+                      style={{ borderRadius: '12px' }}
                     >
                       <Eye size={18} />
                     </Button>
 
                     <AlertDialog>
                       <AlertDialogTrigger asChild>
-                        <Button variant="outline" size="icon" className="text-destructive hover:text-destructive">
+                        <Button 
+                          variant="outline" 
+                          size="icon" 
+                          className="text-destructive hover:text-destructive"
+                          style={{ borderRadius: '12px' }}
+                        >
                           <Trash2 size={18} />
                         </Button>
                       </AlertDialogTrigger>
-                      <AlertDialogContent>
+                      <AlertDialogContent style={{ borderRadius: '25px' }}>
                         <AlertDialogHeader>
                           <AlertDialogTitle>حذف الطلب</AlertDialogTitle>
                           <AlertDialogDescription>
@@ -198,10 +228,11 @@ const Orders = () => {
                           </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>
-                          <AlertDialogCancel>إلغاء</AlertDialogCancel>
+                          <AlertDialogCancel style={{ borderRadius: '15px' }}>إلغاء</AlertDialogCancel>
                           <AlertDialogAction
                             onClick={() => handleDelete(order.id)}
                             className="bg-destructive hover:bg-destructive/90"
+                            style={{ borderRadius: '15px' }}
                           >
                             حذف
                           </AlertDialogAction>
@@ -225,14 +256,23 @@ const Orders = () => {
 
       {/* Order Details Dialog */}
       <Dialog open={!!selectedOrder} onOpenChange={() => setSelectedOrder(null)}>
-        <DialogContent className="max-w-lg">
+        <DialogContent 
+          className="max-w-lg"
+          style={{ borderRadius: '25px' }}
+        >
           <DialogHeader>
-            <DialogTitle>تفاصيل الطلب {selectedOrder?.id}</DialogTitle>
+            <DialogTitle className="flex items-center gap-2">
+              <Cloud size={20} className="text-primary fill-primary/20" />
+              تفاصيل الطلب {selectedOrder?.id}
+            </DialogTitle>
           </DialogHeader>
 
           {selectedOrder && (
             <div className="space-y-4">
-              <div className="bg-secondary/50 rounded-lg p-4">
+              <div 
+                className="bg-secondary/50 p-4"
+                style={{ borderRadius: '15px' }}
+              >
                 <h4 className="font-bold mb-2">معلومات العميل</h4>
                 <p>{selectedOrder.customerName}</p>
                 <p className="text-muted-foreground">{selectedOrder.customerPhone}</p>
@@ -243,19 +283,23 @@ const Orders = () => {
                 <h4 className="font-bold mb-2">المنتجات</h4>
                 <div className="space-y-2">
                   {selectedOrder.items.map((item) => (
-                    <div key={item.product.id} className="flex items-center gap-3 bg-secondary/30 rounded-lg p-2">
+                    <div 
+                      key={item.product.id} 
+                      className="flex items-center gap-3 bg-secondary/30 p-2"
+                      style={{ borderRadius: '12px' }}
+                    >
                       <img
                         src={item.product.image}
                         alt={item.product.name}
-                        className="w-12 h-12 object-cover rounded"
+                        className="w-12 h-12 object-cover rounded-lg"
                       />
                       <div className="flex-1">
                         <p className="font-medium">{item.product.name}</p>
                         <p className="text-sm text-muted-foreground">
-                          {item.quantity} × {item.product.price} ر.س
+                          {item.quantity} × {item.product.price.toLocaleString()} د.ع
                         </p>
                       </div>
-                      <span className="font-bold">{item.quantity * item.product.price} ر.س</span>
+                      <span className="font-bold">{(item.quantity * item.product.price).toLocaleString()} د.ع</span>
                     </div>
                   ))}
                 </div>
@@ -264,16 +308,16 @@ const Orders = () => {
               <div className="border-t pt-4">
                 <div className="flex justify-between mb-2">
                   <span>المجموع</span>
-                  <span className="font-bold">{selectedOrder.totalPrice} ر.س</span>
+                  <span className="font-bold">{selectedOrder.totalPrice.toLocaleString()} د.ع</span>
                 </div>
                 <div className="flex justify-between mb-2">
                   <span>التكلفة</span>
-                  <span className="text-muted-foreground">{selectedOrder.totalCost} ر.س</span>
+                  <span className="text-muted-foreground">{selectedOrder.totalCost.toLocaleString()} د.ع</span>
                 </div>
                 <div className="flex justify-between">
                   <span>الربح</span>
                   <span className="font-bold text-success">
-                    {selectedOrder.totalPrice - selectedOrder.totalCost} ر.س
+                    {(selectedOrder.totalPrice - selectedOrder.totalCost).toLocaleString()} د.ع
                   </span>
                 </div>
               </div>

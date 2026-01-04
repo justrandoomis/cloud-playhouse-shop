@@ -1,0 +1,368 @@
+import { useState } from 'react';
+import { Plus, Pencil, Trash2, Cloud, Search } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Card, CardContent } from '@/components/ui/card';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { useToast } from '@/hooks/use-toast';
+import { useStore } from '@/context/StoreContext';
+import { Product, CATEGORIES } from '@/types';
+
+const Products = () => {
+  const { toast } = useToast();
+  const { products, setProducts } = useStore();
+  const [searchQuery, setSearchQuery] = useState('');
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+
+  // Form state
+  const [formData, setFormData] = useState({
+    name: '',
+    description: '',
+    price: '',
+    cost: '',
+    image: '',
+    category: '',
+    stock: '',
+  });
+
+  const filteredProducts = products.filter(
+    (product) =>
+      product.name.includes(searchQuery) ||
+      product.category.includes(searchQuery)
+  );
+
+  const resetForm = () => {
+    setFormData({
+      name: '',
+      description: '',
+      price: '',
+      cost: '',
+      image: '',
+      category: '',
+      stock: '',
+    });
+    setEditingProduct(null);
+  };
+
+  const openAddDialog = () => {
+    resetForm();
+    setIsDialogOpen(true);
+  };
+
+  const openEditDialog = (product: Product) => {
+    setEditingProduct(product);
+    setFormData({
+      name: product.name,
+      description: product.description,
+      price: product.price.toString(),
+      cost: product.cost.toString(),
+      image: product.image,
+      category: product.category,
+      stock: product.stock.toString(),
+    });
+    setIsDialogOpen(true);
+  };
+
+  const handleSubmit = () => {
+    if (!formData.name || !formData.price || !formData.cost || !formData.category) {
+      toast({
+        title: 'خطأ',
+        description: 'يرجى ملء جميع الحقول المطلوبة',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    const productData: Product = {
+      id: editingProduct?.id || `${Date.now()}`,
+      name: formData.name,
+      description: formData.description,
+      price: parseFloat(formData.price),
+      cost: parseFloat(formData.cost),
+      image: formData.image || 'https://images.unsplash.com/photo-1558060370-d644479cb6f7?w=400&h=400&fit=crop',
+      category: formData.category,
+      stock: parseInt(formData.stock) || 0,
+      createdAt: editingProduct?.createdAt || new Date(),
+    };
+
+    if (editingProduct) {
+      setProducts((prev) =>
+        prev.map((p) => (p.id === editingProduct.id ? productData : p))
+      );
+      toast({ title: 'تم تحديث المنتج بنجاح' });
+    } else {
+      setProducts((prev) => [productData, ...prev]);
+      toast({ title: 'تم إضافة المنتج بنجاح' });
+    }
+
+    setIsDialogOpen(false);
+    resetForm();
+  };
+
+  const handleDelete = (productId: string) => {
+    setProducts((prev) => prev.filter((p) => p.id !== productId));
+    toast({ title: 'تم حذف المنتج' });
+  };
+
+  const profit = (price: number, cost: number) => price - cost;
+  const profitPercentage = (price: number, cost: number) =>
+    ((price - cost) / cost * 100).toFixed(1);
+
+  return (
+    <div>
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row gap-4 justify-between items-start sm:items-center mb-6">
+        <div className="flex items-center gap-2">
+          <Cloud size={28} className="text-primary fill-primary/20" />
+          <h1 className="text-2xl font-bold text-foreground">إدارة المنتجات</h1>
+        </div>
+
+        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+          <DialogTrigger asChild>
+            <Button onClick={openAddDialog} className="gap-2">
+              <Plus size={18} />
+              إضافة منتج
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>
+                {editingProduct ? 'تعديل المنتج' : 'إضافة منتج جديد'}
+              </DialogTitle>
+            </DialogHeader>
+
+            <div className="space-y-4 py-4">
+              <div>
+                <Label htmlFor="name">اسم المنتج *</Label>
+                <Input
+                  id="name"
+                  value={formData.name}
+                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                  placeholder="أدخل اسم المنتج"
+                  className="mt-1"
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="description">الوصف</Label>
+                <Textarea
+                  id="description"
+                  value={formData.description}
+                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                  placeholder="وصف المنتج"
+                  className="mt-1"
+                  rows={3}
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="price">سعر البيع (ر.س) *</Label>
+                  <Input
+                    id="price"
+                    type="number"
+                    value={formData.price}
+                    onChange={(e) => setFormData({ ...formData, price: e.target.value })}
+                    placeholder="0"
+                    className="mt-1"
+                    dir="ltr"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="cost">التكلفة (ر.س) *</Label>
+                  <Input
+                    id="cost"
+                    type="number"
+                    value={formData.cost}
+                    onChange={(e) => setFormData({ ...formData, cost: e.target.value })}
+                    placeholder="0"
+                    className="mt-1"
+                    dir="ltr"
+                  />
+                </div>
+              </div>
+
+              {formData.price && formData.cost && (
+                <div className="bg-success/10 text-success p-3 rounded-lg text-sm">
+                  الربح: {profit(parseFloat(formData.price), parseFloat(formData.cost))} ر.س
+                  ({profitPercentage(parseFloat(formData.price), parseFloat(formData.cost))}%)
+                </div>
+              )}
+
+              <div>
+                <Label htmlFor="category">القسم *</Label>
+                <Select
+                  value={formData.category}
+                  onValueChange={(value) => setFormData({ ...formData, category: value })}
+                >
+                  <SelectTrigger className="mt-1">
+                    <SelectValue placeholder="اختر القسم" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {CATEGORIES.map((cat) => (
+                      <SelectItem key={cat} value={cat}>
+                        {cat}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div>
+                <Label htmlFor="stock">الكمية المتوفرة</Label>
+                <Input
+                  id="stock"
+                  type="number"
+                  value={formData.stock}
+                  onChange={(e) => setFormData({ ...formData, stock: e.target.value })}
+                  placeholder="0"
+                  className="mt-1"
+                  dir="ltr"
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="image">رابط الصورة</Label>
+                <Input
+                  id="image"
+                  value={formData.image}
+                  onChange={(e) => setFormData({ ...formData, image: e.target.value })}
+                  placeholder="https://..."
+                  className="mt-1"
+                  dir="ltr"
+                />
+              </div>
+
+              <Button onClick={handleSubmit} className="w-full">
+                {editingProduct ? 'حفظ التعديلات' : 'إضافة المنتج'}
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
+      </div>
+
+      {/* Search */}
+      <div className="relative mb-6">
+        <Search className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={20} />
+        <Input
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder="بحث عن منتج..."
+          className="pr-10"
+        />
+      </div>
+
+      {/* Products Grid */}
+      <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+        {filteredProducts.map((product) => (
+          <Card key={product.id} className="overflow-hidden">
+            <img
+              src={product.image}
+              alt={product.name}
+              className="w-full h-40 object-cover"
+            />
+            <CardContent className="p-4">
+              <div className="flex items-start justify-between mb-2">
+                <div>
+                  <h3 className="font-bold text-foreground line-clamp-1">{product.name}</h3>
+                  <span className="text-xs text-muted-foreground">{product.category}</span>
+                </div>
+                <span className="text-xs bg-secondary px-2 py-1 rounded-full">
+                  {product.stock} قطعة
+                </span>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2 text-sm mb-4">
+                <div className="text-center bg-secondary/50 rounded-lg p-2">
+                  <p className="text-muted-foreground text-xs">التكلفة</p>
+                  <p className="font-bold">{product.cost}</p>
+                </div>
+                <div className="text-center bg-secondary/50 rounded-lg p-2">
+                  <p className="text-muted-foreground text-xs">البيع</p>
+                  <p className="font-bold text-primary">{product.price}</p>
+                </div>
+                <div className="text-center bg-success/10 rounded-lg p-2">
+                  <p className="text-muted-foreground text-xs">الربح</p>
+                  <p className="font-bold text-success">{product.price - product.cost}</p>
+                </div>
+              </div>
+
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="flex-1 gap-1"
+                  onClick={() => openEditDialog(product)}
+                >
+                  <Pencil size={14} />
+                  تعديل
+                </Button>
+
+                <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                    <Button variant="outline" size="sm" className="text-destructive hover:text-destructive">
+                      <Trash2 size={14} />
+                    </Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>حذف المنتج</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        هل أنت متأكد من حذف "{product.name}"؟ لا يمكن التراجع عن هذا الإجراء.
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>إلغاء</AlertDialogCancel>
+                      <AlertDialogAction
+                        onClick={() => handleDelete(product.id)}
+                        className="bg-destructive hover:bg-destructive/90"
+                      >
+                        حذف
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      {filteredProducts.length === 0 && (
+        <div className="text-center py-12">
+          <Cloud size={64} className="text-muted-foreground mx-auto mb-4 opacity-50" />
+          <p className="text-muted-foreground">لا توجد منتجات</p>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default Products;

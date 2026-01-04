@@ -1,8 +1,8 @@
 import { useState, useMemo } from 'react';
-import { Cloud, TrendingUp, TrendingDown, DollarSign, Package, XCircle, RotateCcw } from 'lucide-react';
+import { Cloud, TrendingUp, TrendingDown, DollarSign, Package, XCircle, RotateCcw, Calendar } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useStore } from '@/context/StoreContext';
 import { format, startOfDay, startOfMonth, startOfYear, isAfter, isBefore, addDays, addMonths, addYears } from 'date-fns';
 import { ar } from 'date-fns/locale';
@@ -17,19 +17,23 @@ const Reports = () => {
     const now = new Date();
     let startDate: Date;
     let periodLabel: string;
+    let dateRange: string;
 
     switch (selectedPeriod) {
       case 'daily':
         startDate = startOfDay(now);
-        periodLabel = format(now, 'dd MMMM yyyy', { locale: ar });
+        periodLabel = format(now, 'EEEE', { locale: ar });
+        dateRange = format(now, 'dd MMMM yyyy', { locale: ar });
         break;
       case 'monthly':
         startDate = startOfMonth(now);
-        periodLabel = format(now, 'MMMM yyyy', { locale: ar });
+        periodLabel = format(now, 'MMMM', { locale: ar });
+        dateRange = `${format(startDate, 'dd', { locale: ar })} - ${format(now, 'dd MMMM yyyy', { locale: ar })}`;
         break;
       case 'yearly':
         startDate = startOfYear(now);
         periodLabel = format(now, 'yyyy', { locale: ar });
+        dateRange = `${format(startDate, 'dd MMMM', { locale: ar })} - ${format(now, 'dd MMMM yyyy', { locale: ar })}`;
         break;
     }
 
@@ -51,6 +55,7 @@ const Reports = () => {
 
     return {
       periodLabel,
+      dateRange,
       totalOrders: periodOrders.length,
       deliveredCount: deliveredOrders.length,
       cancelledCount: cancelledOrders.length,
@@ -65,7 +70,7 @@ const Reports = () => {
   }, [orders, selectedPeriod]);
 
   const getHistoricalData = useMemo(() => {
-    const data: { label: string; revenue: number; profit: number; orders: number }[] = [];
+    const data: { label: string; date: string; revenue: number; profit: number; orders: number }[] = [];
     const now = new Date();
 
     const periods = selectedPeriod === 'daily' ? 7 : selectedPeriod === 'monthly' ? 6 : 3;
@@ -74,22 +79,26 @@ const Reports = () => {
       let startDate: Date;
       let endDate: Date;
       let label: string;
+      let date: string;
 
       switch (selectedPeriod) {
         case 'daily':
           startDate = startOfDay(addDays(now, -i));
           endDate = addDays(startDate, 1);
           label = format(startDate, 'EEE', { locale: ar });
+          date = format(startDate, 'dd/MM', { locale: ar });
           break;
         case 'monthly':
           startDate = startOfMonth(addMonths(now, -i));
           endDate = addMonths(startDate, 1);
           label = format(startDate, 'MMM', { locale: ar });
+          date = format(startDate, 'yyyy', { locale: ar });
           break;
         case 'yearly':
           startDate = startOfYear(addYears(now, -i));
           endDate = addYears(startDate, 1);
           label = format(startDate, 'yyyy');
+          date = '';
           break;
       }
 
@@ -105,6 +114,7 @@ const Reports = () => {
 
       data.push({
         label,
+        date,
         revenue,
         profit: revenue - cost,
         orders: periodOrders.length,
@@ -119,60 +129,117 @@ const Reports = () => {
   return (
     <div>
       {/* Header */}
-      <div className="flex items-center gap-2 mb-6">
-        <Cloud size={28} className="text-primary fill-primary/20" />
-        <h1 className="text-2xl font-bold text-foreground">التقارير المالية</h1>
+      <div className="flex items-center gap-3 mb-6">
+        <div 
+          className="p-2 bg-primary/10"
+          style={{
+            borderRadius: '60% 40% 60% 40% / 50% 60% 40% 50%',
+          }}
+        >
+          <BarChart3 size={24} className="text-primary" />
+        </div>
+        <div>
+          <h1 className="text-2xl font-bold text-foreground">التقارير المالية</h1>
+          <p className="text-sm text-muted-foreground">تتبع الإيرادات والأرباح</p>
+        </div>
       </div>
 
       {/* Period Tabs */}
       <Tabs value={selectedPeriod} onValueChange={(v) => setSelectedPeriod(v as PeriodType)} className="mb-6">
-        <TabsList className="grid w-full grid-cols-3 max-w-md">
-          <TabsTrigger value="daily">يومي</TabsTrigger>
-          <TabsTrigger value="monthly">شهري</TabsTrigger>
-          <TabsTrigger value="yearly">سنوي</TabsTrigger>
+        <TabsList 
+          className="grid w-full grid-cols-3 max-w-md bg-secondary/50"
+          style={{ borderRadius: '30px' }}
+        >
+          <TabsTrigger 
+            value="daily" 
+            className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+            style={{ borderRadius: '25px' }}
+          >
+            يومي
+          </TabsTrigger>
+          <TabsTrigger 
+            value="monthly"
+            className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+            style={{ borderRadius: '25px' }}
+          >
+            شهري
+          </TabsTrigger>
+          <TabsTrigger 
+            value="yearly"
+            className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+            style={{ borderRadius: '25px' }}
+          >
+            سنوي
+          </TabsTrigger>
         </TabsList>
       </Tabs>
 
-      {/* Current Period Label */}
-      <p className="text-muted-foreground mb-6">
-        تقرير: <span className="font-bold text-foreground">{stats.periodLabel}</span>
-      </p>
+      {/* Current Period Info Card */}
+      <Card 
+        className="mb-6 bg-gradient-to-l from-primary/5 to-transparent border-primary/20"
+        style={{ borderRadius: '25px' }}
+      >
+        <CardContent className="p-4">
+          <div className="flex items-center gap-3">
+            <div 
+              className="p-2 bg-primary/10"
+              style={{ borderRadius: '50%' }}
+            >
+              <Calendar size={20} className="text-primary" />
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground">فترة التقرير</p>
+              <p className="font-bold text-foreground">{stats.periodLabel}</p>
+              <p className="text-xs text-muted-foreground">{stats.dateRange}</p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Stats Cards */}
       <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-        <Card>
+        <Card style={{ borderRadius: '25px' }}>
           <CardContent className="p-6">
             <div className="flex items-center gap-4">
-              <div className="p-3 bg-primary/10 rounded-xl">
+              <div 
+                className="p-3 bg-primary/10"
+                style={{ borderRadius: '50%' }}
+              >
                 <DollarSign size={24} className="text-primary" />
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">الإيرادات</p>
-                <p className="text-2xl font-bold text-foreground">{stats.revenue} ر.س</p>
+                <p className="text-2xl font-bold text-foreground">{stats.revenue.toLocaleString()} د.ع</p>
               </div>
             </div>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card style={{ borderRadius: '25px' }}>
           <CardContent className="p-6">
             <div className="flex items-center gap-4">
-              <div className="p-3 bg-success/10 rounded-xl">
+              <div 
+                className="p-3 bg-success/10"
+                style={{ borderRadius: '50%' }}
+              >
                 <TrendingUp size={24} className="text-success" />
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">صافي الربح</p>
-                <p className="text-2xl font-bold text-success">{stats.profit} ر.س</p>
+                <p className="text-2xl font-bold text-success">{stats.profit.toLocaleString()} د.ع</p>
                 <p className="text-xs text-muted-foreground">هامش الربح: {stats.profitMargin}%</p>
               </div>
             </div>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card style={{ borderRadius: '25px' }}>
           <CardContent className="p-6">
             <div className="flex items-center gap-4">
-              <div className="p-3 bg-secondary rounded-xl">
+              <div 
+                className="p-3 bg-secondary"
+                style={{ borderRadius: '50%' }}
+              >
                 <Package size={24} className="text-foreground" />
               </div>
               <div>
@@ -184,15 +251,18 @@ const Reports = () => {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card style={{ borderRadius: '25px' }}>
           <CardContent className="p-6">
             <div className="flex items-center gap-4">
-              <div className="p-3 bg-destructive/10 rounded-xl">
+              <div 
+                className="p-3 bg-destructive/10"
+                style={{ borderRadius: '50%' }}
+              >
                 <TrendingDown size={24} className="text-destructive" />
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">التكلفة</p>
-                <p className="text-2xl font-bold text-foreground">{stats.cost} ر.س</p>
+                <p className="text-2xl font-bold text-foreground">{stats.cost.toLocaleString()} د.ع</p>
               </div>
             </div>
           </CardContent>
@@ -201,31 +271,37 @@ const Reports = () => {
 
       {/* Cancelled & Returned */}
       <div className="grid sm:grid-cols-2 gap-4 mb-8">
-        <Card className="border-destructive/20">
+        <Card className="border-destructive/20" style={{ borderRadius: '25px' }}>
           <CardContent className="p-6">
             <div className="flex items-center gap-4">
-              <div className="p-3 bg-destructive/10 rounded-xl">
+              <div 
+                className="p-3 bg-destructive/10"
+                style={{ borderRadius: '50%' }}
+              >
                 <XCircle size={24} className="text-destructive" />
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">الطلبات الملغية</p>
                 <p className="text-2xl font-bold text-destructive">{stats.cancelledCount}</p>
-                <p className="text-sm text-muted-foreground">قيمة: {stats.cancelledRevenue} ر.س</p>
+                <p className="text-sm text-muted-foreground">قيمة: {stats.cancelledRevenue.toLocaleString()} د.ع</p>
               </div>
             </div>
           </CardContent>
         </Card>
 
-        <Card className="border-warning/20">
+        <Card className="border-warning/20" style={{ borderRadius: '25px' }}>
           <CardContent className="p-6">
             <div className="flex items-center gap-4">
-              <div className="p-3 bg-warning/10 rounded-xl">
+              <div 
+                className="p-3 bg-warning/10"
+                style={{ borderRadius: '50%' }}
+              >
                 <RotateCcw size={24} className="text-warning" />
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">المرتجعات</p>
                 <p className="text-2xl font-bold text-warning">{stats.returnedCount}</p>
-                <p className="text-sm text-muted-foreground">قيمة: {stats.returnedRevenue} ر.س</p>
+                <p className="text-sm text-muted-foreground">قيمة: {stats.returnedRevenue.toLocaleString()} د.ع</p>
               </div>
             </div>
           </CardContent>
@@ -233,7 +309,7 @@ const Reports = () => {
       </div>
 
       {/* Chart */}
-      <Card>
+      <Card style={{ borderRadius: '25px' }}>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Cloud size={20} className="text-primary fill-primary/20" />
@@ -245,19 +321,28 @@ const Reports = () => {
             {getHistoricalData.map((data, index) => (
               <div key={index} className="space-y-2">
                 <div className="flex items-center justify-between text-sm">
-                  <span className="font-medium">{data.label}</span>
+                  <div className="flex items-center gap-2">
+                    <span className="font-medium">{data.label}</span>
+                    {data.date && <span className="text-xs text-muted-foreground">({data.date})</span>}
+                  </div>
                   <div className="flex gap-4 text-muted-foreground">
                     <span>طلبات: {data.orders}</span>
-                    <span className="text-success">ربح: {data.profit} ر.س</span>
+                    <span className="text-success">ربح: {data.profit.toLocaleString()} د.ع</span>
                   </div>
                 </div>
-                <div className="h-8 bg-secondary rounded-lg overflow-hidden relative">
+                <div 
+                  className="h-8 bg-secondary overflow-hidden relative"
+                  style={{ borderRadius: '20px' }}
+                >
                   <div
-                    className="h-full bg-gradient-to-l from-primary to-primary/60 rounded-lg transition-all duration-500"
-                    style={{ width: `${(data.revenue / maxRevenue) * 100}%` }}
+                    className="h-full bg-gradient-to-l from-primary to-primary/60 transition-all duration-500"
+                    style={{ 
+                      width: `${(data.revenue / maxRevenue) * 100}%`,
+                      borderRadius: '20px',
+                    }}
                   />
                   <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-medium">
-                    {data.revenue} ر.س
+                    {data.revenue.toLocaleString()} د.ع
                   </span>
                 </div>
               </div>
@@ -275,5 +360,8 @@ const Reports = () => {
     </div>
   );
 };
+
+// Import for BarChart3 icon
+import { BarChart3 } from 'lucide-react';
 
 export default Reports;

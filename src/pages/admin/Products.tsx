@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Plus, Pencil, Trash2, Cloud, Search } from 'lucide-react';
+import { Plus, Pencil, Trash2, Cloud, Search, Package } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
@@ -139,21 +139,41 @@ const Products = () => {
     <div>
       {/* Header */}
       <div className="flex flex-col sm:flex-row gap-4 justify-between items-start sm:items-center mb-6">
-        <div className="flex items-center gap-2">
-          <Cloud size={28} className="text-primary fill-primary/20" />
-          <h1 className="text-2xl font-bold text-foreground">إدارة المنتجات</h1>
+        <div className="flex items-center gap-3">
+          <div 
+            className="p-2 bg-primary/10"
+            style={{
+              borderRadius: '60% 40% 60% 40% / 50% 60% 40% 50%',
+            }}
+          >
+            <Package size={24} className="text-primary" />
+          </div>
+          <div>
+            <h1 className="text-2xl font-bold text-foreground">إدارة المنتجات</h1>
+            <p className="text-sm text-muted-foreground">{products.length} منتج</p>
+          </div>
         </div>
 
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogTrigger asChild>
-            <Button onClick={openAddDialog} className="gap-2">
+            <Button 
+              onClick={openAddDialog} 
+              className="gap-2"
+              style={{
+                borderRadius: '50% 50% 50% 50% / 40% 40% 40% 40%',
+              }}
+            >
               <Plus size={18} />
               إضافة منتج
             </Button>
           </DialogTrigger>
-          <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
+          <DialogContent 
+            className="max-w-md max-h-[90vh] overflow-y-auto"
+            style={{ borderRadius: '25px' }}
+          >
             <DialogHeader>
-              <DialogTitle>
+              <DialogTitle className="flex items-center gap-2">
+                <Cloud size={20} className="text-primary fill-primary/20" />
                 {editingProduct ? 'تعديل المنتج' : 'إضافة منتج جديد'}
               </DialogTitle>
             </DialogHeader>
@@ -167,6 +187,7 @@ const Products = () => {
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                   placeholder="أدخل اسم المنتج"
                   className="mt-1"
+                  style={{ borderRadius: '15px' }}
                 />
               </div>
 
@@ -179,12 +200,13 @@ const Products = () => {
                   placeholder="وصف المنتج"
                   className="mt-1"
                   rows={3}
+                  style={{ borderRadius: '15px' }}
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <Label htmlFor="price">سعر البيع (ر.س) *</Label>
+                  <Label htmlFor="price">سعر البيع (د.ع) *</Label>
                   <Input
                     id="price"
                     type="number"
@@ -193,10 +215,11 @@ const Products = () => {
                     placeholder="0"
                     className="mt-1"
                     dir="ltr"
+                    style={{ borderRadius: '15px' }}
                   />
                 </div>
                 <div>
-                  <Label htmlFor="cost">التكلفة (ر.س) *</Label>
+                  <Label htmlFor="cost">التكلفة (د.ع) *</Label>
                   <Input
                     id="cost"
                     type="number"
@@ -205,13 +228,17 @@ const Products = () => {
                     placeholder="0"
                     className="mt-1"
                     dir="ltr"
+                    style={{ borderRadius: '15px' }}
                   />
                 </div>
               </div>
 
               {formData.price && formData.cost && (
-                <div className="bg-success/10 text-success p-3 rounded-lg text-sm">
-                  الربح: {profit(parseFloat(formData.price), parseFloat(formData.cost))} ر.س
+                <div 
+                  className="bg-success/10 text-success p-3 text-sm"
+                  style={{ borderRadius: '15px' }}
+                >
+                  الربح: {profit(parseFloat(formData.price), parseFloat(formData.cost)).toLocaleString()} د.ع
                   ({profitPercentage(parseFloat(formData.price), parseFloat(formData.cost))}%)
                 </div>
               )}
@@ -222,10 +249,10 @@ const Products = () => {
                   value={formData.category}
                   onValueChange={(value) => setFormData({ ...formData, category: value })}
                 >
-                  <SelectTrigger className="mt-1">
+                  <SelectTrigger className="mt-1" style={{ borderRadius: '15px' }}>
                     <SelectValue placeholder="اختر القسم" />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent style={{ borderRadius: '15px' }}>
                     {CATEGORIES.map((cat) => (
                       <SelectItem key={cat} value={cat}>
                         {cat}
@@ -245,6 +272,7 @@ const Products = () => {
                   placeholder="0"
                   className="mt-1"
                   dir="ltr"
+                  style={{ borderRadius: '15px' }}
                 />
               </div>
 
@@ -257,10 +285,15 @@ const Products = () => {
                   placeholder="https://..."
                   className="mt-1"
                   dir="ltr"
+                  style={{ borderRadius: '15px' }}
                 />
               </div>
 
-              <Button onClick={handleSubmit} className="w-full">
+              <Button 
+                onClick={handleSubmit} 
+                className="w-full"
+                style={{ borderRadius: '20px' }}
+              >
                 {editingProduct ? 'حفظ التعديلات' : 'إضافة المنتج'}
               </Button>
             </div>
@@ -276,41 +309,64 @@ const Products = () => {
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder="بحث عن منتج..."
           className="pr-10"
+          style={{ borderRadius: '20px' }}
         />
       </div>
 
       {/* Products Grid */}
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
         {filteredProducts.map((product) => (
-          <Card key={product.id} className="overflow-hidden">
-            <img
-              src={product.image}
-              alt={product.name}
-              className="w-full h-40 object-cover"
-            />
-            <CardContent className="p-4">
+          <Card 
+            key={product.id} 
+            className="overflow-hidden"
+            style={{ borderRadius: '25px' }}
+          >
+            <div className="relative">
+              <img
+                src={product.image}
+                alt={product.name}
+                className="w-full h-40 object-cover"
+              />
+              <div 
+                className="absolute -bottom-1 left-0 right-0 h-6 bg-card"
+                style={{ borderRadius: '100% 100% 0 0 / 100% 100% 0 0' }}
+              />
+            </div>
+            <CardContent className="p-4 -mt-2">
               <div className="flex items-start justify-between mb-2">
                 <div>
                   <h3 className="font-bold text-foreground line-clamp-1">{product.name}</h3>
                   <span className="text-xs text-muted-foreground">{product.category}</span>
                 </div>
-                <span className="text-xs bg-secondary px-2 py-1 rounded-full">
+                <span 
+                  className="text-xs bg-secondary px-2 py-1"
+                  style={{ borderRadius: '20px' }}
+                >
                   {product.stock} قطعة
                 </span>
               </div>
 
               <div className="grid grid-cols-3 gap-2 text-sm mb-4">
-                <div className="text-center bg-secondary/50 rounded-lg p-2">
+                <div 
+                  className="text-center bg-secondary/50 p-2"
+                  style={{ borderRadius: '15px' }}
+                >
                   <p className="text-muted-foreground text-xs">التكلفة</p>
-                  <p className="font-bold">{product.cost}</p>
+                  <p className="font-bold">{product.cost.toLocaleString()}</p>
                 </div>
-                <div className="text-center bg-secondary/50 rounded-lg p-2">
+                <div 
+                  className="text-center bg-secondary/50 p-2"
+                  style={{ borderRadius: '15px' }}
+                >
                   <p className="text-muted-foreground text-xs">البيع</p>
-                  <p className="font-bold text-primary">{product.price}</p>
+                  <p className="font-bold text-primary">{product.price.toLocaleString()}</p>
                 </div>
-                <div className="text-center bg-success/10 rounded-lg p-2">
+                <div 
+                  className="text-center bg-success/10 p-2"
+                  style={{ borderRadius: '15px' }}
+                >
                   <p className="text-muted-foreground text-xs">الربح</p>
-                  <p className="font-bold text-success">{product.price - product.cost}</p>
+                  <p className="font-bold text-success">{(product.price - product.cost).toLocaleString()}</p>
                 </div>
               </div>
 
@@ -320,6 +376,7 @@ const Products = () => {
                   size="sm"
                   className="flex-1 gap-1"
                   onClick={() => openEditDialog(product)}
+                  style={{ borderRadius: '15px' }}
                 >
                   <Pencil size={14} />
                   تعديل
@@ -327,11 +384,16 @@ const Products = () => {
 
                 <AlertDialog>
                   <AlertDialogTrigger asChild>
-                    <Button variant="outline" size="sm" className="text-destructive hover:text-destructive">
+                    <Button 
+                      variant="outline" 
+                      size="sm" 
+                      className="text-destructive hover:text-destructive"
+                      style={{ borderRadius: '15px' }}
+                    >
                       <Trash2 size={14} />
                     </Button>
                   </AlertDialogTrigger>
-                  <AlertDialogContent>
+                  <AlertDialogContent style={{ borderRadius: '25px' }}>
                     <AlertDialogHeader>
                       <AlertDialogTitle>حذف المنتج</AlertDialogTitle>
                       <AlertDialogDescription>
@@ -339,10 +401,11 @@ const Products = () => {
                       </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                      <AlertDialogCancel>إلغاء</AlertDialogCancel>
+                      <AlertDialogCancel style={{ borderRadius: '15px' }}>إلغاء</AlertDialogCancel>
                       <AlertDialogAction
                         onClick={() => handleDelete(product.id)}
                         className="bg-destructive hover:bg-destructive/90"
+                        style={{ borderRadius: '15px' }}
                       >
                         حذف
                       </AlertDialogAction>

@@ -120,7 +120,7 @@ const Cart = () => {
                       <div className="flex-1">
                         <h3 className="font-bold text-foreground mb-1">{item.product.name}</h3>
                         <p className="text-sm text-muted-foreground mb-2">{item.product.category}</p>
-                        <p className="text-primary font-bold">{item.product.price} ر.س</p>
+                        <p className="text-primary font-bold">{item.product.price.toLocaleString()} د.ع</p>
                       </div>
 
                       <div className="flex flex-col items-end justify-between">
@@ -215,7 +215,7 @@ const Cart = () => {
                   </div>
                   <div className="flex justify-between text-muted-foreground">
                     <span>المجموع الفرعي</span>
-                    <span>{total} ر.س</span>
+                    <span>{total.toLocaleString()} د.ع</span>
                   </div>
                   <div className="flex justify-between text-muted-foreground">
                     <span>التوصيل</span>
@@ -224,7 +224,7 @@ const Cart = () => {
                   <div className="border-t pt-3">
                     <div className="flex justify-between font-bold text-lg">
                       <span>الإجمالي</span>
-                      <span className="text-primary">{total} ر.س</span>
+                      <span className="text-primary">{total.toLocaleString()} د.ع</span>
                     </div>
                   </div>
 

@@ -1,7 +1,7 @@
 import { Product } from '@/types';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ShoppingCart, Cloud } from 'lucide-react';
+import { ShoppingCart } from 'lucide-react';
 import { useStore } from '@/context/StoreContext';
 
 interface ProductCardProps {
@@ -21,6 +21,9 @@ const ProductCard = ({ product, onViewDetails }: ProductCardProps) => {
     <Card 
       className="group cursor-pointer overflow-hidden bg-card hover:shadow-cloud-lg transition-all duration-300 hover:-translate-y-1 border-border/50"
       onClick={() => onViewDetails(product)}
+      style={{
+        borderRadius: '30px 30px 60% 60% / 30px 30px 40px 40px',
+      }}
     >
       <div className="relative overflow-hidden">
         <img
@@ -29,32 +32,46 @@ const ProductCard = ({ product, onViewDetails }: ProductCardProps) => {
           className="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-500"
         />
         
-        {/* Cloud overlay decoration */}
-        <div className="absolute -bottom-4 left-0 right-0 flex justify-center opacity-80">
-          <Cloud 
-            size={100} 
-            className="text-card fill-card" 
-            strokeWidth={0}
-          />
-        </div>
+        {/* Cloud-shaped bottom transition */}
+        <div 
+          className="absolute -bottom-1 left-0 right-0 h-8 bg-card"
+          style={{
+            borderRadius: '100% 100% 0 0 / 100% 100% 0 0',
+          }}
+        />
         
         {/* Stock badge */}
         {product.stock < 10 && product.stock > 0 && (
-          <div className="absolute top-3 left-3 bg-warning/90 text-warning-foreground text-xs px-2 py-1 rounded-full">
+          <div 
+            className="absolute top-3 left-3 bg-warning/90 text-warning-foreground text-xs px-3 py-1"
+            style={{
+              borderRadius: '50% 50% 50% 50% / 40% 40% 40% 40%',
+            }}
+          >
             متبقي {product.stock} فقط
           </div>
         )}
         
         {product.stock === 0 && (
-          <div className="absolute top-3 left-3 bg-destructive/90 text-destructive-foreground text-xs px-2 py-1 rounded-full">
+          <div 
+            className="absolute top-3 left-3 bg-destructive/90 text-destructive-foreground text-xs px-3 py-1"
+            style={{
+              borderRadius: '50% 50% 50% 50% / 40% 40% 40% 40%',
+            }}
+          >
             نفد المخزون
           </div>
         )}
       </div>
       
-      <CardContent className="p-4 relative z-10">
+      <CardContent className="p-4 relative z-10 -mt-2">
         <div className="mb-2">
-          <span className="text-xs text-muted-foreground bg-secondary px-2 py-1 rounded-full">
+          <span 
+            className="text-xs text-muted-foreground bg-secondary px-2 py-1"
+            style={{
+              borderRadius: '50% 50% 50% 50% / 40% 40% 40% 40%',
+            }}
+          >
             {product.category}
           </span>
         </div>
@@ -69,7 +86,7 @@ const ProductCard = ({ product, onViewDetails }: ProductCardProps) => {
         
         <div className="flex items-center justify-between">
           <span className="text-xl font-bold text-primary">
-            {product.price} ر.س
+            {product.price.toLocaleString()} د.ع
           </span>
           
           <Button 
@@ -77,6 +94,9 @@ const ProductCard = ({ product, onViewDetails }: ProductCardProps) => {
             onClick={handleAddToCart}
             disabled={product.stock === 0}
             className="gap-2"
+            style={{
+              borderRadius: '50% 50% 50% 50% / 40% 40% 40% 40%',
+            }}
           >
             <ShoppingCart size={16} />
             أضف

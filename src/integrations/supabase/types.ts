@@ -38,6 +38,126 @@ export type Database = {
         }
         Relationships: []
       }
+      delivery_prices: {
+        Row: {
+          created_at: string
+          id: string
+          price: number
+          province: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          price?: number
+          province: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          price?: number
+          province?: string
+        }
+        Relationships: []
+      }
+      orders: {
+        Row: {
+          created_at: string
+          customer_address: string
+          customer_name: string
+          customer_phone: string
+          delivery_price: number
+          id: string
+          items: Json
+          notes: string | null
+          order_number: string
+          province: string
+          status: string
+          total_cost: number
+          total_price: number
+          updated_at: string
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          customer_address: string
+          customer_name: string
+          customer_phone: string
+          delivery_price?: number
+          id?: string
+          items: Json
+          notes?: string | null
+          order_number: string
+          province: string
+          status?: string
+          total_cost: number
+          total_price: number
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          customer_address?: string
+          customer_name?: string
+          customer_phone?: string
+          delivery_price?: number
+          id?: string
+          items?: Json
+          notes?: string | null
+          order_number?: string
+          province?: string
+          status?: string
+          total_cost?: number
+          total_price?: number
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      products: {
+        Row: {
+          category: string
+          cost: number
+          created_at: string
+          description: string | null
+          id: string
+          image: string | null
+          images: Json | null
+          name: string
+          price: number
+          stock: number | null
+          updated_at: string
+          variants: Json | null
+        }
+        Insert: {
+          category: string
+          cost: number
+          created_at?: string
+          description?: string | null
+          id?: string
+          image?: string | null
+          images?: Json | null
+          name: string
+          price: number
+          stock?: number | null
+          updated_at?: string
+          variants?: Json | null
+        }
+        Update: {
+          category?: string
+          cost?: number
+          created_at?: string
+          description?: string | null
+          id?: string
+          image?: string | null
+          images?: Json | null
+          name?: string
+          price?: number
+          stock?: number | null
+          updated_at?: string
+          variants?: Json | null
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -64,6 +184,42 @@ export type Database = {
           id?: string
           phone?: string | null
           updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_addresses: {
+        Row: {
+          created_at: string
+          full_address: string | null
+          id: string
+          is_default: boolean | null
+          name: string
+          nearest_landmark: string | null
+          phone: string
+          province: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          full_address?: string | null
+          id?: string
+          is_default?: boolean | null
+          name: string
+          nearest_landmark?: string | null
+          phone: string
+          province: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          full_address?: string | null
+          id?: string
+          is_default?: boolean | null
+          name?: string
+          nearest_landmark?: string | null
+          phone?: string
+          province?: string
           user_id?: string
         }
         Relationships: []

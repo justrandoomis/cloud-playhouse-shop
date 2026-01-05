@@ -34,7 +34,8 @@ const Cart = () => {
   
   const [selectedAddress, setSelectedAddress] = useState<DeliveryAddress | undefined>(getDefaultAddress());
   const [orderNotes, setOrderNotes] = useState('');
-  const [showNotes, setShowNotes] = useState(false);
+  const [itemNotes, setItemNotes] = useState<Record<string, string>>({});
+  const [openNoteItems, setOpenNoteItems] = useState<Record<string, boolean>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const subtotal = getCartTotal();
@@ -44,6 +45,14 @@ const Cart = () => {
     const cost = item.selectedVariant?.cost ?? item.product.cost;
     return sum + cost * item.quantity;
   }, 0);
+
+  const getItemKey = (productId: string, variantId?: string) => {
+    return `${productId}-${variantId || 'default'}`;
+  };
+
+  const toggleItemNote = (itemKey: string) => {
+    setOpenNoteItems(prev => ({ ...prev, [itemKey]: !prev[itemKey] }));
+  };
 
   const handleSubmitOrder = () => {
     if (!selectedAddress) {
@@ -66,6 +75,18 @@ const Cart = () => {
 
     setIsSubmitting(true);
 
+    // Combine item notes with order notes
+    const allNotes = [
+      orderNotes,
+      ...Object.entries(itemNotes)
+        .filter(([_, note]) => note.trim())
+        .map(([key, note]) => {
+          const item = cart.find(i => getItemKey(i.product.id, i.selectedVariant?.id) === key);
+          return item ? `${item.product.name}: ${note}` : '';
+        })
+        .filter(Boolean)
+    ].filter(Boolean).join(' | ');
+
     const order: Order = {
       id: `ORD${Date.now()}`,
       items: [...cart],
@@ -74,7 +95,7 @@ const Cart = () => {
       customerAddress: `${selectedAddress.province} - ${selectedAddress.nearestLandmark}${selectedAddress.fullAddress ? ` - ${selectedAddress.fullAddress}` : ''}`,
       province: selectedAddress.province,
       deliveryPrice: deliveryPrice,
-      notes: orderNotes.trim() || undefined,
+      notes: allNotes || undefined,
       status: 'pending',
       totalPrice: total,
       totalCost: totalCost,
@@ -86,6 +107,7 @@ const Cart = () => {
       addOrder(order);
       clearCart();
       setOrderNotes('');
+      setItemNotes({});
       setIsSubmitting(false);
       
       toast({
@@ -128,80 +150,117 @@ const Cart = () => {
           <div className="grid lg:grid-cols-3 gap-8">
             {/* Cart Items */}
             <div className="lg:col-span-2 space-y-4">
-              {cart.map((item, index) => (
-                <Card 
-                  key={`${item.product.id}-${item.selectedVariant?.id || index}`} 
-                  className="overflow-hidden"
-                  style={{ borderRadius: '20px' }}
-                >
-                  <CardContent className="p-4">
-                    <div className="flex gap-4">
-                      <img
-                        src={item.product.image}
-                        alt={item.product.name}
-                        className="w-24 h-24 object-cover"
-                        style={{ borderRadius: '15px' }}
-                      />
-                      
-                      <div className="flex-1">
-                        <h3 className="font-bold text-foreground mb-1">{item.product.name}</h3>
-                        <p className="text-sm text-muted-foreground mb-1">{item.product.category}</p>
-                        {item.selectedVariant && (
-                          <div className="flex items-center gap-2 mb-2">
-                            <div 
-                              className="w-4 h-4 border border-border"
-                              style={{ 
-                                backgroundColor: item.selectedVariant.color,
-                                borderRadius: '50%',
-                              }}
-                            />
-                            <span className="text-xs text-muted-foreground">
-                              {item.selectedVariant.name}
-                            </span>
+              {cart.map((item, index) => {
+                const itemKey = getItemKey(item.product.id, item.selectedVariant?.id);
+                return (
+                  <Card 
+                    key={itemKey} 
+                    className="overflow-hidden"
+                    style={{ borderRadius: '20px' }}
+                  >
+                    <CardContent className="p-4">
+                      <div className="flex gap-4">
+                        <img
+                          src={item.product.image}
+                          alt={item.product.name}
+                          className="w-24 h-24 object-cover"
+                          style={{ borderRadius: '15px' }}
+                        />
+                        
+                        <div className="flex-1">
+                          <h3 className="font-bold text-foreground mb-1">{item.product.name}</h3>
+                          <p className="text-sm text-muted-foreground mb-1">{item.product.category}</p>
+                          {item.selectedVariant && (
+                            <div className="flex items-center gap-2 mb-2">
+                              <div 
+                                className="w-4 h-4 border border-border"
+                                style={{ 
+                                  backgroundColor: item.selectedVariant.color,
+                                  borderRadius: '50%',
+                                }}
+                              />
+                              <span className="text-xs text-muted-foreground">
+                                {item.selectedVariant.name}
+                              </span>
+                            </div>
+                          )}
+                          <p className="text-primary font-bold">
+                            {(item.selectedVariant?.price ?? item.product.price).toLocaleString()} د.ع
+                          </p>
+                        </div>
+
+                        <div className="flex flex-col items-end justify-between">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => removeFromCart(item.product.id, item.selectedVariant?.id)}
+                            className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                          >
+                            <Trash2 size={18} />
+                          </Button>
+
+                          <div className="flex items-center gap-2">
+                            <Button
+                              variant="outline"
+                              size="icon"
+                              className="h-8 w-8"
+                              style={{ borderRadius: '10px' }}
+                              onClick={() => updateCartQuantity(item.product.id, item.quantity - 1, item.selectedVariant?.id)}
+                            >
+                              <Minus size={14} />
+                            </Button>
+                            <span className="w-8 text-center font-bold">{item.quantity}</span>
+                            <Button
+                              variant="outline"
+                              size="icon"
+                              className="h-8 w-8"
+                              style={{ borderRadius: '10px' }}
+                              onClick={() => updateCartQuantity(item.product.id, item.quantity + 1, item.selectedVariant?.id)}
+                              disabled={item.quantity >= (item.selectedVariant?.stock ?? item.product.stock)}
+                            >
+                              <Plus size={14} />
+                            </Button>
                           </div>
-                        )}
-                        <p className="text-primary font-bold">
-                          {(item.selectedVariant?.price ?? item.product.price).toLocaleString()} د.ع
-                        </p>
-                      </div>
-
-                      <div className="flex flex-col items-end justify-between">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => removeFromCart(item.product.id, item.selectedVariant?.id)}
-                          className="text-destructive hover:text-destructive hover:bg-destructive/10"
-                        >
-                          <Trash2 size={18} />
-                        </Button>
-
-                        <div className="flex items-center gap-2">
-                          <Button
-                            variant="outline"
-                            size="icon"
-                            className="h-8 w-8"
-                            style={{ borderRadius: '10px' }}
-                            onClick={() => updateCartQuantity(item.product.id, item.quantity - 1, item.selectedVariant?.id)}
-                          >
-                            <Minus size={14} />
-                          </Button>
-                          <span className="w-8 text-center font-bold">{item.quantity}</span>
-                          <Button
-                            variant="outline"
-                            size="icon"
-                            className="h-8 w-8"
-                            style={{ borderRadius: '10px' }}
-                            onClick={() => updateCartQuantity(item.product.id, item.quantity + 1, item.selectedVariant?.id)}
-                            disabled={item.quantity >= (item.selectedVariant?.stock ?? item.product.stock)}
-                          >
-                            <Plus size={14} />
-                          </Button>
                         </div>
                       </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
+
+                      {/* Item Note Button - Below Product */}
+                      <div className="mt-3 pt-3 border-t border-border">
+                        <Collapsible open={openNoteItems[itemKey]} onOpenChange={() => toggleItemNote(itemKey)}>
+                          <CollapsibleTrigger asChild>
+                            <Button 
+                              variant="ghost" 
+                              size="sm"
+                              className="w-full justify-between p-2 h-auto text-muted-foreground hover:text-foreground"
+                            >
+                              <div className="flex items-center gap-2">
+                                <StickyNote size={14} />
+                                <span className="text-sm">
+                                  {itemNotes[itemKey] ? 'تعديل الملاحظة' : 'إضافة ملاحظة'}
+                                </span>
+                              </div>
+                              <ChevronDown 
+                                size={14} 
+                                className={`transition-transform ${openNoteItems[itemKey] ? 'rotate-180' : ''}`}
+                              />
+                            </Button>
+                          </CollapsibleTrigger>
+                          <CollapsibleContent className="pt-2">
+                            <Textarea
+                              value={itemNotes[itemKey] || ''}
+                              onChange={(e) => setItemNotes(prev => ({ ...prev, [itemKey]: e.target.value }))}
+                              placeholder="ملاحظة خاصة بهذا المنتج..."
+                              style={{ borderRadius: '12px' }}
+                              rows={2}
+                              className="text-sm"
+                            />
+                          </CollapsibleContent>
+                        </Collapsible>
+                      </div>
+                    </CardContent>
+                  </Card>
+                );
+              })}
             </div>
 
             {/* Order Summary & Customer Info */}
@@ -214,38 +273,6 @@ const Cart = () => {
                     selectedId={selectedAddress?.id}
                     onSelect={setSelectedAddress}
                   />
-                </CardContent>
-              </Card>
-
-              {/* Order Notes */}
-              <Card style={{ borderRadius: '25px' }}>
-                <CardContent className="p-4">
-                  <Collapsible open={showNotes} onOpenChange={setShowNotes}>
-                    <CollapsibleTrigger asChild>
-                      <Button 
-                        variant="ghost" 
-                        className="w-full justify-between p-0 h-auto hover:bg-transparent"
-                      >
-                        <div className="flex items-center gap-2">
-                          <StickyNote size={18} className="text-primary" />
-                          <span className="font-medium">ملاحظات على الطلب</span>
-                        </div>
-                        <ChevronDown 
-                          size={18} 
-                          className={`transition-transform ${showNotes ? 'rotate-180' : ''}`}
-                        />
-                      </Button>
-                    </CollapsibleTrigger>
-                    <CollapsibleContent className="pt-4">
-                      <Textarea
-                        value={orderNotes}
-                        onChange={(e) => setOrderNotes(e.target.value)}
-                        placeholder="أضف ملاحظات خاصة بالطلب (اختياري)..."
-                        style={{ borderRadius: '15px' }}
-                        rows={3}
-                      />
-                    </CollapsibleContent>
-                  </Collapsible>
                 </CardContent>
               </Card>
 

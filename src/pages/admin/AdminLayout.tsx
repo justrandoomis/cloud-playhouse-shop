@@ -1,5 +1,5 @@
 import { Link, useLocation, Outlet } from 'react-router-dom';
-import { Cloud, Package, ShoppingBag, BarChart3, Home, Truck, Grid3X3, Users, Settings } from 'lucide-react';
+import { Cloud, Package, ShoppingBag, BarChart3, Home, Grid3X3, Settings } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
@@ -10,8 +10,8 @@ const AdminLayout = () => {
     { path: '/cloud-admin-panel', label: 'المنتجات', icon: Package, exact: true },
     { path: '/cloud-admin-panel/orders', label: 'الطلبات', icon: ShoppingBag },
     { path: '/cloud-admin-panel/categories', label: 'الأقسام', icon: Grid3X3 },
-    { path: '/cloud-admin-panel/delivery', label: 'التوصيل', icon: Truck },
     { path: '/cloud-admin-panel/reports', label: 'التقارير', icon: BarChart3 },
+    { path: '/cloud-admin-panel/settings', label: 'الإعدادات', icon: Settings },
   ];
 
   const isActive = (path: string, exact?: boolean) => {

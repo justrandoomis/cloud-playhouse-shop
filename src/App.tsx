@@ -14,7 +14,7 @@ import AdminLayout from "./pages/admin/AdminLayout";
 import Products from "./pages/admin/Products";
 import Orders from "./pages/admin/Orders";
 import Reports from "./pages/admin/Reports";
-import DeliveryPrices from "./pages/admin/DeliveryPrices";
+import Settings from "./pages/admin/Settings";
 import Categories from "./pages/admin/Categories";
 import NotFound from "./pages/NotFound";
 
@@ -46,7 +46,7 @@ const App = () => (
                 <Route index element={<Products />} />
                 <Route path="orders" element={<Orders />} />
                 <Route path="reports" element={<Reports />} />
-                <Route path="delivery" element={<DeliveryPrices />} />
+                <Route path="settings" element={<Settings />} />
                 <Route path="categories" element={<Categories />} />
               </Route>
               <Route path="*" element={<NotFound />} />

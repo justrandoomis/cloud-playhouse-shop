@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Plus, Pencil, Trash2, Cloud, Search, Package, Palette, ChevronDown, ChevronUp } from 'lucide-react';
+import { Plus, Pencil, Trash2, Cloud, Search, Package, Palette, ChevronDown, ChevronUp, Filter, CheckCircle, XCircle, Grid3X3, List } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -35,6 +35,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuCheckboxItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { useStore } from '@/context/StoreContext';
 import { Product, ProductVariant, CATEGORIES } from '@/types';
@@ -52,6 +61,11 @@ const Products = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+  const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
+  
+  // Filters
+  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+  const [stockFilter, setStockFilter] = useState<'all' | 'available' | 'out'>('all');
 
   // Form state
   const [formData, setFormData] = useState({
@@ -82,11 +96,14 @@ const Products = () => {
     stock: '',
   });
 
-  const filteredProducts = products.filter(
-    (product) =>
-      product.name.includes(searchQuery) ||
-      product.category.includes(searchQuery)
-  );
+  const filteredProducts = products.filter((product) => {
+    const matchesSearch = product.name.includes(searchQuery) || product.category.includes(searchQuery);
+    const matchesCategory = selectedCategories.length === 0 || selectedCategories.includes(product.category);
+    const matchesStock = stockFilter === 'all' || 
+      (stockFilter === 'available' && product.stock > 0) ||
+      (stockFilter === 'out' && product.stock === 0);
+    return matchesSearch && matchesCategory && matchesStock;
+  });
 
   const resetForm = () => {
     setFormData({
@@ -121,7 +138,6 @@ const Products = () => {
       category: product.category,
       stock: product.stock.toString(),
     });
-    // Convert existing image to ProductImage format
     if (product.image) {
       setProductImages([{ id: 'existing', url: product.image, isMain: true }]);
     }
@@ -230,6 +246,22 @@ const Products = () => {
   const profitPercentage = (price: number, cost: number) =>
     cost > 0 ? ((price - cost) / cost * 100).toFixed(1) : '0';
 
+  const toggleCategory = (category: string) => {
+    setSelectedCategories(prev => 
+      prev.includes(category) 
+        ? prev.filter(c => c !== category)
+        : [...prev, category]
+    );
+  };
+
+  const clearFilters = () => {
+    setSelectedCategories([]);
+    setStockFilter('all');
+    setSearchQuery('');
+  };
+
+  const activeFiltersCount = selectedCategories.length + (stockFilter !== 'all' ? 1 : 0);
+
   return (
     <div>
       {/* Header */}
@@ -237,15 +269,13 @@ const Products = () => {
         <div className="flex items-center gap-3">
           <div 
             className="p-3 bg-primary/10"
-            style={{
-              borderRadius: '60% 40% 60% 40% / 50% 60% 40% 50%',
-            }}
+            style={{ borderRadius: '60% 40% 60% 40% / 50% 60% 40% 50%' }}
           >
             <Package size={24} className="text-primary" />
           </div>
           <div>
             <h1 className="text-2xl font-bold text-foreground">إدارة المنتجات</h1>
-            <p className="text-sm text-muted-foreground">{products.length} منتج</p>
+            <p className="text-sm text-muted-foreground">{filteredProducts.length} من {products.length} منتج</p>
           </div>
         </div>
 
@@ -254,9 +284,7 @@ const Products = () => {
             <Button 
               onClick={openAddDialog} 
               className="gap-2"
-              style={{
-                borderRadius: '50% 50% 50% 50% / 40% 40% 40% 40%',
-              }}
+              style={{ borderRadius: '50% 50% 50% 50% / 40% 40% 40% 40%' }}
             >
               <Plus size={18} />
               إضافة منتج
@@ -402,7 +430,6 @@ const Products = () => {
                   </CollapsibleTrigger>
                   <CollapsibleContent>
                     <CardContent className="space-y-4 pt-0">
-                      {/* Existing Variants (Colors) */}
                       {variants.filter(v => v.color).length > 0 && (
                         <div className="space-y-2">
                           {variants.filter(v => v.color).map((variant) => (
@@ -434,7 +461,6 @@ const Products = () => {
                         </div>
                       )}
 
-                      {/* Add New Color */}
                       <div className="grid grid-cols-5 gap-2 items-end">
                         <div>
                           <Label className="text-xs">الاسم *</Label>
@@ -525,7 +551,6 @@ const Products = () => {
                   </CollapsibleTrigger>
                   <CollapsibleContent>
                     <CardContent className="space-y-4 pt-0">
-                      {/* Existing Options */}
                       {variants.filter(v => !v.color).length > 0 && (
                         <div className="space-y-2">
                           {variants.filter(v => !v.color).map((variant) => (
@@ -558,7 +583,6 @@ const Products = () => {
                         </div>
                       )}
 
-                      {/* Add New Option */}
                       <div className="grid grid-cols-5 gap-2 items-end">
                         <div>
                           <Label className="text-xs">الاسم *</Label>
@@ -645,148 +669,412 @@ const Products = () => {
         </Dialog>
       </div>
 
-      {/* Search */}
-      <div className="relative mb-6">
-        <Search className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={20} />
-        <Input
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="بحث عن منتج..."
-          className="pr-10"
-          style={{ borderRadius: '20px' }}
-        />
-      </div>
+      {/* Search & Filters */}
+      <Card className="mb-6" style={{ borderRadius: '20px' }}>
+        <CardContent className="p-4">
+          <div className="flex flex-col lg:flex-row gap-4">
+            {/* Search */}
+            <div className="relative flex-1">
+              <Search className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={20} />
+              <Input
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="بحث عن منتج..."
+                className="pr-10"
+                style={{ borderRadius: '15px' }}
+              />
+            </div>
 
-      {/* Products Grid */}
-      <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-        {filteredProducts.map((product) => (
-          <Card 
-            key={product.id} 
-            className="overflow-hidden"
-            style={{ borderRadius: '25px' }}
-          >
-            <div className="relative aspect-square">
-              <img
-                src={product.image}
-                alt={product.name}
-                className="w-full h-full object-cover"
-              />
-              <div 
-                className="absolute -bottom-1 left-0 right-0 h-6 bg-card"
-                style={{ borderRadius: '100% 100% 0 0 / 100% 100% 0 0' }}
-              />
-              {product.variants && product.variants.length > 0 && (
-                <div className="absolute top-2 left-2 flex gap-1">
-                  {product.variants.slice(0, 3).map((v) => (
-                    v.color && (
-                      <div 
-                        key={v.id}
-                        className="w-4 h-4 border-2 border-card shadow"
-                        style={{ backgroundColor: v.color, borderRadius: '50%' }}
-                      />
-                    )
-                  ))}
-                  {product.variants.length > 3 && (
-                    <div 
-                      className="w-4 h-4 bg-muted text-[8px] flex items-center justify-center font-bold"
-                      style={{ borderRadius: '50%' }}
-                    >
-                      +{product.variants.length - 3}
+            {/* Filter Controls */}
+            <div className="flex flex-wrap gap-2 items-center">
+              {/* Category Filter */}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" className="gap-2" style={{ borderRadius: '15px' }}>
+                    <Filter size={16} />
+                    الأقسام
+                    {selectedCategories.length > 0 && (
+                      <Badge variant="secondary" className="mr-1 h-5 px-1.5">
+                        {selectedCategories.length}
+                      </Badge>
+                    )}
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-56" style={{ borderRadius: '15px' }}>
+                  <DropdownMenuLabel>
+                    <div className="flex items-center gap-2">
+                      <Search size={14} />
+                      <span>اختر الأقسام</span>
                     </div>
-                  )}
-                </div>
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  {CATEGORIES.map((cat) => (
+                    <DropdownMenuCheckboxItem
+                      key={cat}
+                      checked={selectedCategories.includes(cat)}
+                      onCheckedChange={() => toggleCategory(cat)}
+                    >
+                      {cat}
+                    </DropdownMenuCheckboxItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+
+              {/* Stock Filter */}
+              <div className="flex gap-1 bg-muted p-1" style={{ borderRadius: '15px' }}>
+                <Button
+                  variant={stockFilter === 'all' ? 'secondary' : 'ghost'}
+                  size="sm"
+                  onClick={() => setStockFilter('all')}
+                  className="h-8 px-3"
+                  style={{ borderRadius: '12px' }}
+                >
+                  الكل
+                </Button>
+                <Button
+                  variant={stockFilter === 'available' ? 'secondary' : 'ghost'}
+                  size="sm"
+                  onClick={() => setStockFilter('available')}
+                  className="h-8 px-3 gap-1"
+                  style={{ borderRadius: '12px' }}
+                >
+                  <CheckCircle size={14} className="text-success" />
+                  متوفر
+                </Button>
+                <Button
+                  variant={stockFilter === 'out' ? 'secondary' : 'ghost'}
+                  size="sm"
+                  onClick={() => setStockFilter('out')}
+                  className="h-8 px-3 gap-1"
+                  style={{ borderRadius: '12px' }}
+                >
+                  <XCircle size={14} className="text-destructive" />
+                  نفذ
+                </Button>
+              </div>
+
+              {/* View Toggle */}
+              <div className="flex gap-1 bg-muted p-1" style={{ borderRadius: '15px' }}>
+                <Button
+                  variant={viewMode === 'list' ? 'secondary' : 'ghost'}
+                  size="icon"
+                  onClick={() => setViewMode('list')}
+                  className="h-8 w-8"
+                  style={{ borderRadius: '10px' }}
+                >
+                  <List size={16} />
+                </Button>
+                <Button
+                  variant={viewMode === 'grid' ? 'secondary' : 'ghost'}
+                  size="icon"
+                  onClick={() => setViewMode('grid')}
+                  className="h-8 w-8"
+                  style={{ borderRadius: '10px' }}
+                >
+                  <Grid3X3 size={16} />
+                </Button>
+              </div>
+
+              {/* Clear Filters */}
+              {activeFiltersCount > 0 && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={clearFilters}
+                  className="text-muted-foreground hover:text-foreground"
+                >
+                  مسح الفلاتر ({activeFiltersCount})
+                </Button>
               )}
             </div>
-            <CardContent className="p-4 -mt-2">
-              <div className="flex items-start justify-between mb-2">
-                <div>
-                  <h3 className="font-bold text-foreground line-clamp-1">{product.name}</h3>
-                  <span className="text-xs text-muted-foreground">{product.category}</span>
-                </div>
-                <span 
-                  className="text-xs bg-secondary px-2 py-1"
-                  style={{ borderRadius: '20px' }}
-                >
-                  {product.stock} قطعة
-                </span>
-              </div>
+          </div>
 
-              <div className="grid grid-cols-3 gap-2 text-sm mb-4">
-                <div 
-                  className="text-center bg-secondary/50 p-2"
-                  style={{ borderRadius: '15px' }}
+          {/* Active Filters Tags */}
+          {selectedCategories.length > 0 && (
+            <div className="flex flex-wrap gap-2 mt-3 pt-3 border-t border-border">
+              {selectedCategories.map(cat => (
+                <Badge 
+                  key={cat} 
+                  variant="outline" 
+                  className="gap-1 cursor-pointer hover:bg-destructive/10"
+                  onClick={() => toggleCategory(cat)}
+                  style={{ borderRadius: '10px' }}
                 >
-                  <p className="text-muted-foreground text-xs">التكلفة</p>
-                  <p className="font-bold text-xs">{product.cost.toLocaleString()}</p>
-                </div>
-                <div 
-                  className="text-center bg-secondary/50 p-2"
-                  style={{ borderRadius: '15px' }}
-                >
-                  <p className="text-muted-foreground text-xs">البيع</p>
-                  <p className="font-bold text-primary text-xs">{product.price.toLocaleString()}</p>
-                </div>
-                <div 
-                  className="text-center bg-success/10 p-2"
-                  style={{ borderRadius: '15px' }}
-                >
-                  <p className="text-muted-foreground text-xs">الربح</p>
-                  <p className="font-bold text-success text-xs">{(product.price - product.cost).toLocaleString()}</p>
-                </div>
-              </div>
+                  {cat}
+                  <XCircle size={12} />
+                </Badge>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
-              <div className="flex gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="flex-1 gap-1"
-                  onClick={() => openEditDialog(product)}
-                  style={{ borderRadius: '15px' }}
-                >
-                  <Pencil size={14} />
-                  تعديل
-                </Button>
+      {/* Products List View */}
+      {viewMode === 'list' ? (
+        <div className="space-y-3">
+          {filteredProducts.map((product) => (
+            <Card 
+              key={product.id} 
+              className="overflow-hidden hover:shadow-md transition-shadow"
+              style={{ borderRadius: '20px' }}
+            >
+              <CardContent className="p-0">
+                <div className="flex items-center gap-4 p-3">
+                  {/* Image */}
+                  <div className="relative w-20 h-20 flex-shrink-0 overflow-hidden" style={{ borderRadius: '15px' }}>
+                    <img
+                      src={product.image}
+                      alt={product.name}
+                      className="w-full h-full object-cover"
+                    />
+                    {product.variants && product.variants.length > 0 && (
+                      <div className="absolute bottom-1 right-1 flex gap-0.5">
+                        {product.variants.slice(0, 3).map((v) => (
+                          v.color && (
+                            <div 
+                              key={v.id}
+                              className="w-3 h-3 border border-card shadow"
+                              style={{ backgroundColor: v.color, borderRadius: '50%' }}
+                            />
+                          )
+                        ))}
+                      </div>
+                    )}
+                  </div>
 
-                <AlertDialog>
-                  <AlertDialogTrigger asChild>
-                    <Button 
-                      variant="outline" 
-                      size="sm" 
-                      className="text-destructive hover:text-destructive"
-                      style={{ borderRadius: '15px' }}
+                  {/* Info */}
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <h3 className="font-bold text-foreground line-clamp-1">{product.name}</h3>
+                        <div className="flex items-center gap-2 mt-1">
+                          <Badge variant="secondary" style={{ borderRadius: '8px' }}>
+                            {product.category}
+                          </Badge>
+                          <span className={`text-xs px-2 py-0.5 ${product.stock > 0 ? 'bg-success/10 text-success' : 'bg-destructive/10 text-destructive'}`} style={{ borderRadius: '8px' }}>
+                            {product.stock > 0 ? `${product.stock} قطعة` : 'نفذت الكمية'}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Prices */}
+                  <div className="hidden sm:flex items-center gap-3">
+                    <div className="text-center px-3 py-2 bg-muted/50" style={{ borderRadius: '12px' }}>
+                      <p className="text-xs text-muted-foreground">التكلفة</p>
+                      <p className="font-bold text-sm">{product.cost.toLocaleString()}</p>
+                    </div>
+                    <div className="text-center px-3 py-2 bg-muted/50" style={{ borderRadius: '12px' }}>
+                      <p className="text-xs text-muted-foreground">البيع</p>
+                      <p className="font-bold text-sm text-primary">{product.price.toLocaleString()}</p>
+                    </div>
+                    <div className="text-center px-3 py-2 bg-success/10" style={{ borderRadius: '12px' }}>
+                      <p className="text-xs text-muted-foreground">الربح</p>
+                      <p className="font-bold text-sm text-success">{(product.price - product.cost).toLocaleString()}</p>
+                    </div>
+                  </div>
+
+                  {/* Actions */}
+                  <div className="flex gap-2">
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      onClick={() => openEditDialog(product)}
+                      style={{ borderRadius: '12px' }}
                     >
-                      <Trash2 size={14} />
+                      <Pencil size={16} />
                     </Button>
-                  </AlertDialogTrigger>
-                  <AlertDialogContent style={{ borderRadius: '25px' }}>
-                    <AlertDialogHeader>
-                      <AlertDialogTitle>حذف المنتج</AlertDialogTitle>
-                      <AlertDialogDescription>
-                        هل أنت متأكد من حذف "{product.name}"؟ لا يمكن التراجع عن هذا الإجراء.
-                      </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                      <AlertDialogCancel style={{ borderRadius: '15px' }}>إلغاء</AlertDialogCancel>
-                      <AlertDialogAction
-                        onClick={() => handleDelete(product.id)}
-                        className="bg-destructive hover:bg-destructive/90"
+
+                    <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                        <Button 
+                          variant="outline" 
+                          size="icon" 
+                          className="text-destructive hover:text-destructive"
+                          style={{ borderRadius: '12px' }}
+                        >
+                          <Trash2 size={16} />
+                        </Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent style={{ borderRadius: '25px' }}>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>حذف المنتج</AlertDialogTitle>
+                          <AlertDialogDescription>
+                            هل أنت متأكد من حذف "{product.name}"؟ لا يمكن التراجع عن هذا الإجراء.
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel style={{ borderRadius: '15px' }}>إلغاء</AlertDialogCancel>
+                          <AlertDialogAction
+                            onClick={() => handleDelete(product.id)}
+                            className="bg-destructive hover:bg-destructive/90"
+                            style={{ borderRadius: '15px' }}
+                          >
+                            حذف
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
+                  </div>
+                </div>
+
+                {/* Mobile Prices */}
+                <div className="flex sm:hidden gap-2 px-3 pb-3">
+                  <div className="flex-1 text-center p-2 bg-muted/50" style={{ borderRadius: '10px' }}>
+                    <p className="text-xs text-muted-foreground">التكلفة</p>
+                    <p className="font-bold text-xs">{product.cost.toLocaleString()}</p>
+                  </div>
+                  <div className="flex-1 text-center p-2 bg-muted/50" style={{ borderRadius: '10px' }}>
+                    <p className="text-xs text-muted-foreground">البيع</p>
+                    <p className="font-bold text-xs text-primary">{product.price.toLocaleString()}</p>
+                  </div>
+                  <div className="flex-1 text-center p-2 bg-success/10" style={{ borderRadius: '10px' }}>
+                    <p className="text-xs text-muted-foreground">الربح</p>
+                    <p className="font-bold text-xs text-success">{(product.price - product.cost).toLocaleString()}</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      ) : (
+        /* Grid View */
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+          {filteredProducts.map((product) => (
+            <Card 
+              key={product.id} 
+              className="overflow-hidden"
+              style={{ borderRadius: '25px' }}
+            >
+              <div className="relative aspect-square">
+                <img
+                  src={product.image}
+                  alt={product.name}
+                  className="w-full h-full object-cover"
+                />
+                <div 
+                  className="absolute -bottom-1 left-0 right-0 h-6 bg-card"
+                  style={{ borderRadius: '100% 100% 0 0 / 100% 100% 0 0' }}
+                />
+                {product.variants && product.variants.length > 0 && (
+                  <div className="absolute top-2 left-2 flex gap-1">
+                    {product.variants.slice(0, 3).map((v) => (
+                      v.color && (
+                        <div 
+                          key={v.id}
+                          className="w-4 h-4 border-2 border-card shadow"
+                          style={{ backgroundColor: v.color, borderRadius: '50%' }}
+                        />
+                      )
+                    ))}
+                    {product.variants.length > 3 && (
+                      <div 
+                        className="w-4 h-4 bg-muted text-[8px] flex items-center justify-center font-bold"
+                        style={{ borderRadius: '50%' }}
+                      >
+                        +{product.variants.length - 3}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+              <CardContent className="p-4 -mt-2">
+                <div className="flex items-start justify-between mb-2">
+                  <div>
+                    <h3 className="font-bold text-foreground line-clamp-1">{product.name}</h3>
+                    <span className="text-xs text-muted-foreground">{product.category}</span>
+                  </div>
+                  <span 
+                    className={`text-xs px-2 py-1 ${product.stock > 0 ? 'bg-success/10 text-success' : 'bg-destructive/10 text-destructive'}`}
+                    style={{ borderRadius: '20px' }}
+                  >
+                    {product.stock > 0 ? `${product.stock} قطعة` : 'نفذ'}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2 text-sm mb-4">
+                  <div 
+                    className="text-center bg-secondary/50 p-2"
+                    style={{ borderRadius: '15px' }}
+                  >
+                    <p className="text-muted-foreground text-xs">التكلفة</p>
+                    <p className="font-bold text-xs">{product.cost.toLocaleString()}</p>
+                  </div>
+                  <div 
+                    className="text-center bg-secondary/50 p-2"
+                    style={{ borderRadius: '15px' }}
+                  >
+                    <p className="text-muted-foreground text-xs">البيع</p>
+                    <p className="font-bold text-primary text-xs">{product.price.toLocaleString()}</p>
+                  </div>
+                  <div 
+                    className="text-center bg-success/10 p-2"
+                    style={{ borderRadius: '15px' }}
+                  >
+                    <p className="text-muted-foreground text-xs">الربح</p>
+                    <p className="font-bold text-success text-xs">{(product.price - product.cost).toLocaleString()}</p>
+                  </div>
+                </div>
+
+                <div className="flex gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="flex-1 gap-1"
+                    onClick={() => openEditDialog(product)}
+                    style={{ borderRadius: '15px' }}
+                  >
+                    <Pencil size={14} />
+                    تعديل
+                  </Button>
+
+                  <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                      <Button 
+                        variant="outline" 
+                        size="sm" 
+                        className="text-destructive hover:text-destructive"
                         style={{ borderRadius: '15px' }}
                       >
-                        حذف
-                      </AlertDialogAction>
-                    </AlertDialogFooter>
-                  </AlertDialogContent>
-                </AlertDialog>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
+                        <Trash2 size={14} />
+                      </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent style={{ borderRadius: '25px' }}>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>حذف المنتج</AlertDialogTitle>
+                        <AlertDialogDescription>
+                          هل أنت متأكد من حذف "{product.name}"؟ لا يمكن التراجع عن هذا الإجراء.
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel style={{ borderRadius: '15px' }}>إلغاء</AlertDialogCancel>
+                        <AlertDialogAction
+                          onClick={() => handleDelete(product.id)}
+                          className="bg-destructive hover:bg-destructive/90"
+                          style={{ borderRadius: '15px' }}
+                        >
+                          حذف
+                        </AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
 
       {filteredProducts.length === 0 && (
         <div className="text-center py-12">
           <Cloud size={64} className="text-muted-foreground mx-auto mb-4 opacity-50" />
           <p className="text-muted-foreground">لا توجد منتجات</p>
+          {activeFiltersCount > 0 && (
+            <Button variant="link" onClick={clearFilters} className="mt-2">
+              مسح الفلاتر
+            </Button>
+          )}
         </div>
       )}
     </div>

@@ -73,37 +73,41 @@ const SmartSearch: React.FC<SmartSearchProps> = ({ onSelectProduct }) => {
   };
 
   return (
-    <div ref={containerRef} className="relative w-full">
-      {/* Search Input - Full width, better styling */}
+    <div ref={containerRef} className="relative w-full max-w-2xl mx-auto">
+      {/* Search Input - Expanded, elegant styling */}
       <div 
         className={`relative transition-all duration-300 ${
-          isExpanded ? 'bg-card shadow-lg border border-border' : 'bg-secondary/80'
+          isExpanded 
+            ? 'bg-card shadow-2xl border-2 border-primary/30 scale-[1.02]' 
+            : 'bg-card/90 backdrop-blur-sm border border-border/50 shadow-lg hover:shadow-xl hover:border-primary/20'
         }`}
         style={{
-          borderRadius: isExpanded ? '20px 20px 0 0' : '25px',
+          borderRadius: isExpanded ? '24px 24px 0 0' : '28px',
         }}
       >
-        <Search 
-          className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground" 
-          size={20} 
-        />
+        <div className="absolute right-5 top-1/2 -translate-y-1/2 bg-primary/10 p-2.5 rounded-full">
+          <Search 
+            className="text-primary" 
+            size={22} 
+          />
+        </div>
         <Input
           ref={inputRef}
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="ابحث عن لعبة أو منتج..."
-          className="w-full pr-12 pl-10 h-12 border-0 bg-transparent focus-visible:ring-0 text-base"
+          placeholder="ابحث عن لعبة، منتج، أو فئة..."
+          className="w-full pr-16 pl-12 h-14 border-0 bg-transparent focus-visible:ring-0 text-lg placeholder:text-muted-foreground/60"
           style={{
-            borderRadius: isExpanded ? '20px 20px 0 0' : '25px',
+            borderRadius: isExpanded ? '24px 24px 0 0' : '28px',
           }}
           onFocus={handleFocus}
         />
         {searchQuery && (
           <button
             onClick={clearSearch}
-            className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors p-1 rounded-full hover:bg-muted"
+            className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-all p-2 rounded-full hover:bg-destructive/10 hover:text-destructive"
           >
-            <X size={18} />
+            <X size={20} />
           </button>
         )}
       </div>
@@ -111,77 +115,103 @@ const SmartSearch: React.FC<SmartSearchProps> = ({ onSelectProduct }) => {
       {/* Expanded Panel */}
       {isExpanded && (
         <div 
-          className="absolute top-full left-0 right-0 bg-card border border-t-0 border-border shadow-xl z-50 overflow-hidden animate-fade-in"
-          style={{ borderRadius: '0 0 20px 20px' }}
+          className="absolute top-full left-0 right-0 bg-card border-2 border-t-0 border-primary/30 shadow-2xl z-50 overflow-hidden animate-fade-in"
+          style={{ borderRadius: '0 0 24px 24px' }}
         >
           {/* Filter Options */}
-          <div className="p-3 border-b border-border flex items-center gap-2 flex-wrap">
-            <SlidersHorizontal size={16} className="text-muted-foreground" />
-            <span className="text-sm text-muted-foreground">ترتيب:</span>
-            <div className="flex gap-2 flex-1 flex-wrap">
-              <Button
-                variant={sortBy === 'name' ? 'default' : 'outline'}
-                size="sm"
-                className="h-8 text-sm px-3"
-                onClick={() => setSortBy('name')}
-                style={{ borderRadius: '15px' }}
-              >
-                الاسم
-              </Button>
-              <Button
-                variant={sortBy === 'price-asc' ? 'default' : 'outline'}
-                size="sm"
-                className="h-8 text-sm px-3"
-                onClick={() => setSortBy('price-asc')}
-                style={{ borderRadius: '15px' }}
-              >
-                الأقل سعراً
-              </Button>
-              <Button
-                variant={sortBy === 'price-desc' ? 'default' : 'outline'}
-                size="sm"
-                className="h-8 text-sm px-3"
-                onClick={() => setSortBy('price-desc')}
-                style={{ borderRadius: '15px' }}
-              >
-                الأعلى سعراً
-              </Button>
+          <div className="p-4 border-b border-border/50 bg-muted/30">
+            <div className="flex items-center gap-3 flex-wrap">
+              <div className="flex items-center gap-2 text-muted-foreground">
+                <SlidersHorizontal size={18} />
+                <span className="text-sm font-medium">ترتيب حسب:</span>
+              </div>
+              <div className="flex gap-2 flex-1 flex-wrap">
+                <Button
+                  variant={sortBy === 'name' ? 'default' : 'ghost'}
+                  size="sm"
+                  className={`h-9 text-sm px-4 rounded-full transition-all ${
+                    sortBy === 'name' ? 'shadow-md' : 'hover:bg-primary/10'
+                  }`}
+                  onClick={() => setSortBy('name')}
+                >
+                  الاسم
+                </Button>
+                <Button
+                  variant={sortBy === 'price-asc' ? 'default' : 'ghost'}
+                  size="sm"
+                  className={`h-9 text-sm px-4 rounded-full transition-all ${
+                    sortBy === 'price-asc' ? 'shadow-md' : 'hover:bg-primary/10'
+                  }`}
+                  onClick={() => setSortBy('price-asc')}
+                >
+                  الأقل سعراً
+                </Button>
+                <Button
+                  variant={sortBy === 'price-desc' ? 'default' : 'ghost'}
+                  size="sm"
+                  className={`h-9 text-sm px-4 rounded-full transition-all ${
+                    sortBy === 'price-desc' ? 'shadow-md' : 'hover:bg-primary/10'
+                  }`}
+                  onClick={() => setSortBy('price-desc')}
+                >
+                  الأعلى سعراً
+                </Button>
+              </div>
             </div>
           </div>
 
           {/* Results */}
-          <div className="max-h-72 overflow-y-auto">
+          <div className="max-h-80 overflow-y-auto">
             {suggestions.length > 0 ? (
-              suggestions.map((product) => (
+              suggestions.map((product, index) => (
                 <button
                   key={product.id}
                   onClick={() => handleSelect(product)}
-                  className="w-full flex items-center gap-4 p-4 hover:bg-muted/50 transition-colors text-right border-b border-border/50 last:border-0"
+                  className="w-full flex items-center gap-4 p-4 hover:bg-primary/5 transition-all text-right border-b border-border/30 last:border-0 group"
+                  style={{ animationDelay: `${index * 50}ms` }}
                 >
-                  <img
-                    src={product.image}
-                    alt={product.name}
-                    className="w-14 h-14 object-cover"
-                    style={{ borderRadius: '12px' }}
-                  />
-                  <div className="flex-1 min-w-0">
-                    <p className="font-semibold text-foreground truncate">{product.name}</p>
-                    <p className="text-sm text-muted-foreground">{product.category}</p>
+                  <div className="relative">
+                    <img
+                      src={product.image}
+                      alt={product.name}
+                      className="w-16 h-16 object-cover rounded-xl border border-border/50 group-hover:border-primary/30 transition-all group-hover:scale-105"
+                    />
                   </div>
-                  <span className="text-primary font-bold whitespace-nowrap text-lg">
-                    {product.price.toLocaleString()} د.ع
-                  </span>
+                  <div className="flex-1 min-w-0">
+                    <p className="font-semibold text-foreground truncate group-hover:text-primary transition-colors">{product.name}</p>
+                    <p className="text-sm text-muted-foreground mt-0.5">{product.category}</p>
+                  </div>
+                  <div className="text-left">
+                    <span className="text-primary font-bold whitespace-nowrap text-lg">
+                      {product.price.toLocaleString()}
+                    </span>
+                    <span className="text-xs text-muted-foreground block">د.ع</span>
+                  </div>
                 </button>
               ))
             ) : (
-              <div className="p-8 text-center">
-                <Cloud size={40} className="text-muted-foreground mx-auto mb-3 opacity-50" />
-                <p className="text-muted-foreground">
-                  {searchQuery ? 'لا توجد نتائج' : 'ابدأ بالكتابة للبحث'}
+              <div className="p-10 text-center">
+                <div className="w-16 h-16 bg-muted/50 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <Cloud size={32} className="text-muted-foreground/50" />
+                </div>
+                <p className="text-muted-foreground font-medium">
+                  {searchQuery ? 'لا توجد نتائج للبحث' : 'ابدأ بالكتابة للبحث عن المنتجات'}
                 </p>
+                {searchQuery && (
+                  <p className="text-sm text-muted-foreground/70 mt-1">جرب كلمات بحث مختلفة</p>
+                )}
               </div>
             )}
           </div>
+
+          {/* Results count */}
+          {suggestions.length > 0 && (
+            <div className="p-3 bg-muted/30 border-t border-border/30 text-center">
+              <span className="text-sm text-muted-foreground">
+                عرض {suggestions.length} من النتائج
+              </span>
+            </div>
+          )}
         </div>
       )}
     </div>

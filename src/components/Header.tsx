@@ -33,32 +33,29 @@ const Header = () => {
   return (
     <header className="sticky top-0 z-50 bg-card/80 backdrop-blur-md border-b border-border shadow-cloud">
       <div className="container mx-auto px-4 py-4">
-        <div className="flex items-center justify-between gap-4">
+        <div className="flex items-center justify-between gap-3">
           {/* Logo */}
           <Link to="/" className="flex items-center gap-2 group shrink-0">
             <div className="relative">
               <Cloud 
-                size={40} 
+                size={36} 
                 className="text-primary fill-primary/20 group-hover:scale-110 transition-transform" 
               />
             </div>
-            <span className="text-xl sm:text-2xl font-bold text-foreground hidden sm:block">
+            <span className="text-lg sm:text-xl font-bold text-foreground hidden sm:block">
               سحابة <span className="text-primary">الألعاب</span>
             </span>
           </Link>
 
-          {/* Smart Search */}
-          <SmartSearch onSelectProduct={handleProductSelect} />
+          {/* Smart Search - Wider */}
+          <div className="flex-1 max-w-xl mx-2">
+            <SmartSearch onSelectProduct={handleProductSelect} />
+          </div>
 
           {/* Navigation */}
-          <nav className="flex items-center gap-2 shrink-0">
-            {/* Notifications - Separate */}
+          <nav className="flex items-center gap-1 sm:gap-2 shrink-0">
+            {/* Notifications */}
             <NotificationDropdown />
-            
-            {/* Favorites */}
-            <Button variant="ghost" size="icon" className="p-0 h-auto w-auto">
-              <CloudIcon icon={Heart} size={18} />
-            </Button>
             
             {/* Cart */}
             <Link to="/cart">
@@ -67,7 +64,7 @@ const Header = () => {
               </Button>
             </Link>
             
-            {/* Account Settings - Separate from Notifications */}
+            {/* Account Settings - With Favorites inside */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="icon" className="p-0 h-auto w-auto">
@@ -91,6 +88,12 @@ const Header = () => {
                       <Link to="/profile?tab=orders" className="flex items-center gap-2 cursor-pointer">
                         <ShoppingCart size={16} className="text-primary" />
                         طلباتي
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link to="/profile?tab=favorites" className="flex items-center gap-2 cursor-pointer">
+                        <Heart size={16} className="text-primary" />
+                        المفضلة
                       </Link>
                     </DropdownMenuItem>
                     <DropdownMenuItem asChild>

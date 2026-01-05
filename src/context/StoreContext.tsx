@@ -1,14 +1,14 @@
 import React, { createContext, useContext, useState, ReactNode } from 'react';
-import { Product, CartItem, Order } from '@/types';
+import { Product, CartItem, Order, DeliveryAddress, Notification, IRAQI_PROVINCES } from '@/types';
 import { mockProducts, mockOrders } from '@/data/mockData';
 
 interface StoreContextType {
   products: Product[];
   setProducts: React.Dispatch<React.SetStateAction<Product[]>>;
   cart: CartItem[];
-  addToCart: (product: Product) => void;
-  removeFromCart: (productId: string) => void;
-  updateCartQuantity: (productId: string, quantity: number) => void;
+  addToCart: (product: Product, variant?: Product['variants'][0]) => void;
+  removeFromCart: (productId: string, variantId?: string) => void;
+  updateCartQuantity: (productId: string, quantity: number, variantId?: string) => void;
   clearCart: () => void;
   orders: Order[];
   setOrders: React.Dispatch<React.SetStateAction<Order[]>>;
@@ -17,6 +17,30 @@ interface StoreContextType {
   deleteOrder: (orderId: string) => void;
   getCartTotal: () => number;
   getCartItemsCount: () => number;
+  
+  // Addresses
+  addresses: DeliveryAddress[];
+  addAddress: (address: DeliveryAddress) => void;
+  updateAddress: (address: DeliveryAddress) => void;
+  deleteAddress: (addressId: string) => void;
+  setDefaultAddress: (addressId: string) => void;
+  getDefaultAddress: () => DeliveryAddress | undefined;
+  
+  // Notifications
+  notifications: Notification[];
+  addNotification: (notification: Omit<Notification, 'id' | 'createdAt' | 'read'>) => void;
+  markNotificationRead: (notificationId: string) => void;
+  markAllNotificationsRead: () => void;
+  getUnreadCount: () => number;
+  
+  // Delivery prices
+  deliveryPrices: Record<string, number>;
+  updateDeliveryPrice: (province: string, price: number) => void;
+  getDeliveryPrice: (province: string) => number;
+  
+  // Search
+  searchQuery: string;
+  setSearchQuery: React.Dispatch<React.SetStateAction<string>>;
 }
 
 const StoreContext = createContext<StoreContextType | undefined>(undefined);
@@ -25,33 +49,54 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
   const [products, setProducts] = useState<Product[]>(mockProducts);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [orders, setOrders] = useState<Order[]>(mockOrders);
+  const [addresses, setAddresses] = useState<DeliveryAddress[]>([]);
+  const [notifications, setNotifications] = useState<Notification[]>([
+    {
+      id: '1',
+      title: 'مرحباً بك!',
+      message: 'أهلاً بك في سحابة الألعاب، استمتع بالتسوق!',
+      type: 'system',
+      read: false,
+      createdAt: new Date(),
+    },
+  ]);
+  const [deliveryPrices, setDeliveryPrices] = useState<Record<string, number>>(IRAQI_PROVINCES);
+  const [searchQuery, setSearchQuery] = useState('');
 
-  const addToCart = (product: Product) => {
+  const addToCart = (product: Product, variant?: Product['variants'][0]) => {
     setCart((prev) => {
-      const existing = prev.find((item) => item.product.id === product.id);
+      const existing = prev.find(
+        (item) => 
+          item.product.id === product.id && 
+          item.selectedVariant?.id === variant?.id
+      );
       if (existing) {
         return prev.map((item) =>
-          item.product.id === product.id
+          item.product.id === product.id && item.selectedVariant?.id === variant?.id
             ? { ...item, quantity: item.quantity + 1 }
             : item
         );
       }
-      return [...prev, { product, quantity: 1 }];
+      return [...prev, { product, quantity: 1, selectedVariant: variant }];
     });
   };
 
-  const removeFromCart = (productId: string) => {
-    setCart((prev) => prev.filter((item) => item.product.id !== productId));
+  const removeFromCart = (productId: string, variantId?: string) => {
+    setCart((prev) => prev.filter(
+      (item) => !(item.product.id === productId && item.selectedVariant?.id === variantId)
+    ));
   };
 
-  const updateCartQuantity = (productId: string, quantity: number) => {
+  const updateCartQuantity = (productId: string, quantity: number, variantId?: string) => {
     if (quantity <= 0) {
-      removeFromCart(productId);
+      removeFromCart(productId, variantId);
       return;
     }
     setCart((prev) =>
       prev.map((item) =>
-        item.product.id === productId ? { ...item, quantity } : item
+        item.product.id === productId && item.selectedVariant?.id === variantId
+          ? { ...item, quantity }
+          : item
       )
     );
   };
@@ -60,6 +105,11 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
 
   const addOrder = (order: Order) => {
     setOrders((prev) => [order, ...prev]);
+    addNotification({
+      title: 'طلب جديد',
+      message: `تم استلام طلبك رقم ${order.id}`,
+      type: 'order',
+    });
   };
 
   const updateOrderStatus = (orderId: string, status: Order['status']) => {
@@ -77,10 +127,82 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const getCartTotal = () =>
-    cart.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
+    cart.reduce((sum, item) => {
+      const price = item.selectedVariant?.price ?? item.product.price;
+      return sum + price * item.quantity;
+    }, 0);
 
   const getCartItemsCount = () =>
     cart.reduce((sum, item) => sum + item.quantity, 0);
+
+  // Address functions
+  const addAddress = (address: DeliveryAddress) => {
+    if (address.isDefault) {
+      setAddresses((prev) => prev.map((a) => ({ ...a, isDefault: false })));
+    }
+    setAddresses((prev) => [...prev, address]);
+  };
+
+  const updateAddress = (address: DeliveryAddress) => {
+    if (address.isDefault) {
+      setAddresses((prev) => 
+        prev.map((a) => 
+          a.id === address.id ? address : { ...a, isDefault: false }
+        )
+      );
+    } else {
+      setAddresses((prev) => 
+        prev.map((a) => a.id === address.id ? address : a)
+      );
+    }
+  };
+
+  const deleteAddress = (addressId: string) => {
+    setAddresses((prev) => prev.filter((a) => a.id !== addressId));
+  };
+
+  const setDefaultAddress = (addressId: string) => {
+    setAddresses((prev) =>
+      prev.map((a) => ({
+        ...a,
+        isDefault: a.id === addressId,
+      }))
+    );
+  };
+
+  const getDefaultAddress = () => addresses.find((a) => a.isDefault) || addresses[0];
+
+  // Notification functions
+  const addNotification = (notification: Omit<Notification, 'id' | 'createdAt' | 'read'>) => {
+    setNotifications((prev) => [
+      {
+        ...notification,
+        id: `notif_${Date.now()}`,
+        createdAt: new Date(),
+        read: false,
+      },
+      ...prev,
+    ]);
+  };
+
+  const markNotificationRead = (notificationId: string) => {
+    setNotifications((prev) =>
+      prev.map((n) => (n.id === notificationId ? { ...n, read: true } : n))
+    );
+  };
+
+  const markAllNotificationsRead = () => {
+    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+  };
+
+  const getUnreadCount = () => notifications.filter((n) => !n.read).length;
+
+  // Delivery price functions
+  const updateDeliveryPrice = (province: string, price: number) => {
+    setDeliveryPrices((prev) => ({ ...prev, [province]: price }));
+  };
+
+  const getDeliveryPrice = (province: string) => deliveryPrices[province] || 10000;
 
   return (
     <StoreContext.Provider
@@ -99,6 +221,22 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
         deleteOrder,
         getCartTotal,
         getCartItemsCount,
+        addresses,
+        addAddress,
+        updateAddress,
+        deleteAddress,
+        setDefaultAddress,
+        getDefaultAddress,
+        notifications,
+        addNotification,
+        markNotificationRead,
+        markAllNotificationsRead,
+        getUnreadCount,
+        deliveryPrices,
+        updateDeliveryPrice,
+        getDeliveryPrice,
+        searchQuery,
+        setSearchQuery,
       }}
     >
       {children}

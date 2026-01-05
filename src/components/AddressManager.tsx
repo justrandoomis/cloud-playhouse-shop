@@ -1,0 +1,335 @@
+import React, { useState } from 'react';
+import { MapPin, Plus, Pencil, Trash2, Check, Cloud } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Card, CardContent } from '@/components/ui/card';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Checkbox } from '@/components/ui/checkbox';
+import { useStore } from '@/context/StoreContext';
+import { DeliveryAddress, IRAQI_PROVINCES } from '@/types';
+import { useToast } from '@/hooks/use-toast';
+
+interface AddressManagerProps {
+  selectable?: boolean;
+  selectedId?: string;
+  onSelect?: (address: DeliveryAddress) => void;
+}
+
+const AddressManager: React.FC<AddressManagerProps> = ({
+  selectable = false,
+  selectedId,
+  onSelect,
+}) => {
+  const { toast } = useToast();
+  const { addresses, addAddress, updateAddress, deleteAddress, setDefaultAddress, getDeliveryPrice } = useStore();
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [editingAddress, setEditingAddress] = useState<DeliveryAddress | null>(null);
+  
+  const [formData, setFormData] = useState({
+    name: '',
+    phone: '',
+    province: '',
+    nearestLandmark: '',
+    fullAddress: '',
+    isDefault: false,
+  });
+
+  const resetForm = () => {
+    setFormData({
+      name: '',
+      phone: '',
+      province: '',
+      nearestLandmark: '',
+      fullAddress: '',
+      isDefault: false,
+    });
+    setEditingAddress(null);
+  };
+
+  const openAddDialog = () => {
+    resetForm();
+    setIsDialogOpen(true);
+  };
+
+  const openEditDialog = (address: DeliveryAddress) => {
+    setEditingAddress(address);
+    setFormData({
+      name: address.name,
+      phone: address.phone,
+      province: address.province,
+      nearestLandmark: address.nearestLandmark,
+      fullAddress: address.fullAddress,
+      isDefault: address.isDefault,
+    });
+    setIsDialogOpen(true);
+  };
+
+  const handleSubmit = () => {
+    if (!formData.name || !formData.phone || !formData.province) {
+      toast({
+        title: 'خطأ',
+        description: 'يرجى ملء الحقول المطلوبة',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    const addressData: DeliveryAddress = {
+      id: editingAddress?.id || `addr_${Date.now()}`,
+      ...formData,
+    };
+
+    if (editingAddress) {
+      updateAddress(addressData);
+      toast({ title: 'تم تحديث العنوان بنجاح' });
+    } else {
+      addAddress(addressData);
+      toast({ title: 'تم إضافة العنوان بنجاح' });
+    }
+
+    setIsDialogOpen(false);
+    resetForm();
+  };
+
+  const handleDelete = (addressId: string) => {
+    deleteAddress(addressId);
+    toast({ title: 'تم حذف العنوان' });
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <MapPin size={20} className="text-primary" />
+          <h3 className="font-bold">عناوين التوصيل</h3>
+        </div>
+        <Button 
+          variant="outline" 
+          size="sm" 
+          onClick={openAddDialog}
+          className="gap-1"
+          style={{ borderRadius: '20px' }}
+        >
+          <Plus size={16} />
+          إضافة عنوان
+        </Button>
+      </div>
+
+      {addresses.length === 0 ? (
+        <Card style={{ borderRadius: '20px' }}>
+          <CardContent className="py-8 text-center">
+            <MapPin size={40} className="text-muted-foreground mx-auto mb-3 opacity-50" />
+            <p className="text-muted-foreground mb-4">لا توجد عناوين محفوظة</p>
+            <Button onClick={openAddDialog} style={{ borderRadius: '20px' }}>
+              <Plus size={16} className="ml-2" />
+              إضافة عنوان جديد
+            </Button>
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="grid gap-3">
+          {addresses.map((address) => (
+            <Card 
+              key={address.id}
+              className={`cursor-pointer transition-all ${
+                selectable && selectedId === address.id 
+                  ? 'border-primary border-2' 
+                  : 'hover:border-primary/50'
+              }`}
+              style={{ borderRadius: '20px' }}
+              onClick={() => selectable && onSelect?.(address)}
+            >
+              <CardContent className="p-4">
+                <div className="flex items-start justify-between">
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2 mb-2">
+                      <span className="font-bold">{address.name}</span>
+                      {address.isDefault && (
+                        <span 
+                          className="text-xs bg-primary/10 text-primary px-2 py-0.5"
+                          style={{ borderRadius: '10px' }}
+                        >
+                          افتراضي
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-sm text-muted-foreground">{address.phone}</p>
+                    <p className="text-sm mt-1">
+                      {address.province} - {address.nearestLandmark}
+                    </p>
+                    {address.fullAddress && (
+                      <p className="text-sm text-muted-foreground mt-1">{address.fullAddress}</p>
+                    )}
+                    <p className="text-xs text-primary mt-2">
+                      سعر التوصيل: {getDeliveryPrice(address.province).toLocaleString()} د.ع
+                    </p>
+                  </div>
+                  
+                  <div className="flex items-center gap-1">
+                    {selectable && selectedId === address.id && (
+                      <Check size={20} className="text-primary ml-2" />
+                    )}
+                    {!address.isDefault && (
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setDefaultAddress(address.id);
+                          toast({ title: 'تم تعيين العنوان كافتراضي' });
+                        }}
+                      >
+                        <Check size={16} className="text-muted-foreground" />
+                      </Button>
+                    )}
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        openEditDialog(address);
+                      }}
+                    >
+                      <Pencil size={16} />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8 text-destructive hover:text-destructive"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleDelete(address.id);
+                      }}
+                    >
+                      <Trash2 size={16} />
+                    </Button>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
+
+      {/* Add/Edit Dialog */}
+      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <DialogContent style={{ borderRadius: '25px' }} className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Cloud size={20} className="text-primary fill-primary/20" />
+              {editingAddress ? 'تعديل العنوان' : 'إضافة عنوان جديد'}
+            </DialogTitle>
+          </DialogHeader>
+
+          <div className="space-y-4 py-4">
+            <div>
+              <Label htmlFor="addr-name">الاسم *</Label>
+              <Input
+                id="addr-name"
+                value={formData.name}
+                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                placeholder="الاسم الكامل"
+                className="mt-1"
+                style={{ borderRadius: '15px' }}
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="addr-phone">رقم الهاتف *</Label>
+              <Input
+                id="addr-phone"
+                value={formData.phone}
+                onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                placeholder="07xxxxxxxx"
+                className="mt-1"
+                dir="ltr"
+                style={{ borderRadius: '15px' }}
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="addr-province">المحافظة *</Label>
+              <Select
+                value={formData.province}
+                onValueChange={(value) => setFormData({ ...formData, province: value })}
+              >
+                <SelectTrigger className="mt-1" style={{ borderRadius: '15px' }}>
+                  <SelectValue placeholder="اختر المحافظة" />
+                </SelectTrigger>
+                <SelectContent style={{ borderRadius: '15px' }}>
+                  {Object.keys(IRAQI_PROVINCES).map((province) => (
+                    <SelectItem key={province} value={province}>
+                      {province}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div>
+              <Label htmlFor="addr-landmark">أقرب نقطة دالة *</Label>
+              <Input
+                id="addr-landmark"
+                value={formData.nearestLandmark}
+                onChange={(e) => setFormData({ ...formData, nearestLandmark: e.target.value })}
+                placeholder="مثال: قرب جامع الكوفة"
+                className="mt-1"
+                style={{ borderRadius: '15px' }}
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="addr-full">العنوان التفصيلي</Label>
+              <Input
+                id="addr-full"
+                value={formData.fullAddress}
+                onChange={(e) => setFormData({ ...formData, fullAddress: e.target.value })}
+                placeholder="الحي، الشارع، رقم البناية..."
+                className="mt-1"
+                style={{ borderRadius: '15px' }}
+              />
+            </div>
+
+            <div className="flex items-center gap-2">
+              <Checkbox
+                id="addr-default"
+                checked={formData.isDefault}
+                onCheckedChange={(checked) => 
+                  setFormData({ ...formData, isDefault: checked as boolean })
+                }
+              />
+              <Label htmlFor="addr-default" className="cursor-pointer">
+                تعيين كعنوان افتراضي
+              </Label>
+            </div>
+
+            <Button 
+              onClick={handleSubmit} 
+              className="w-full"
+              style={{ borderRadius: '20px' }}
+            >
+              {editingAddress ? 'حفظ التعديلات' : 'إضافة العنوان'}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+};
+
+export default AddressManager;

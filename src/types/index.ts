@@ -1,3 +1,13 @@
+export interface ProductVariant {
+  id: string;
+  name: string;
+  color?: string;
+  size?: string;
+  price: number;
+  cost: number;
+  stock: number;
+}
+
 export interface Product {
   id: string;
   name: string;
@@ -8,14 +18,26 @@ export interface Product {
   category: string;
   stock: number;
   createdAt: Date;
+  variants?: ProductVariant[];
 }
 
 export interface CartItem {
   product: Product;
   quantity: number;
+  selectedVariant?: ProductVariant;
 }
 
 export type OrderStatus = 'pending' | 'processing' | 'shipped' | 'delivered' | 'cancelled' | 'returned';
+
+export interface DeliveryAddress {
+  id: string;
+  name: string;
+  phone: string;
+  province: string;
+  nearestLandmark: string;
+  fullAddress: string;
+  isDefault: boolean;
+}
 
 export interface Order {
   id: string;
@@ -23,11 +45,23 @@ export interface Order {
   customerName: string;
   customerPhone: string;
   customerAddress: string;
+  province: string;
+  deliveryPrice: number;
+  notes?: string;
   status: OrderStatus;
   totalPrice: number;
   totalCost: number;
   createdAt: Date;
   updatedAt: Date;
+}
+
+export interface Notification {
+  id: string;
+  title: string;
+  message: string;
+  type: 'order' | 'promo' | 'system';
+  read: boolean;
+  createdAt: Date;
 }
 
 export interface FinancialReport {
@@ -66,3 +100,24 @@ export const CATEGORIES = [
   'ألعاب تركيب',
   'ألعاب أطفال رضع',
 ];
+
+export const IRAQI_PROVINCES: Record<string, number> = {
+  'بغداد': 5000,
+  'البصرة': 7000,
+  'نينوى': 8000,
+  'أربيل': 8000,
+  'النجف': 6000,
+  'كربلاء': 6000,
+  'السليمانية': 9000,
+  'ذي قار': 7000,
+  'الأنبار': 8000,
+  'ديالى': 6000,
+  'كركوك': 7000,
+  'صلاح الدين': 7000,
+  'بابل': 5500,
+  'واسط': 6000,
+  'ميسان': 7000,
+  'المثنى': 7500,
+  'القادسية': 6500,
+  'دهوك': 9000,
+};

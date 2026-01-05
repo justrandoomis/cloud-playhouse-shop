@@ -1,35 +1,55 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ShoppingCart, Trash2, Minus, Plus, Cloud, ArrowRight } from 'lucide-react';
+import { ShoppingCart, Trash2, Minus, Plus, Cloud, ArrowRight, MapPin, StickyNote, ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from '@/components/ui/collapsible';
 import { useToast } from '@/hooks/use-toast';
 import CloudBackground from '@/components/CloudBackground';
 import Header from '@/components/Header';
+import AddressManager from '@/components/AddressManager';
+import SupportChat from '@/components/SupportChat';
 import { useStore } from '@/context/StoreContext';
-import { Order } from '@/types';
+import { Order, DeliveryAddress } from '@/types';
 
 const Cart = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
-  const { cart, updateCartQuantity, removeFromCart, clearCart, addOrder, getCartTotal } = useStore();
+  const { 
+    cart, 
+    updateCartQuantity, 
+    removeFromCart, 
+    clearCart, 
+    addOrder, 
+    getCartTotal,
+    addresses,
+    getDefaultAddress,
+    getDeliveryPrice,
+  } = useStore();
   
-  const [customerName, setCustomerName] = useState('');
-  const [customerPhone, setCustomerPhone] = useState('');
-  const [customerAddress, setCustomerAddress] = useState('');
+  const [selectedAddress, setSelectedAddress] = useState<DeliveryAddress | undefined>(getDefaultAddress());
+  const [orderNotes, setOrderNotes] = useState('');
+  const [showNotes, setShowNotes] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const total = getCartTotal();
-  const totalCost = cart.reduce((sum, item) => sum + item.product.cost * item.quantity, 0);
+  const subtotal = getCartTotal();
+  const deliveryPrice = selectedAddress ? getDeliveryPrice(selectedAddress.province) : 0;
+  const total = subtotal + deliveryPrice;
+  const totalCost = cart.reduce((sum, item) => {
+    const cost = item.selectedVariant?.cost ?? item.product.cost;
+    return sum + cost * item.quantity;
+  }, 0);
 
   const handleSubmitOrder = () => {
-    if (!customerName.trim() || !customerPhone.trim() || !customerAddress.trim()) {
+    if (!selectedAddress) {
       toast({
         title: 'خطأ',
-        description: 'يرجى ملء جميع البيانات المطلوبة',
+        description: 'يرجى إضافة عنوان توصيل',
         variant: 'destructive',
       });
       return;
@@ -49,9 +69,12 @@ const Cart = () => {
     const order: Order = {
       id: `ORD${Date.now()}`,
       items: [...cart],
-      customerName: customerName.trim(),
-      customerPhone: customerPhone.trim(),
-      customerAddress: customerAddress.trim(),
+      customerName: selectedAddress.name,
+      customerPhone: selectedAddress.phone,
+      customerAddress: `${selectedAddress.province} - ${selectedAddress.nearestLandmark}${selectedAddress.fullAddress ? ` - ${selectedAddress.fullAddress}` : ''}`,
+      province: selectedAddress.province,
+      deliveryPrice: deliveryPrice,
+      notes: orderNotes.trim() || undefined,
       status: 'pending',
       totalPrice: total,
       totalCost: totalCost,
@@ -62,9 +85,7 @@ const Cart = () => {
     setTimeout(() => {
       addOrder(order);
       clearCart();
-      setCustomerName('');
-      setCustomerPhone('');
-      setCustomerAddress('');
+      setOrderNotes('');
       setIsSubmitting(false);
       
       toast({
@@ -94,12 +115,12 @@ const Cart = () => {
         </div>
 
         {cart.length === 0 ? (
-          <Card className="text-center py-12">
+          <Card className="text-center py-12" style={{ borderRadius: '25px' }}>
             <CardContent>
               <ShoppingCart size={64} className="text-muted-foreground mx-auto mb-4 opacity-50" />
               <p className="text-muted-foreground text-lg mb-4">سلة التسوق فارغة</p>
               <Link to="/">
-                <Button>تصفح المنتجات</Button>
+                <Button style={{ borderRadius: '20px' }}>تصفح المنتجات</Button>
               </Link>
             </CardContent>
           </Card>
@@ -107,27 +128,48 @@ const Cart = () => {
           <div className="grid lg:grid-cols-3 gap-8">
             {/* Cart Items */}
             <div className="lg:col-span-2 space-y-4">
-              {cart.map((item) => (
-                <Card key={item.product.id} className="overflow-hidden">
+              {cart.map((item, index) => (
+                <Card 
+                  key={`${item.product.id}-${item.selectedVariant?.id || index}`} 
+                  className="overflow-hidden"
+                  style={{ borderRadius: '20px' }}
+                >
                   <CardContent className="p-4">
                     <div className="flex gap-4">
                       <img
                         src={item.product.image}
                         alt={item.product.name}
-                        className="w-24 h-24 object-cover rounded-lg"
+                        className="w-24 h-24 object-cover"
+                        style={{ borderRadius: '15px' }}
                       />
                       
                       <div className="flex-1">
                         <h3 className="font-bold text-foreground mb-1">{item.product.name}</h3>
-                        <p className="text-sm text-muted-foreground mb-2">{item.product.category}</p>
-                        <p className="text-primary font-bold">{item.product.price.toLocaleString()} د.ع</p>
+                        <p className="text-sm text-muted-foreground mb-1">{item.product.category}</p>
+                        {item.selectedVariant && (
+                          <div className="flex items-center gap-2 mb-2">
+                            <div 
+                              className="w-4 h-4 border border-border"
+                              style={{ 
+                                backgroundColor: item.selectedVariant.color,
+                                borderRadius: '50%',
+                              }}
+                            />
+                            <span className="text-xs text-muted-foreground">
+                              {item.selectedVariant.name}
+                            </span>
+                          </div>
+                        )}
+                        <p className="text-primary font-bold">
+                          {(item.selectedVariant?.price ?? item.product.price).toLocaleString()} د.ع
+                        </p>
                       </div>
 
                       <div className="flex flex-col items-end justify-between">
                         <Button
                           variant="ghost"
                           size="icon"
-                          onClick={() => removeFromCart(item.product.id)}
+                          onClick={() => removeFromCart(item.product.id, item.selectedVariant?.id)}
                           className="text-destructive hover:text-destructive hover:bg-destructive/10"
                         >
                           <Trash2 size={18} />
@@ -138,7 +180,8 @@ const Cart = () => {
                             variant="outline"
                             size="icon"
                             className="h-8 w-8"
-                            onClick={() => updateCartQuantity(item.product.id, item.quantity - 1)}
+                            style={{ borderRadius: '10px' }}
+                            onClick={() => updateCartQuantity(item.product.id, item.quantity - 1, item.selectedVariant?.id)}
                           >
                             <Minus size={14} />
                           </Button>
@@ -147,8 +190,9 @@ const Cart = () => {
                             variant="outline"
                             size="icon"
                             className="h-8 w-8"
-                            onClick={() => updateCartQuantity(item.product.id, item.quantity + 1)}
-                            disabled={item.quantity >= item.product.stock}
+                            style={{ borderRadius: '10px' }}
+                            onClick={() => updateCartQuantity(item.product.id, item.quantity + 1, item.selectedVariant?.id)}
+                            disabled={item.quantity >= (item.selectedVariant?.stock ?? item.product.stock)}
                           >
                             <Plus size={14} />
                           </Button>
@@ -162,51 +206,56 @@ const Cart = () => {
 
             {/* Order Summary & Customer Info */}
             <div className="space-y-6">
-              {/* Customer Info */}
-              <Card>
-                <CardHeader>
-                  <CardTitle className="text-lg">معلومات التوصيل</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div>
-                    <Label htmlFor="name">الاسم الكامل</Label>
-                    <Input
-                      id="name"
-                      value={customerName}
-                      onChange={(e) => setCustomerName(e.target.value)}
-                      placeholder="أدخل اسمك"
-                      className="mt-1"
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="phone">رقم الجوال</Label>
-                    <Input
-                      id="phone"
-                      value={customerPhone}
-                      onChange={(e) => setCustomerPhone(e.target.value)}
-                      placeholder="05xxxxxxxx"
-                      className="mt-1"
-                      dir="ltr"
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="address">عنوان التوصيل</Label>
-                    <Textarea
-                      id="address"
-                      value={customerAddress}
-                      onChange={(e) => setCustomerAddress(e.target.value)}
-                      placeholder="المدينة، الحي، الشارع، رقم المبنى"
-                      className="mt-1"
-                      rows={3}
-                    />
-                  </div>
+              {/* Address Selection */}
+              <Card style={{ borderRadius: '25px' }}>
+                <CardContent className="p-4">
+                  <AddressManager 
+                    selectable 
+                    selectedId={selectedAddress?.id}
+                    onSelect={setSelectedAddress}
+                  />
+                </CardContent>
+              </Card>
+
+              {/* Order Notes */}
+              <Card style={{ borderRadius: '25px' }}>
+                <CardContent className="p-4">
+                  <Collapsible open={showNotes} onOpenChange={setShowNotes}>
+                    <CollapsibleTrigger asChild>
+                      <Button 
+                        variant="ghost" 
+                        className="w-full justify-between p-0 h-auto hover:bg-transparent"
+                      >
+                        <div className="flex items-center gap-2">
+                          <StickyNote size={18} className="text-primary" />
+                          <span className="font-medium">ملاحظات على الطلب</span>
+                        </div>
+                        <ChevronDown 
+                          size={18} 
+                          className={`transition-transform ${showNotes ? 'rotate-180' : ''}`}
+                        />
+                      </Button>
+                    </CollapsibleTrigger>
+                    <CollapsibleContent className="pt-4">
+                      <Textarea
+                        value={orderNotes}
+                        onChange={(e) => setOrderNotes(e.target.value)}
+                        placeholder="أضف ملاحظات خاصة بالطلب (اختياري)..."
+                        style={{ borderRadius: '15px' }}
+                        rows={3}
+                      />
+                    </CollapsibleContent>
+                  </Collapsible>
                 </CardContent>
               </Card>
 
               {/* Order Summary */}
-              <Card>
+              <Card style={{ borderRadius: '25px' }}>
                 <CardHeader>
-                  <CardTitle className="text-lg">ملخص الطلب</CardTitle>
+                  <CardTitle className="text-lg flex items-center gap-2">
+                    <Cloud size={20} className="text-primary fill-primary/20" />
+                    ملخص الطلب
+                  </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3">
                   <div className="flex justify-between text-muted-foreground">
@@ -215,11 +264,14 @@ const Cart = () => {
                   </div>
                   <div className="flex justify-between text-muted-foreground">
                     <span>المجموع الفرعي</span>
-                    <span>{total.toLocaleString()} د.ع</span>
+                    <span>{subtotal.toLocaleString()} د.ع</span>
                   </div>
                   <div className="flex justify-between text-muted-foreground">
-                    <span>التوصيل</span>
-                    <span className="text-success">مجاني</span>
+                    <span className="flex items-center gap-1">
+                      <MapPin size={14} />
+                      التوصيل ({selectedAddress?.province || 'غير محدد'})
+                    </span>
+                    <span>{deliveryPrice.toLocaleString()} د.ع</span>
                   </div>
                   <div className="border-t pt-3">
                     <div className="flex justify-between font-bold text-lg">
@@ -232,7 +284,8 @@ const Cart = () => {
                     className="w-full mt-4"
                     size="lg"
                     onClick={handleSubmitOrder}
-                    disabled={isSubmitting}
+                    disabled={isSubmitting || !selectedAddress}
+                    style={{ borderRadius: '20px' }}
                   >
                     {isSubmitting ? 'جاري الإرسال...' : 'تأكيد الطلب'}
                   </Button>
@@ -242,6 +295,8 @@ const Cart = () => {
           </div>
         )}
       </main>
+      
+      <SupportChat />
     </div>
   );
 };

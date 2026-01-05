@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
-import { Product } from '@/types';
+import { Product, ProductVariant } from '@/types';
 import { Button } from '@/components/ui/button';
-import { ShoppingCart, Minus, Plus, ChevronDown } from 'lucide-react';
+import { ShoppingCart, Minus, Plus, ChevronDown, Check } from 'lucide-react';
 import { useStore } from '@/context/StoreContext';
 
 interface ProductSheetProps {
@@ -15,11 +15,26 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
   const [isClosing, setIsClosing] = useState(false);
   const [dragY, setDragY] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
+  const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
   const startY = useRef(0);
 
-  const cartItem = product ? cart.find((item) => item.product.id === product.id) : null;
+  // Get cart item for current product/variant
+  const cartItem = product ? cart.find(
+    (item) => 
+      item.product.id === product.id && 
+      item.selectedVariant?.id === selectedVariant?.id
+  ) : null;
   const quantity = cartItem?.quantity || 0;
+
+  // Set default variant when product changes
+  useEffect(() => {
+    if (product?.variants && product.variants.length > 0) {
+      setSelectedVariant(product.variants[0]);
+    } else {
+      setSelectedVariant(null);
+    }
+  }, [product]);
 
   useEffect(() => {
     if (isOpen) {
@@ -72,15 +87,18 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
 
   const handleAddToCart = () => {
     if (product) {
-      addToCart(product);
+      addToCart(product, selectedVariant || undefined);
     }
   };
 
   const handleUpdateQuantity = (newQuantity: number) => {
     if (product) {
-      updateCartQuantity(product.id, newQuantity);
+      updateCartQuantity(product.id, newQuantity, selectedVariant?.id);
     }
   };
+
+  const currentPrice = selectedVariant?.price ?? product?.price ?? 0;
+  const currentStock = selectedVariant?.stock ?? product?.stock ?? 0;
 
   if (!isOpen || !product) return null;
 
@@ -164,11 +182,57 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
               {product.description}
             </p>
 
+            {/* Variants Selection */}
+            {product.variants && product.variants.length > 0 && (
+              <div className="mb-6">
+                <h3 className="text-sm font-medium text-foreground mb-3">اختر اللون:</h3>
+                <div className="flex flex-wrap gap-3">
+                  {product.variants.map((variant) => (
+                    <button
+                      key={variant.id}
+                      onClick={() => setSelectedVariant(variant)}
+                      className={`relative flex items-center gap-2 px-4 py-2 border-2 transition-all ${
+                        selectedVariant?.id === variant.id
+                          ? 'border-primary bg-primary/5'
+                          : 'border-border hover:border-primary/50'
+                      }`}
+                      style={{ borderRadius: '20px' }}
+                      disabled={variant.stock === 0}
+                    >
+                      {variant.color && (
+                        <div 
+                          className="w-5 h-5 border border-border shadow-sm"
+                          style={{ 
+                            backgroundColor: variant.color,
+                            borderRadius: '50%',
+                          }}
+                        />
+                      )}
+                      <span className={`text-sm ${variant.stock === 0 ? 'line-through text-muted-foreground' : ''}`}>
+                        {variant.name}
+                      </span>
+                      {selectedVariant?.id === variant.id && (
+                        <Check size={14} className="text-primary" />
+                      )}
+                      {variant.stock === 0 && (
+                        <span className="text-xs text-destructive">(نفد)</span>
+                      )}
+                    </button>
+                  ))}
+                </div>
+                {selectedVariant && (
+                  <p className="text-xs text-muted-foreground mt-2">
+                    المتوفر: {selectedVariant.stock} قطعة | السعر: {selectedVariant.price.toLocaleString()} د.ع
+                  </p>
+                )}
+              </div>
+            )}
+
             {/* Stock info */}
             <div className="flex items-center gap-2 mb-6">
-              <div className={`w-2 h-2 rounded-full ${product.stock > 10 ? 'bg-success' : product.stock > 0 ? 'bg-warning' : 'bg-destructive'}`} />
+              <div className={`w-2 h-2 rounded-full ${currentStock > 10 ? 'bg-success' : currentStock > 0 ? 'bg-warning' : 'bg-destructive'}`} />
               <span className="text-sm text-muted-foreground">
-                {product.stock > 10 ? 'متوفر في المخزون' : product.stock > 0 ? `متبقي ${product.stock} فقط` : 'نفد المخزون'}
+                {currentStock > 10 ? 'متوفر في المخزون' : currentStock > 0 ? `متبقي ${currentStock} فقط` : 'نفد المخزون'}
               </span>
             </div>
 
@@ -182,7 +246,7 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
               <div>
                 <span className="text-sm text-muted-foreground">السعر</span>
                 <p className="text-3xl font-bold text-primary">
-                  {product.price.toLocaleString()} <span className="text-lg">د.ع</span>
+                  {currentPrice.toLocaleString()} <span className="text-lg">د.ع</span>
                 </p>
               </div>
 
@@ -190,7 +254,7 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
                 <Button
                   size="lg"
                   onClick={handleAddToCart}
-                  disabled={product.stock === 0}
+                  disabled={currentStock === 0}
                   className="gap-2 px-8"
                   style={{
                     borderRadius: '50% 50% 50% 50% / 40% 40% 40% 40%',
@@ -219,7 +283,7 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
                     size="icon"
                     variant="outline"
                     onClick={() => handleUpdateQuantity(quantity + 1)}
-                    disabled={quantity >= product.stock}
+                    disabled={quantity >= currentStock}
                     className="h-10 w-10 rounded-full"
                   >
                     <Plus size={18} />

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Plus, Pencil, Trash2, Cloud, Search, Package, Palette } from 'lucide-react';
+import { Plus, Pencil, Trash2, Cloud, Search, Package, Palette, ChevronDown, ChevronUp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -21,6 +21,11 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from '@/components/ui/collapsible';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import {
@@ -33,6 +38,13 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { useStore } from '@/context/StoreContext';
 import { Product, ProductVariant, CATEGORIES } from '@/types';
+import ImageUploader from '@/components/ImageUploader';
+
+interface ProductImage {
+  id: string;
+  url: string;
+  isMain: boolean;
+}
 
 const Products = () => {
   const { toast } = useToast();
@@ -47,15 +59,24 @@ const Products = () => {
     description: '',
     price: '',
     cost: '',
-    image: '',
     category: '',
     stock: '',
   });
 
+  const [productImages, setProductImages] = useState<ProductImage[]>([]);
   const [variants, setVariants] = useState<ProductVariant[]>([]);
+  const [showVariants, setShowVariants] = useState(false);
+  const [showOptions, setShowOptions] = useState(false);
   const [newVariant, setNewVariant] = useState({
     name: '',
     color: '#3B82F6',
+    price: '',
+    cost: '',
+    stock: '',
+  });
+  const [newOption, setNewOption] = useState({
+    name: '',
+    size: '',
     price: '',
     cost: '',
     stock: '',
@@ -73,11 +94,15 @@ const Products = () => {
       description: '',
       price: '',
       cost: '',
-      image: '',
       category: '',
       stock: '',
     });
+    setProductImages([]);
     setVariants([]);
+    setShowVariants(false);
+    setShowOptions(false);
+    setNewVariant({ name: '', color: '#3B82F6', price: '', cost: '', stock: '' });
+    setNewOption({ name: '', size: '', price: '', cost: '', stock: '' });
     setEditingProduct(null);
   };
 
@@ -93,19 +118,23 @@ const Products = () => {
       description: product.description,
       price: product.price.toString(),
       cost: product.cost.toString(),
-      image: product.image,
       category: product.category,
       stock: product.stock.toString(),
     });
+    // Convert existing image to ProductImage format
+    if (product.image) {
+      setProductImages([{ id: 'existing', url: product.image, isMain: true }]);
+    }
     setVariants(product.variants || []);
+    setShowVariants((product.variants?.length || 0) > 0);
     setIsDialogOpen(true);
   };
 
   const handleAddVariant = () => {
-    if (!newVariant.name || !newVariant.price || !newVariant.cost) {
+    if (!newVariant.name.trim()) {
       toast({
         title: 'خطأ',
-        description: 'يرجى ملء بيانات اللون',
+        description: 'يرجى إدخال اسم اللون',
         variant: 'destructive',
       });
       return;
@@ -115,19 +144,36 @@ const Products = () => {
       id: `var_${Date.now()}`,
       name: newVariant.name,
       color: newVariant.color,
-      price: parseFloat(newVariant.price),
-      cost: parseFloat(newVariant.cost),
-      stock: parseInt(newVariant.stock) || 0,
+      price: newVariant.price ? parseFloat(newVariant.price) : parseFloat(formData.price) || 0,
+      cost: newVariant.cost ? parseFloat(newVariant.cost) : parseFloat(formData.cost) || 0,
+      stock: newVariant.stock ? parseInt(newVariant.stock) : parseInt(formData.stock) || 0,
     };
 
     setVariants((prev) => [...prev, variant]);
-    setNewVariant({
-      name: '',
-      color: '#3B82F6',
-      price: '',
-      cost: '',
-      stock: '',
-    });
+    setNewVariant({ name: '', color: '#3B82F6', price: '', cost: '', stock: '' });
+  };
+
+  const handleAddOption = () => {
+    if (!newOption.name.trim()) {
+      toast({
+        title: 'خطأ',
+        description: 'يرجى إدخال اسم الخيار',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    const variant: ProductVariant = {
+      id: `opt_${Date.now()}`,
+      name: newOption.name,
+      size: newOption.size || undefined,
+      price: newOption.price ? parseFloat(newOption.price) : parseFloat(formData.price) || 0,
+      cost: newOption.cost ? parseFloat(newOption.cost) : parseFloat(formData.cost) || 0,
+      stock: newOption.stock ? parseInt(newOption.stock) : parseInt(formData.stock) || 0,
+    };
+
+    setVariants((prev) => [...prev, variant]);
+    setNewOption({ name: '', size: '', price: '', cost: '', stock: '' });
   };
 
   const handleRemoveVariant = (variantId: string) => {
@@ -144,13 +190,17 @@ const Products = () => {
       return;
     }
 
+    const mainImage = productImages.find(img => img.isMain)?.url || 
+                      productImages[0]?.url || 
+                      'https://images.unsplash.com/photo-1558060370-d644479cb6f7?w=400&h=400&fit=crop';
+
     const productData: Product = {
       id: editingProduct?.id || `${Date.now()}`,
       name: formData.name,
       description: formData.description,
       price: parseFloat(formData.price),
       cost: parseFloat(formData.cost),
-      image: formData.image || 'https://images.unsplash.com/photo-1558060370-d644479cb6f7?w=400&h=400&fit=crop',
+      image: mainImage,
       category: formData.category,
       stock: parseInt(formData.stock) || 0,
       createdAt: editingProduct?.createdAt || new Date(),
@@ -224,6 +274,7 @@ const Products = () => {
             </DialogHeader>
 
             <div className="space-y-4 py-4">
+              {/* Basic Info */}
               <div className="grid grid-cols-2 gap-4">
                 <div className="col-span-2">
                   <Label htmlFor="name">اسم المنتج *</Label>
@@ -323,132 +374,264 @@ const Products = () => {
                 </div>
               </div>
 
+              {/* Image Upload */}
               <div>
-                <Label htmlFor="image">رابط الصورة</Label>
-                <Input
-                  id="image"
-                  value={formData.image}
-                  onChange={(e) => setFormData({ ...formData, image: e.target.value })}
-                  placeholder="https://..."
-                  className="mt-1"
-                  dir="ltr"
-                  style={{ borderRadius: '15px' }}
-                />
+                <Label>صور المنتج</Label>
+                <div className="mt-2">
+                  <ImageUploader
+                    images={productImages}
+                    onImagesChange={setProductImages}
+                    maxImages={5}
+                  />
+                </div>
               </div>
 
-              {/* Variants Section */}
-              <Card style={{ borderRadius: '20px' }}>
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-sm flex items-center gap-2">
-                    <Palette size={16} className="text-primary" />
-                    الألوان والخيارات (اختياري)
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  {/* Existing Variants */}
-                  {variants.length > 0 && (
-                    <div className="space-y-2">
-                      {variants.map((variant) => (
-                        <div 
-                          key={variant.id}
-                          className="flex items-center justify-between p-2 bg-muted/50"
-                          style={{ borderRadius: '12px' }}
-                        >
-                          <div className="flex items-center gap-3">
-                            <div 
-                              className="w-6 h-6 border border-border"
-                              style={{ backgroundColor: variant.color, borderRadius: '50%' }}
-                            />
-                            <span className="font-medium">{variant.name}</span>
-                            <span className="text-sm text-muted-foreground">
-                              {variant.price.toLocaleString()} د.ع | {variant.stock} قطعة
-                            </span>
-                          </div>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-7 w-7 text-destructive hover:text-destructive"
-                            onClick={() => handleRemoveVariant(variant.id)}
-                          >
-                            <Trash2 size={14} />
-                          </Button>
+              {/* Colors Section - Toggle */}
+              <Collapsible open={showVariants} onOpenChange={setShowVariants}>
+                <Card style={{ borderRadius: '20px' }}>
+                  <CollapsibleTrigger asChild>
+                    <CardHeader className="cursor-pointer hover:bg-muted/50 transition-colors pb-3">
+                      <CardTitle className="text-sm flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <Palette size={16} className="text-primary" />
+                          الألوان (اختياري)
                         </div>
-                      ))}
-                    </div>
-                  )}
+                        {showVariants ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                      </CardTitle>
+                    </CardHeader>
+                  </CollapsibleTrigger>
+                  <CollapsibleContent>
+                    <CardContent className="space-y-4 pt-0">
+                      {/* Existing Variants (Colors) */}
+                      {variants.filter(v => v.color).length > 0 && (
+                        <div className="space-y-2">
+                          {variants.filter(v => v.color).map((variant) => (
+                            <div 
+                              key={variant.id}
+                              className="flex items-center justify-between p-2 bg-muted/50"
+                              style={{ borderRadius: '12px' }}
+                            >
+                              <div className="flex items-center gap-3">
+                                <div 
+                                  className="w-6 h-6 border border-border"
+                                  style={{ backgroundColor: variant.color, borderRadius: '50%' }}
+                                />
+                                <span className="font-medium">{variant.name}</span>
+                                <span className="text-sm text-muted-foreground">
+                                  {variant.price.toLocaleString()} د.ع | {variant.stock} قطعة
+                                </span>
+                              </div>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-7 w-7 text-destructive hover:text-destructive"
+                                onClick={() => handleRemoveVariant(variant.id)}
+                              >
+                                <Trash2 size={14} />
+                              </Button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
 
-                  {/* Add New Variant */}
-                  <div className="grid grid-cols-5 gap-2 items-end">
-                    <div>
-                      <Label className="text-xs">الاسم</Label>
-                      <Input
-                        value={newVariant.name}
-                        onChange={(e) => setNewVariant({ ...newVariant, name: e.target.value })}
-                        placeholder="أحمر"
-                        className="mt-1 h-9"
-                        style={{ borderRadius: '10px' }}
-                      />
-                    </div>
-                    <div>
-                      <Label className="text-xs">اللون</Label>
-                      <Input
-                        type="color"
-                        value={newVariant.color}
-                        onChange={(e) => setNewVariant({ ...newVariant, color: e.target.value })}
-                        className="mt-1 h-9 p-1 cursor-pointer"
-                        style={{ borderRadius: '10px' }}
-                      />
-                    </div>
-                    <div>
-                      <Label className="text-xs">السعر</Label>
-                      <Input
-                        type="number"
-                        value={newVariant.price}
-                        onChange={(e) => setNewVariant({ ...newVariant, price: e.target.value })}
-                        placeholder="0"
-                        className="mt-1 h-9"
-                        dir="ltr"
-                        style={{ borderRadius: '10px' }}
-                      />
-                    </div>
-                    <div>
-                      <Label className="text-xs">التكلفة</Label>
-                      <Input
-                        type="number"
-                        value={newVariant.cost}
-                        onChange={(e) => setNewVariant({ ...newVariant, cost: e.target.value })}
-                        placeholder="0"
-                        className="mt-1 h-9"
-                        dir="ltr"
-                        style={{ borderRadius: '10px' }}
-                      />
-                    </div>
-                    <div>
-                      <Label className="text-xs">المخزون</Label>
-                      <Input
-                        type="number"
-                        value={newVariant.stock}
-                        onChange={(e) => setNewVariant({ ...newVariant, stock: e.target.value })}
-                        placeholder="0"
-                        className="mt-1 h-9"
-                        dir="ltr"
-                        style={{ borderRadius: '10px' }}
-                      />
-                    </div>
-                  </div>
-                  <Button 
-                    type="button"
-                    variant="outline" 
-                    size="sm"
-                    onClick={handleAddVariant}
-                    className="w-full gap-1"
-                    style={{ borderRadius: '15px' }}
-                  >
-                    <Plus size={14} />
-                    إضافة لون
-                  </Button>
-                </CardContent>
-              </Card>
+                      {/* Add New Color */}
+                      <div className="grid grid-cols-5 gap-2 items-end">
+                        <div>
+                          <Label className="text-xs">الاسم *</Label>
+                          <Input
+                            value={newVariant.name}
+                            onChange={(e) => setNewVariant({ ...newVariant, name: e.target.value })}
+                            placeholder="أحمر"
+                            className="mt-1 h-9"
+                            style={{ borderRadius: '10px' }}
+                          />
+                        </div>
+                        <div>
+                          <Label className="text-xs">اللون</Label>
+                          <Input
+                            type="color"
+                            value={newVariant.color}
+                            onChange={(e) => setNewVariant({ ...newVariant, color: e.target.value })}
+                            className="mt-1 h-9 p-1 cursor-pointer"
+                            style={{ borderRadius: '10px' }}
+                          />
+                        </div>
+                        <div>
+                          <Label className="text-xs">السعر</Label>
+                          <Input
+                            type="number"
+                            value={newVariant.price}
+                            onChange={(e) => setNewVariant({ ...newVariant, price: e.target.value })}
+                            placeholder="اختياري"
+                            className="mt-1 h-9"
+                            dir="ltr"
+                            style={{ borderRadius: '10px' }}
+                          />
+                        </div>
+                        <div>
+                          <Label className="text-xs">التكلفة</Label>
+                          <Input
+                            type="number"
+                            value={newVariant.cost}
+                            onChange={(e) => setNewVariant({ ...newVariant, cost: e.target.value })}
+                            placeholder="اختياري"
+                            className="mt-1 h-9"
+                            dir="ltr"
+                            style={{ borderRadius: '10px' }}
+                          />
+                        </div>
+                        <div>
+                          <Label className="text-xs">المخزون</Label>
+                          <Input
+                            type="number"
+                            value={newVariant.stock}
+                            onChange={(e) => setNewVariant({ ...newVariant, stock: e.target.value })}
+                            placeholder="اختياري"
+                            className="mt-1 h-9"
+                            dir="ltr"
+                            style={{ borderRadius: '10px' }}
+                          />
+                        </div>
+                      </div>
+                      <Button 
+                        type="button"
+                        variant="outline" 
+                        size="sm"
+                        onClick={handleAddVariant}
+                        className="w-full gap-1"
+                        style={{ borderRadius: '15px' }}
+                      >
+                        <Plus size={14} />
+                        إضافة لون
+                      </Button>
+                    </CardContent>
+                  </CollapsibleContent>
+                </Card>
+              </Collapsible>
+
+              {/* Options Section - Toggle */}
+              <Collapsible open={showOptions} onOpenChange={setShowOptions}>
+                <Card style={{ borderRadius: '20px' }}>
+                  <CollapsibleTrigger asChild>
+                    <CardHeader className="cursor-pointer hover:bg-muted/50 transition-colors pb-3">
+                      <CardTitle className="text-sm flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <Package size={16} className="text-primary" />
+                          الخيارات / المقاسات (اختياري)
+                        </div>
+                        {showOptions ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                      </CardTitle>
+                    </CardHeader>
+                  </CollapsibleTrigger>
+                  <CollapsibleContent>
+                    <CardContent className="space-y-4 pt-0">
+                      {/* Existing Options */}
+                      {variants.filter(v => !v.color).length > 0 && (
+                        <div className="space-y-2">
+                          {variants.filter(v => !v.color).map((variant) => (
+                            <div 
+                              key={variant.id}
+                              className="flex items-center justify-between p-2 bg-muted/50"
+                              style={{ borderRadius: '12px' }}
+                            >
+                              <div className="flex items-center gap-3">
+                                <span className="font-medium">{variant.name}</span>
+                                {variant.size && (
+                                  <span className="text-xs bg-secondary px-2 py-0.5 rounded-full">
+                                    {variant.size}
+                                  </span>
+                                )}
+                                <span className="text-sm text-muted-foreground">
+                                  {variant.price.toLocaleString()} د.ع | {variant.stock} قطعة
+                                </span>
+                              </div>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-7 w-7 text-destructive hover:text-destructive"
+                                onClick={() => handleRemoveVariant(variant.id)}
+                              >
+                                <Trash2 size={14} />
+                              </Button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      {/* Add New Option */}
+                      <div className="grid grid-cols-5 gap-2 items-end">
+                        <div>
+                          <Label className="text-xs">الاسم *</Label>
+                          <Input
+                            value={newOption.name}
+                            onChange={(e) => setNewOption({ ...newOption, name: e.target.value })}
+                            placeholder="صغير"
+                            className="mt-1 h-9"
+                            style={{ borderRadius: '10px' }}
+                          />
+                        </div>
+                        <div>
+                          <Label className="text-xs">المقاس</Label>
+                          <Input
+                            value={newOption.size}
+                            onChange={(e) => setNewOption({ ...newOption, size: e.target.value })}
+                            placeholder="S, M, L"
+                            className="mt-1 h-9"
+                            style={{ borderRadius: '10px' }}
+                          />
+                        </div>
+                        <div>
+                          <Label className="text-xs">السعر</Label>
+                          <Input
+                            type="number"
+                            value={newOption.price}
+                            onChange={(e) => setNewOption({ ...newOption, price: e.target.value })}
+                            placeholder="اختياري"
+                            className="mt-1 h-9"
+                            dir="ltr"
+                            style={{ borderRadius: '10px' }}
+                          />
+                        </div>
+                        <div>
+                          <Label className="text-xs">التكلفة</Label>
+                          <Input
+                            type="number"
+                            value={newOption.cost}
+                            onChange={(e) => setNewOption({ ...newOption, cost: e.target.value })}
+                            placeholder="اختياري"
+                            className="mt-1 h-9"
+                            dir="ltr"
+                            style={{ borderRadius: '10px' }}
+                          />
+                        </div>
+                        <div>
+                          <Label className="text-xs">المخزون</Label>
+                          <Input
+                            type="number"
+                            value={newOption.stock}
+                            onChange={(e) => setNewOption({ ...newOption, stock: e.target.value })}
+                            placeholder="اختياري"
+                            className="mt-1 h-9"
+                            dir="ltr"
+                            style={{ borderRadius: '10px' }}
+                          />
+                        </div>
+                      </div>
+                      <Button 
+                        type="button"
+                        variant="outline" 
+                        size="sm"
+                        onClick={handleAddOption}
+                        className="w-full gap-1"
+                        style={{ borderRadius: '15px' }}
+                      >
+                        <Plus size={14} />
+                        إضافة خيار
+                      </Button>
+                    </CardContent>
+                  </CollapsibleContent>
+                </Card>
+              </Collapsible>
 
               <Button 
                 onClick={handleSubmit} 
@@ -482,11 +665,11 @@ const Products = () => {
             className="overflow-hidden"
             style={{ borderRadius: '25px' }}
           >
-            <div className="relative">
+            <div className="relative aspect-square">
               <img
                 src={product.image}
                 alt={product.name}
-                className="w-full h-40 object-cover"
+                className="w-full h-full object-cover"
               />
               <div 
                 className="absolute -bottom-1 left-0 right-0 h-6 bg-card"
@@ -495,11 +678,13 @@ const Products = () => {
               {product.variants && product.variants.length > 0 && (
                 <div className="absolute top-2 left-2 flex gap-1">
                   {product.variants.slice(0, 3).map((v) => (
-                    <div 
-                      key={v.id}
-                      className="w-4 h-4 border-2 border-card shadow"
-                      style={{ backgroundColor: v.color, borderRadius: '50%' }}
-                    />
+                    v.color && (
+                      <div 
+                        key={v.id}
+                        className="w-4 h-4 border-2 border-card shadow"
+                        style={{ backgroundColor: v.color, borderRadius: '50%' }}
+                      />
+                    )
                   ))}
                   {product.variants.length > 3 && (
                     <div 

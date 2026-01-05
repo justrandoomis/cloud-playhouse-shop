@@ -1,7 +1,8 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { ShoppingCart, Cloud, User, Heart } from 'lucide-react';
+import { ShoppingCart, Cloud, User, Heart, LogIn, LogOut, Settings } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useStore } from '@/context/StoreContext';
+import { useAuth } from '@/hooks/useAuth';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -17,10 +18,16 @@ import { Product } from '@/types';
 const Header = () => {
   const navigate = useNavigate();
   const { getCartItemsCount } = useStore();
+  const { user, isAdmin, signOut } = useAuth();
   const itemsCount = getCartItemsCount();
 
   const handleProductSelect = (product: Product) => {
     navigate(`/?product=${product.id}`);
+  };
+
+  const handleSignOut = async () => {
+    await signOut();
+    navigate('/');
   };
 
   return (
@@ -45,7 +52,7 @@ const Header = () => {
 
           {/* Navigation */}
           <nav className="flex items-center gap-2 shrink-0">
-            {/* Notifications */}
+            {/* Notifications - Separate */}
             <NotificationDropdown />
             
             {/* Favorites */}
@@ -60,7 +67,7 @@ const Header = () => {
               </Button>
             </Link>
             
-            {/* Account Settings - Cloud Shaped */}
+            {/* Account Settings - Separate from Notifications */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="icon" className="p-0 h-auto w-auto">
@@ -72,30 +79,54 @@ const Header = () => {
                 className="w-48 bg-card"
                 style={{ borderRadius: '20px' }}
               >
-                <DropdownMenuItem asChild>
-                  <Link to="/profile" className="flex items-center gap-2 cursor-pointer">
-                    <User size={16} className="text-primary" />
-                    حسابي
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link to="/profile/orders" className="flex items-center gap-2 cursor-pointer">
-                    <ShoppingCart size={16} className="text-primary" />
-                    طلباتي
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem asChild>
-                  <Link to="/admin" className="flex items-center gap-2 cursor-pointer">
-                    <Cloud size={16} className="text-primary fill-primary/20" />
-                    لوحة التحكم
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem className="flex items-center gap-2 cursor-pointer opacity-50">
-                  <User size={16} />
-                  تسجيل الدخول
-                </DropdownMenuItem>
+                {user ? (
+                  <>
+                    <DropdownMenuItem asChild>
+                      <Link to="/profile" className="flex items-center gap-2 cursor-pointer">
+                        <User size={16} className="text-primary" />
+                        حسابي
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link to="/profile?tab=orders" className="flex items-center gap-2 cursor-pointer">
+                        <ShoppingCart size={16} className="text-primary" />
+                        طلباتي
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link to="/profile?tab=settings" className="flex items-center gap-2 cursor-pointer">
+                        <Settings size={16} className="text-primary" />
+                        الإعدادات
+                      </Link>
+                    </DropdownMenuItem>
+                    {isAdmin && (
+                      <>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem asChild>
+                          <Link to="/cloud-admin-panel" className="flex items-center gap-2 cursor-pointer">
+                            <Cloud size={16} className="text-primary fill-primary/20" />
+                            لوحة التحكم
+                          </Link>
+                        </DropdownMenuItem>
+                      </>
+                    )}
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem 
+                      onClick={handleSignOut}
+                      className="flex items-center gap-2 cursor-pointer text-destructive"
+                    >
+                      <LogOut size={16} />
+                      تسجيل الخروج
+                    </DropdownMenuItem>
+                  </>
+                ) : (
+                  <DropdownMenuItem asChild>
+                    <Link to="/auth" className="flex items-center gap-2 cursor-pointer">
+                      <LogIn size={16} className="text-primary" />
+                      تسجيل الدخول
+                    </Link>
+                  </DropdownMenuItem>
+                )}
               </DropdownMenuContent>
             </DropdownMenu>
           </nav>

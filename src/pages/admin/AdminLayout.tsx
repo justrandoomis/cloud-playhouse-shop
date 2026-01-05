@@ -1,5 +1,5 @@
 import { Link, useLocation, Outlet } from 'react-router-dom';
-import { Cloud, Package, ShoppingBag, BarChart3, Home, Truck } from 'lucide-react';
+import { Cloud, Package, ShoppingBag, BarChart3, Home, Truck, Grid3X3 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
@@ -8,10 +8,11 @@ const AdminLayout = () => {
   const location = useLocation();
 
   const navItems = [
-    { path: '/admin', label: 'المنتجات', icon: Package, exact: true },
-    { path: '/admin/orders', label: 'الطلبات', icon: ShoppingBag },
-    { path: '/admin/reports', label: 'التقارير', icon: BarChart3 },
-    { path: '/admin/delivery', label: 'التوصيل', icon: Truck },
+    { path: '/cloud-admin-panel', label: 'المنتجات', icon: Package, exact: true },
+    { path: '/cloud-admin-panel/orders', label: 'الطلبات', icon: ShoppingBag },
+    { path: '/cloud-admin-panel/reports', label: 'التقارير', icon: BarChart3 },
+    { path: '/cloud-admin-panel/delivery', label: 'التوصيل', icon: Truck },
+    { path: '/cloud-admin-panel/categories', label: 'الأقسام', icon: Grid3X3 },
   ];
 
   const isActive = (path: string, exact?: boolean) => {

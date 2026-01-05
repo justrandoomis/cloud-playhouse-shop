@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Search, X, Cloud } from 'lucide-react';
+import { Search, X, Cloud, SlidersHorizontal, ArrowUpDown } from 'lucide-react';
 import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
 import { useStore } from '@/context/StoreContext';
 import { Product } from '@/types';
 
@@ -8,33 +9,48 @@ interface SmartSearchProps {
   onSelectProduct?: (product: Product) => void;
 }
 
+type SortOption = 'name' | 'price-asc' | 'price-desc';
+
 const SmartSearch: React.FC<SmartSearchProps> = ({ onSelectProduct }) => {
   const { products, searchQuery, setSearchQuery } = useStore();
-  const [isOpen, setIsOpen] = useState(false);
+  const [isExpanded, setIsExpanded] = useState(false);
   const [suggestions, setSuggestions] = useState<Product[]>([]);
+  const [sortBy, setSortBy] = useState<SortOption>('name');
   const inputRef = useRef<HTMLInputElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    let filtered = products;
+    
     if (searchQuery.trim()) {
-      const filtered = products.filter(
+      filtered = products.filter(
         (product) =>
           product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
           product.category.toLowerCase().includes(searchQuery.toLowerCase()) ||
           product.description.toLowerCase().includes(searchQuery.toLowerCase())
       );
-      setSuggestions(filtered.slice(0, 5));
-      setIsOpen(true);
-    } else {
-      setSuggestions([]);
-      setIsOpen(false);
     }
-  }, [searchQuery, products]);
+
+    // Sort
+    const sorted = [...filtered].sort((a, b) => {
+      switch (sortBy) {
+        case 'price-asc':
+          return a.price - b.price;
+        case 'price-desc':
+          return b.price - a.price;
+        case 'name':
+        default:
+          return a.name.localeCompare(b.name, 'ar');
+      }
+    });
+
+    setSuggestions(sorted.slice(0, 6));
+  }, [searchQuery, products, sortBy]);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
-        setIsOpen(false);
+        setIsExpanded(false);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
@@ -43,7 +59,7 @@ const SmartSearch: React.FC<SmartSearchProps> = ({ onSelectProduct }) => {
 
   const handleSelect = (product: Product) => {
     setSearchQuery('');
-    setIsOpen(false);
+    setIsExpanded(false);
     onSelectProduct?.(product);
   };
 
@@ -52,9 +68,21 @@ const SmartSearch: React.FC<SmartSearchProps> = ({ onSelectProduct }) => {
     inputRef.current?.focus();
   };
 
+  const handleFocus = () => {
+    setIsExpanded(true);
+  };
+
   return (
     <div ref={containerRef} className="relative flex-1 max-w-md">
-      <div className="relative">
+      {/* Search Input */}
+      <div 
+        className={`relative transition-all duration-300 ${
+          isExpanded ? 'bg-card shadow-lg' : ''
+        }`}
+        style={{
+          borderRadius: isExpanded ? '20px 20px 0 0' : '50% 50% 50% 50% / 40% 40% 40% 40%',
+        }}
+      >
         <Search 
           className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" 
           size={18} 
@@ -64,11 +92,13 @@ const SmartSearch: React.FC<SmartSearchProps> = ({ onSelectProduct }) => {
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder="ابحث عن لعبة..."
-          className="pr-10 pl-10 h-10"
+          className={`pr-10 pl-10 h-10 border-0 bg-transparent focus-visible:ring-0 ${
+            isExpanded ? 'border-b border-border' : 'bg-secondary'
+          }`}
           style={{
-            borderRadius: '50% 50% 50% 50% / 40% 40% 40% 40%',
+            borderRadius: isExpanded ? '20px 20px 0 0' : '50% 50% 50% 50% / 40% 40% 40% 40%',
           }}
-          onFocus={() => suggestions.length > 0 && setIsOpen(true)}
+          onFocus={handleFocus}
         />
         {searchQuery && (
           <button
@@ -80,44 +110,80 @@ const SmartSearch: React.FC<SmartSearchProps> = ({ onSelectProduct }) => {
         )}
       </div>
 
-      {/* Suggestions Dropdown */}
-      {isOpen && suggestions.length > 0 && (
+      {/* Expanded Panel */}
+      {isExpanded && (
         <div 
-          className="absolute top-full mt-2 w-full bg-card border border-border shadow-lg z-50 overflow-hidden animate-fade-in"
-          style={{ borderRadius: '20px' }}
+          className="absolute top-full left-0 right-0 bg-card border border-t-0 border-border shadow-lg z-50 overflow-hidden animate-fade-in"
+          style={{ borderRadius: '0 0 20px 20px' }}
         >
-          {suggestions.map((product) => (
-            <button
-              key={product.id}
-              onClick={() => handleSelect(product)}
-              className="w-full flex items-center gap-3 p-3 hover:bg-muted/50 transition-colors text-right"
-            >
-              <img
-                src={product.image}
-                alt={product.name}
-                className="w-12 h-12 object-cover"
-                style={{ borderRadius: '15px' }}
-              />
-              <div className="flex-1 min-w-0">
-                <p className="font-medium text-foreground truncate">{product.name}</p>
-                <p className="text-sm text-muted-foreground">{product.category}</p>
-              </div>
-              <span className="text-primary font-bold whitespace-nowrap">
-                {product.price.toLocaleString()} د.ع
-              </span>
-            </button>
-          ))}
-        </div>
-      )}
+          {/* Filter Options */}
+          <div className="p-3 border-b border-border flex items-center gap-2">
+            <SlidersHorizontal size={14} className="text-muted-foreground" />
+            <span className="text-xs text-muted-foreground">ترتيب:</span>
+            <div className="flex gap-1 flex-1">
+              <Button
+                variant={sortBy === 'name' ? 'default' : 'ghost'}
+                size="sm"
+                className="h-7 text-xs px-2"
+                onClick={() => setSortBy('name')}
+                style={{ borderRadius: '10px' }}
+              >
+                الاسم
+              </Button>
+              <Button
+                variant={sortBy === 'price-asc' ? 'default' : 'ghost'}
+                size="sm"
+                className="h-7 text-xs px-2"
+                onClick={() => setSortBy('price-asc')}
+                style={{ borderRadius: '10px' }}
+              >
+                الأقل سعراً
+              </Button>
+              <Button
+                variant={sortBy === 'price-desc' ? 'default' : 'ghost'}
+                size="sm"
+                className="h-7 text-xs px-2"
+                onClick={() => setSortBy('price-desc')}
+                style={{ borderRadius: '10px' }}
+              >
+                الأعلى سعراً
+              </Button>
+            </div>
+          </div>
 
-      {/* No results */}
-      {isOpen && searchQuery && suggestions.length === 0 && (
-        <div 
-          className="absolute top-full mt-2 w-full bg-card border border-border shadow-lg z-50 p-6 text-center animate-fade-in"
-          style={{ borderRadius: '20px' }}
-        >
-          <Cloud size={32} className="text-muted-foreground mx-auto mb-2 opacity-50" />
-          <p className="text-muted-foreground">لا توجد نتائج</p>
+          {/* Results */}
+          <div className="max-h-64 overflow-y-auto">
+            {suggestions.length > 0 ? (
+              suggestions.map((product) => (
+                <button
+                  key={product.id}
+                  onClick={() => handleSelect(product)}
+                  className="w-full flex items-center gap-3 p-3 hover:bg-muted/50 transition-colors text-right"
+                >
+                  <img
+                    src={product.image}
+                    alt={product.name}
+                    className="w-12 h-12 object-cover"
+                    style={{ borderRadius: '12px' }}
+                  />
+                  <div className="flex-1 min-w-0">
+                    <p className="font-medium text-foreground truncate">{product.name}</p>
+                    <p className="text-sm text-muted-foreground">{product.category}</p>
+                  </div>
+                  <span className="text-primary font-bold whitespace-nowrap">
+                    {product.price.toLocaleString()} د.ع
+                  </span>
+                </button>
+              ))
+            ) : (
+              <div className="p-6 text-center">
+                <Cloud size={32} className="text-muted-foreground mx-auto mb-2 opacity-50" />
+                <p className="text-muted-foreground text-sm">
+                  {searchQuery ? 'لا توجد نتائج' : 'ابدأ بالكتابة للبحث'}
+                </p>
+              </div>
+            )}
+          </div>
         </div>
       )}
     </div>

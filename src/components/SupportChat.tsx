@@ -51,27 +51,27 @@ const SupportChat = () => {
 
   return (
     <>
-      {/* Floating Button */}
-      <button
-        onClick={() => setIsOpen(true)}
-        className={`fixed bottom-6 left-6 z-50 flex items-center justify-center bg-primary text-primary-foreground shadow-lg hover:scale-110 transition-all duration-300 animate-float ${
-          isOpen ? 'opacity-0 pointer-events-none' : 'opacity-100'
-        }`}
-        style={{
-          width: 60,
-          height: 50,
-          borderRadius: '70% 60% 70% 60% / 60% 70% 50% 60%',
-          boxShadow: '0 8px 30px -10px hsl(var(--primary) / 0.5)',
-        }}
-        aria-label="فتح الدعم"
-      >
-        <MessageCircle size={24} />
-      </button>
+      {/* Floating Button - Fixed position, no animation that blocks */}
+      {!isOpen && (
+        <button
+          onClick={() => setIsOpen(true)}
+          className="fixed bottom-6 left-6 z-40 flex items-center justify-center bg-primary text-primary-foreground shadow-lg hover:scale-105 transition-transform duration-200"
+          style={{
+            width: 56,
+            height: 48,
+            borderRadius: '70% 60% 70% 60% / 60% 70% 50% 60%',
+            boxShadow: '0 8px 30px -10px hsl(var(--primary) / 0.5)',
+          }}
+          aria-label="فتح الدعم"
+        >
+          <MessageCircle size={22} />
+        </button>
+      )}
 
       {/* Chat Window */}
       {isOpen && (
         <div
-          className="fixed bottom-6 left-6 z-50 w-80 sm:w-96 bg-card border border-border shadow-2xl animate-scale-in overflow-hidden"
+          className="fixed bottom-6 left-6 z-40 w-80 sm:w-96 bg-card border border-border shadow-2xl animate-scale-in overflow-hidden"
           style={{
             borderRadius: '30px 30px 10px 30px',
             maxHeight: 'calc(100vh - 100px)',

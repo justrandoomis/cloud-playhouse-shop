@@ -235,14 +235,16 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
         </div>
 
         {/* Content */}
-        <div ref={contentRef} className="overflow-y-auto max-h-[calc(85vh-40px)] pb-8">
-          {/* Product image carousel - square aspect ratio */}
+        <div ref={contentRef} className="overflow-y-auto max-h-[calc(85vh-40px)] pb-8 px-4">
+          {/* Product image carousel - square aspect ratio with padding */}
           <div className="relative w-full max-w-md mx-auto">
-            <div className="aspect-square w-full overflow-hidden relative">
+            <div 
+              className="aspect-square w-full overflow-hidden relative rounded-2xl border border-border/50 bg-secondary/20"
+            >
               <img
                 src={productImages[currentImageIndex]}
                 alt={product.name}
-                className="w-full h-full object-contain bg-secondary/30 transition-opacity duration-300"
+                className="w-full h-full object-contain p-2 transition-opacity duration-300"
               />
               
               {/* Image navigation arrows */}
@@ -250,13 +252,13 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
                 <>
                   <button
                     onClick={(e) => { e.stopPropagation(); prevImage(); }}
-                    className="absolute left-2 top-1/2 -translate-y-1/2 bg-card/80 hover:bg-card p-2 rounded-full shadow-md transition-all"
+                    className="absolute left-3 top-1/2 -translate-y-1/2 bg-card/90 hover:bg-card p-2 rounded-full shadow-lg border border-border/30 transition-all"
                   >
                     <ChevronLeft size={20} className="text-foreground" />
                   </button>
                   <button
                     onClick={(e) => { e.stopPropagation(); nextImage(); }}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 bg-card/80 hover:bg-card p-2 rounded-full shadow-md transition-all"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 bg-card/90 hover:bg-card p-2 rounded-full shadow-lg border border-border/30 transition-all"
                   >
                     <ChevronRight size={20} className="text-foreground" />
                   </button>
@@ -264,34 +266,32 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
               )}
             </div>
             
-            {/* Image indicators */}
+            {/* Image thumbnails for multiple images */}
             {productImages.length > 1 && (
-              <div className="flex justify-center gap-2 mt-3">
-                {productImages.map((_, index) => (
+              <div className="flex justify-center gap-3 mt-4">
+                {productImages.map((img, index) => (
                   <button
                     key={index}
                     onClick={() => setCurrentImageIndex(index)}
-                    className={`w-2 h-2 rounded-full transition-all ${
+                    className={`w-14 h-14 rounded-lg overflow-hidden border-2 transition-all ${
                       index === currentImageIndex 
-                        ? 'bg-primary w-4' 
-                        : 'bg-muted-foreground/40 hover:bg-muted-foreground/60'
+                        ? 'border-primary shadow-md scale-105' 
+                        : 'border-border/50 opacity-70 hover:opacity-100 hover:border-primary/50'
                     }`}
-                  />
+                  >
+                    <img 
+                      src={img} 
+                      alt={`${product.name} - ${index + 1}`}
+                      className="w-full h-full object-contain bg-secondary/30 p-1"
+                    />
+                  </button>
                 ))}
               </div>
             )}
-            
-            {/* Cloud transition overlay at bottom of image */}
-            <div 
-              className="absolute -bottom-1 left-0 right-0 h-12 bg-card pointer-events-none"
-              style={{
-                borderRadius: '100% 100% 0 0 / 100% 100% 0 0',
-              }}
-            />
           </div>
 
           {/* Product details */}
-          <div className="px-6 -mt-4 relative z-10">
+          <div className="px-6 mt-4 relative z-10">
             <div className="mb-3">
               <span className="text-sm text-muted-foreground bg-secondary px-3 py-1 rounded-full">
                 {product.category}

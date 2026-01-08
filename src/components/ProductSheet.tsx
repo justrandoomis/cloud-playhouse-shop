@@ -149,17 +149,19 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
 
         {/* Content */}
         <div className="overflow-y-auto max-h-[calc(85vh-40px)] pb-8">
-          {/* Product image */}
-          <div className="relative">
-            <img
-              src={product.image}
-              alt={product.name}
-              className="w-full h-64 sm:h-80 object-cover"
-            />
+          {/* Product image - square aspect ratio */}
+          <div className="relative w-full max-w-md mx-auto">
+            <div className="aspect-square w-full overflow-hidden">
+              <img
+                src={product.image}
+                alt={product.name}
+                className="w-full h-full object-contain bg-secondary/30"
+              />
+            </div>
             
             {/* Cloud transition overlay at bottom of image */}
             <div 
-              className="absolute -bottom-1 left-0 right-0 h-16 bg-card"
+              className="absolute -bottom-1 left-0 right-0 h-12 bg-card"
               style={{
                 borderRadius: '100% 100% 0 0 / 100% 100% 0 0',
               }}

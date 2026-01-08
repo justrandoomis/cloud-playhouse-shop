@@ -23,30 +23,23 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
   const contentRef = useRef<HTMLDivElement>(null);
   const closeTimeoutRef = useRef<number | null>(null);
 
-  // Handle visibility for animation - reset states when opening
+  // Handle visibility for animation
   useEffect(() => {
     if (isOpen) {
-      // Cancel any pending close timeout immediately
+      // Cancel any pending close timeout
       if (closeTimeoutRef.current) {
         clearTimeout(closeTimeoutRef.current);
         closeTimeoutRef.current = null;
       }
-      // Reset all states immediately when opening
       setIsClosing(false);
       setDragY(0);
       setIsDragging(false);
       
-      // Use a minimal delay for the animation to trigger
-      const animationFrame = requestAnimationFrame(() => {
-        setIsVisible(true);
-      });
-      
-      return () => cancelAnimationFrame(animationFrame);
-    } else if (!isClosing) {
-      // Only reset visibility if not in closing animation
-      setIsVisible(false);
+      // Trigger animation after mount
+      const timer = setTimeout(() => setIsVisible(true), 10);
+      return () => clearTimeout(timer);
     }
-  }, [isOpen, isClosing]);
+  }, [isOpen]);
 
   // Cleanup timeout on unmount
   useEffect(() => {
@@ -100,9 +93,8 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
   }, [isOpen]);
 
   const handleClose = () => {
-    if (isClosing) return; // Prevent double close
+    if (isClosing) return;
     
-    // Clear any existing timeout first
     if (closeTimeoutRef.current) {
       clearTimeout(closeTimeoutRef.current);
     }
@@ -111,11 +103,14 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
     setIsVisible(false);
     
     closeTimeoutRef.current = window.setTimeout(() => {
-      setIsClosing(false);
-      setDragY(0);
-      setIsDragging(false);
       onClose();
-      closeTimeoutRef.current = null;
+      // Reset after parent updates isOpen
+      setTimeout(() => {
+        setIsClosing(false);
+        setDragY(0);
+        setIsDragging(false);
+        closeTimeoutRef.current = null;
+      }, 50);
     }, 300);
   };
 

@@ -29,8 +29,8 @@ const AdminLayout = () => {
       </div>
 
       <div className="flex min-h-screen">
-        {/* Sidebar */}
-        <aside className="hidden md:flex flex-col w-64 bg-card/80 backdrop-blur-md border-l border-border relative z-10">
+        {/* Sidebar - Fixed */}
+        <aside className="hidden md:flex flex-col w-64 bg-card/80 backdrop-blur-md border-l border-border fixed top-0 right-0 h-screen z-20">
           {/* Logo */}
           <div className="p-6 border-b border-border">
             <div className="flex items-center gap-3">
@@ -47,7 +47,7 @@ const AdminLayout = () => {
           </div>
 
           {/* Navigation */}
-          <nav className="flex-1 p-4 space-y-2">
+          <nav className="flex-1 p-4 space-y-2 overflow-y-auto">
             {navItems.map((item) => (
               <Link key={item.path} to={item.path}>
                 <Button
@@ -84,8 +84,8 @@ const AdminLayout = () => {
           </div>
         </aside>
 
-        {/* Main Content */}
-        <div className="flex-1 flex flex-col">
+        {/* Main Content - with margin for fixed sidebar */}
+        <div className="flex-1 flex flex-col md:mr-64">
           {/* Mobile Header */}
           <header className="md:hidden sticky top-0 z-50 bg-card/90 backdrop-blur-md border-b border-border">
             <div className="px-4 py-3">
@@ -99,9 +99,14 @@ const AdminLayout = () => {
                   <span className="font-bold text-foreground">لوحة التحكم</span>
                 </div>
                 <Link to="/">
-                  <Button variant="ghost" size="sm" className="gap-1">
+                  <Button 
+                    variant="default" 
+                    size="sm" 
+                    className="gap-1"
+                    style={{ borderRadius: '15px' }}
+                  >
                     <Home size={16} />
-                    <span className="hidden xs:inline">المتجر</span>
+                    المتجر
                   </Button>
                 </Link>
               </div>

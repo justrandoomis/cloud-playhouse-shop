@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Cloud, Mail, Lock, User, Eye, EyeOff } from 'lucide-react';
+import { Cloud, Phone, Lock, User, Eye, EyeOff, Mail } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -11,20 +11,28 @@ import { useAuth } from '@/hooks/useAuth';
 import CloudBackground from '@/components/CloudBackground';
 import { z } from 'zod';
 
-const emailSchema = z.string().email('البريد الإلكتروني غير صالح');
+const phoneSchema = z.string()
+  .min(10, 'رقم الهاتف يجب أن يكون 10 أرقام على الأقل')
+  .max(15, 'رقم الهاتف طويل جداً')
+  .regex(/^[0-9+]+$/, 'رقم الهاتف يجب أن يحتوي على أرقام فقط');
 const passwordSchema = z.string().min(6, 'كلمة المرور يجب أن تكون 6 أحرف على الأقل');
 
 const Auth = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
-  const { user, signIn, signUp, isLoading } = useAuth();
+  const { user, signInWithPhone, signUpWithPhone, isLoading } = useAuth();
   
   const [activeTab, setActiveTab] = useState('login');
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   
-  const [loginData, setLoginData] = useState({ email: '', password: '' });
-  const [signupData, setSignupData] = useState({ email: '', password: '', fullName: '' });
+  const [loginData, setLoginData] = useState({ phone: '', password: '' });
+  const [signupData, setSignupData] = useState({ 
+    phone: '', 
+    confirmPhone: '', 
+    password: '', 
+    fullName: '' 
+  });
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   useEffect(() => {
@@ -33,14 +41,19 @@ const Auth = () => {
     }
   }, [user, isLoading, navigate]);
 
+  const formatPhoneForDisplay = (phone: string) => {
+    // Keep only numbers and +
+    return phone.replace(/[^0-9+]/g, '');
+  };
+
   const validateLogin = () => {
     const newErrors: Record<string, string> = {};
     
     try {
-      emailSchema.parse(loginData.email);
+      phoneSchema.parse(loginData.phone);
     } catch (e) {
       if (e instanceof z.ZodError) {
-        newErrors.loginEmail = e.errors[0].message;
+        newErrors.loginPhone = e.errors[0].message;
       }
     }
     
@@ -64,11 +77,16 @@ const Auth = () => {
     }
     
     try {
-      emailSchema.parse(signupData.email);
+      phoneSchema.parse(signupData.phone);
     } catch (e) {
       if (e instanceof z.ZodError) {
-        newErrors.signupEmail = e.errors[0].message;
+        newErrors.signupPhone = e.errors[0].message;
       }
+    }
+
+    // Validate confirm phone
+    if (signupData.phone !== signupData.confirmPhone) {
+      newErrors.signupConfirmPhone = 'رقم الهاتف غير متطابق';
     }
     
     try {
@@ -88,14 +106,14 @@ const Auth = () => {
     if (!validateLogin()) return;
     
     setIsSubmitting(true);
-    const { error } = await signIn(loginData.email, loginData.password);
+    const { error } = await signInWithPhone(loginData.phone, loginData.password);
     setIsSubmitting(false);
     
     if (error) {
       toast({
         title: 'خطأ في تسجيل الدخول',
         description: error.message.includes('Invalid') 
-          ? 'البريد الإلكتروني أو كلمة المرور غير صحيحة'
+          ? 'رقم الهاتف أو كلمة المرور غير صحيحة'
           : error.message,
         variant: 'destructive',
       });
@@ -110,13 +128,17 @@ const Auth = () => {
     if (!validateSignup()) return;
     
     setIsSubmitting(true);
-    const { error } = await signUp(signupData.email, signupData.password, signupData.fullName);
+    const { error } = await signUpWithPhone(
+      signupData.phone, 
+      signupData.password, 
+      signupData.fullName
+    );
     setIsSubmitting(false);
     
     if (error) {
       let message = error.message;
-      if (error.message.includes('already registered')) {
-        message = 'هذا البريد الإلكتروني مسجل بالفعل';
+      if (error.message.includes('already registered') || error.message.includes('already exists')) {
+        message = 'هذا الرقم مسجل بالفعل';
       }
       toast({
         title: 'خطأ في إنشاء الحساب',
@@ -167,22 +189,25 @@ const Auth = () => {
             <TabsContent value="login">
               <form onSubmit={handleLogin} className="space-y-4">
                 <div>
-                  <Label htmlFor="login-email">البريد الإلكتروني</Label>
+                  <Label htmlFor="login-phone">رقم الهاتف</Label>
                   <div className="relative mt-1">
-                    <Mail className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={18} />
+                    <Phone className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={18} />
                     <Input
-                      id="login-email"
-                      type="email"
-                      value={loginData.email}
-                      onChange={(e) => setLoginData({ ...loginData, email: e.target.value })}
-                      placeholder="example@email.com"
+                      id="login-phone"
+                      type="tel"
+                      value={loginData.phone}
+                      onChange={(e) => setLoginData({ 
+                        ...loginData, 
+                        phone: formatPhoneForDisplay(e.target.value) 
+                      })}
+                      placeholder="07xxxxxxxxx"
                       className="pr-10"
                       style={{ borderRadius: '15px' }}
                       dir="ltr"
                     />
                   </div>
-                  {errors.loginEmail && (
-                    <p className="text-sm text-destructive mt-1">{errors.loginEmail}</p>
+                  {errors.loginPhone && (
+                    <p className="text-sm text-destructive mt-1">{errors.loginPhone}</p>
                   )}
                 </div>
                 
@@ -246,22 +271,48 @@ const Auth = () => {
                 </div>
                 
                 <div>
-                  <Label htmlFor="signup-email">البريد الإلكتروني</Label>
+                  <Label htmlFor="signup-phone">رقم الهاتف</Label>
                   <div className="relative mt-1">
-                    <Mail className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={18} />
+                    <Phone className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={18} />
                     <Input
-                      id="signup-email"
-                      type="email"
-                      value={signupData.email}
-                      onChange={(e) => setSignupData({ ...signupData, email: e.target.value })}
-                      placeholder="example@email.com"
+                      id="signup-phone"
+                      type="tel"
+                      value={signupData.phone}
+                      onChange={(e) => setSignupData({ 
+                        ...signupData, 
+                        phone: formatPhoneForDisplay(e.target.value) 
+                      })}
+                      placeholder="07xxxxxxxxx"
                       className="pr-10"
                       style={{ borderRadius: '15px' }}
                       dir="ltr"
                     />
                   </div>
-                  {errors.signupEmail && (
-                    <p className="text-sm text-destructive mt-1">{errors.signupEmail}</p>
+                  {errors.signupPhone && (
+                    <p className="text-sm text-destructive mt-1">{errors.signupPhone}</p>
+                  )}
+                </div>
+
+                <div>
+                  <Label htmlFor="signup-confirm-phone">تأكيد رقم الهاتف</Label>
+                  <div className="relative mt-1">
+                    <Phone className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={18} />
+                    <Input
+                      id="signup-confirm-phone"
+                      type="tel"
+                      value={signupData.confirmPhone}
+                      onChange={(e) => setSignupData({ 
+                        ...signupData, 
+                        confirmPhone: formatPhoneForDisplay(e.target.value) 
+                      })}
+                      placeholder="أعد إدخال رقم الهاتف"
+                      className="pr-10"
+                      style={{ borderRadius: '15px' }}
+                      dir="ltr"
+                    />
+                  </div>
+                  {errors.signupConfirmPhone && (
+                    <p className="text-sm text-destructive mt-1">{errors.signupConfirmPhone}</p>
                   )}
                 </div>
                 

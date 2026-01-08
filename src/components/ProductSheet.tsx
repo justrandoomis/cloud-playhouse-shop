@@ -13,6 +13,7 @@ interface ProductSheetProps {
 const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
   const { addToCart, cart, updateCartQuantity } = useStore();
   const [isClosing, setIsClosing] = useState(false);
+  const [isVisible, setIsVisible] = useState(false);
   const [dragY, setDragY] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
   const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(null);
@@ -20,6 +21,20 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
   const [canDrag, setCanDrag] = useState(true);
   const sheetRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
+
+  // Handle visibility for animation
+  useEffect(() => {
+    if (isOpen) {
+      // Small delay to ensure the component is mounted before animating
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          setIsVisible(true);
+        });
+      });
+    } else {
+      setIsVisible(false);
+    }
+  }, [isOpen]);
 
   // Get cart item for current product/variant
   const cartItem = product ? cart.find(
@@ -65,6 +80,7 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
 
   const handleClose = () => {
     setIsClosing(true);
+    setIsVisible(false);
     setTimeout(() => {
       setIsClosing(false);
       setDragY(0);
@@ -133,22 +149,25 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
   const currentPrice = selectedVariant?.price ?? product?.price ?? 0;
   const currentStock = selectedVariant?.stock ?? product?.stock ?? 0;
 
+  if (!isOpen && !isClosing) return null;
   if (!product) return null;
+
+  const shouldShow = isVisible && !isClosing;
 
   return (
     <div
       className={`fixed inset-0 z-50 transition-all duration-300 ease-out ${
-        isOpen && !isClosing
-          ? 'bg-foreground/40 backdrop-blur-sm opacity-100'
-          : 'bg-transparent backdrop-blur-none opacity-0 pointer-events-none'
+        shouldShow
+          ? 'bg-foreground/40 backdrop-blur-sm'
+          : 'bg-transparent backdrop-blur-none'
       }`}
+      style={{ opacity: shouldShow ? 1 : 0 }}
       onClick={handleBackdropClick}
     >
       {/* Top close indicator with animation */}
       <div 
-        className={`absolute top-0 left-0 right-0 h-32 flex flex-col items-center justify-center cursor-pointer group transition-opacity duration-300 ${
-          isOpen && !isClosing ? 'opacity-100' : 'opacity-0'
-        }`}
+        className={`absolute top-0 left-0 right-0 h-32 flex flex-col items-center justify-center cursor-pointer group transition-opacity duration-300`}
+        style={{ opacity: shouldShow ? 1 : 0 }}
         onClick={handleClose}
       >
         <ChevronDown 
@@ -164,7 +183,7 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
         ref={sheetRef}
         className="absolute bottom-0 left-0 right-0 bg-card shadow-cloud-lg max-h-[85vh] overflow-hidden will-change-transform"
         style={{
-          transform: isOpen && !isClosing 
+          transform: shouldShow 
             ? `translateY(${dragY}px)` 
             : 'translateY(100%)',
           transition: isDragging ? 'none' : 'transform 0.4s cubic-bezier(0.32, 0.72, 0, 1)',

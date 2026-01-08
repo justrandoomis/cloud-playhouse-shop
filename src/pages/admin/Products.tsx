@@ -818,22 +818,22 @@ const Products = () => {
               className="overflow-hidden hover:shadow-md transition-shadow"
               style={{ borderRadius: '20px' }}
             >
-              <CardContent className="p-0">
-                <div className="flex items-center gap-4 p-3">
+              <CardContent className="p-3">
+                <div className="flex gap-3">
                   {/* Image */}
-                  <div className="relative w-20 h-20 flex-shrink-0 overflow-hidden" style={{ borderRadius: '15px' }}>
+                  <div className="relative w-16 h-16 sm:w-20 sm:h-20 flex-shrink-0 overflow-hidden" style={{ borderRadius: '12px' }}>
                     <img
                       src={product.image}
                       alt={product.name}
                       className="w-full h-full object-cover"
                     />
                     {product.variants && product.variants.length > 0 && (
-                      <div className="absolute bottom-1 right-1 flex gap-0.5">
+                      <div className="absolute bottom-0.5 right-0.5 flex gap-0.5">
                         {product.variants.slice(0, 3).map((v) => (
                           v.color && (
                             <div 
                               key={v.id}
-                              className="w-3 h-3 border border-card shadow"
+                              className="w-2.5 h-2.5 border border-card shadow"
                               style={{ backgroundColor: v.color, borderRadius: '50%' }}
                             />
                           )
@@ -844,46 +844,33 @@ const Products = () => {
 
                   {/* Info */}
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <h3 className="font-bold text-foreground line-clamp-1">{product.name}</h3>
-                        <div className="flex items-center gap-2 mt-1">
-                          <Badge variant="secondary" style={{ borderRadius: '8px' }}>
-                            {product.category}
-                          </Badge>
-                          <span className={`text-xs px-2 py-0.5 ${product.stock > 0 ? 'bg-success/10 text-success' : 'bg-destructive/10 text-destructive'}`} style={{ borderRadius: '8px' }}>
-                            {product.stock > 0 ? `${product.stock} قطعة` : 'نفذت الكمية'}
-                          </span>
-                        </div>
-                      </div>
+                    <h3 className="font-bold text-foreground text-sm sm:text-base line-clamp-1">{product.name}</h3>
+                    <div className="flex flex-wrap items-center gap-1 mt-1">
+                      <Badge variant="secondary" className="text-xs" style={{ borderRadius: '8px' }}>
+                        {product.category}
+                      </Badge>
+                      <span className={`text-xs px-1.5 py-0.5 ${product.stock > 0 ? 'bg-success/10 text-success' : 'bg-destructive/10 text-destructive'}`} style={{ borderRadius: '6px' }}>
+                        {product.stock > 0 ? `${product.stock}` : 'نفذ'}
+                      </span>
                     </div>
-                  </div>
-
-                  {/* Prices */}
-                  <div className="hidden sm:flex items-center gap-3">
-                    <div className="text-center px-3 py-2 bg-muted/50" style={{ borderRadius: '12px' }}>
-                      <p className="text-xs text-muted-foreground">التكلفة</p>
-                      <p className="font-bold text-sm">{product.cost.toLocaleString()}</p>
-                    </div>
-                    <div className="text-center px-3 py-2 bg-muted/50" style={{ borderRadius: '12px' }}>
-                      <p className="text-xs text-muted-foreground">البيع</p>
-                      <p className="font-bold text-sm text-primary">{product.price.toLocaleString()}</p>
-                    </div>
-                    <div className="text-center px-3 py-2 bg-success/10" style={{ borderRadius: '12px' }}>
-                      <p className="text-xs text-muted-foreground">الربح</p>
-                      <p className="font-bold text-sm text-success">{(product.price - product.cost).toLocaleString()}</p>
+                    
+                    {/* Prices - Mobile */}
+                    <div className="flex items-center gap-2 mt-2 text-xs sm:text-sm">
+                      <span className="text-primary font-bold">{product.price.toLocaleString()} د.ع</span>
+                      <span className="text-success">+{(product.price - product.cost).toLocaleString()}</span>
                     </div>
                   </div>
 
                   {/* Actions */}
-                  <div className="flex gap-2">
+                  <div className="flex flex-col gap-1 shrink-0">
                     <Button
                       variant="outline"
                       size="icon"
+                      className="h-8 w-8"
                       onClick={() => openEditDialog(product)}
-                      style={{ borderRadius: '12px' }}
+                      style={{ borderRadius: '10px' }}
                     >
-                      <Pencil size={16} />
+                      <Pencil size={14} />
                     </Button>
 
                     <AlertDialog>
@@ -891,10 +878,10 @@ const Products = () => {
                         <Button 
                           variant="outline" 
                           size="icon" 
-                          className="text-destructive hover:text-destructive"
-                          style={{ borderRadius: '12px' }}
+                          className="h-8 w-8 text-destructive hover:text-destructive"
+                          style={{ borderRadius: '10px' }}
                         >
-                          <Trash2 size={16} />
+                          <Trash2 size={14} />
                         </Button>
                       </AlertDialogTrigger>
                       <AlertDialogContent style={{ borderRadius: '25px' }}>

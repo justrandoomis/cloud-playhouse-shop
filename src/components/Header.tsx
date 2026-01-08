@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ShoppingCart, Cloud, User, Heart, LogIn, LogOut, Settings } from 'lucide-react';
+import { ShoppingCart, Cloud, User, MapPin, LogIn, LogOut } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useStore } from '@/context/StoreContext';
 import { useAuth } from '@/hooks/useAuth';
@@ -78,11 +78,12 @@ const Header = () => {
                 {user ? (
                   <>
                     <DropdownMenuItem asChild>
-                      <Link to="/profile" className="flex items-center gap-2 cursor-pointer">
+                      <Link to="/profile?tab=profile" className="flex items-center gap-2 cursor-pointer">
                         <User size={16} className="text-primary" />
                         حسابي
                       </Link>
                     </DropdownMenuItem>
+                    <DropdownMenuSeparator />
                     <DropdownMenuItem asChild>
                       <Link to="/profile?tab=orders" className="flex items-center gap-2 cursor-pointer">
                         <ShoppingCart size={16} className="text-primary" />
@@ -90,15 +91,9 @@ const Header = () => {
                       </Link>
                     </DropdownMenuItem>
                     <DropdownMenuItem asChild>
-                      <Link to="/profile?tab=favorites" className="flex items-center gap-2 cursor-pointer">
-                        <Heart size={16} className="text-primary" />
-                        المفضلة
-                      </Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem asChild>
-                      <Link to="/profile?tab=settings" className="flex items-center gap-2 cursor-pointer">
-                        <Settings size={16} className="text-primary" />
-                        الإعدادات
+                      <Link to="/profile?tab=addresses" className="flex items-center gap-2 cursor-pointer">
+                        <MapPin size={16} className="text-primary" />
+                        العناوين
                       </Link>
                     </DropdownMenuItem>
                     {isAdmin && (

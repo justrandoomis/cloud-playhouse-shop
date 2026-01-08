@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { 
   User, 
   MapPin, 
@@ -37,10 +37,18 @@ import { ar } from 'date-fns/locale';
 const Profile = () => {
   const { toast } = useToast();
   const { orders } = useStore();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [selectedOrder, setSelectedOrder] = useState<typeof orders[0] | null>(null);
   
+  // Get active tab from URL or default to 'profile'
+  const activeTab = searchParams.get('tab') || 'profile';
+  
+  const handleTabChange = (value: string) => {
+    setSearchParams({ tab: value });
+  };
+  
   const [profileData, setProfileData] = useState({
-    name: 'مستخدم سحابة الألعاب',
+    name: 'مستخدم Cute Smile',
     email: 'user@example.com',
     phone: '07xxxxxxxxx',
     avatar: '',
@@ -115,7 +123,7 @@ const Profile = () => {
           <h1 className="text-3xl font-bold text-foreground">حسابي</h1>
         </div>
 
-        <Tabs defaultValue="profile" className="space-y-6">
+        <Tabs value={activeTab} onValueChange={handleTabChange} className="space-y-6">
           <TabsList 
             className="grid w-full max-w-md grid-cols-3 bg-muted/50"
             style={{ borderRadius: '25px' }}

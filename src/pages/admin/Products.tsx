@@ -45,7 +45,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
-import { useStore } from '@/context/StoreContext';
+import { useProducts } from '@/hooks/useProducts';
 import { Product, ProductVariant, CATEGORIES } from '@/types';
 import ImageUploader from '@/components/ImageUploader';
 
@@ -57,7 +57,7 @@ interface ProductImage {
 
 const Products = () => {
   const { toast } = useToast();
-  const { products, setProducts } = useStore();
+  const { products, loading, addProduct, updateProduct, deleteProduct } = useProducts();
   const [searchQuery, setSearchQuery] = useState('');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
@@ -196,7 +196,7 @@ const Products = () => {
     setVariants((prev) => prev.filter((v) => v.id !== variantId));
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (!formData.name || !formData.price || !formData.cost || !formData.category) {
       toast({
         title: 'خطأ',
@@ -210,36 +210,40 @@ const Products = () => {
                       productImages[0]?.url || 
                       'https://images.unsplash.com/photo-1558060370-d644479cb6f7?w=400&h=400&fit=crop';
 
-    const productData: Product = {
-      id: editingProduct?.id || `${Date.now()}`,
+    const productData = {
       name: formData.name,
       description: formData.description,
       price: parseFloat(formData.price),
       cost: parseFloat(formData.cost),
       image: mainImage,
+      images: productImages.map(img => img.url),
       category: formData.category,
       stock: parseInt(formData.stock) || 0,
-      createdAt: editingProduct?.createdAt || new Date(),
       variants: variants.length > 0 ? variants : undefined,
     };
 
     if (editingProduct) {
-      setProducts((prev) =>
-        prev.map((p) => (p.id === editingProduct.id ? productData : p))
-      );
-      toast({ title: 'تم تحديث المنتج بنجاح' });
+      const result = await updateProduct(editingProduct.id, productData);
+      if (result.success) {
+        toast({ title: 'تم تحديث المنتج بنجاح' });
+        setIsDialogOpen(false);
+        resetForm();
+      }
     } else {
-      setProducts((prev) => [productData, ...prev]);
-      toast({ title: 'تم إضافة المنتج بنجاح' });
+      const result = await addProduct(productData);
+      if (result.success) {
+        toast({ title: 'تم إضافة المنتج بنجاح' });
+        setIsDialogOpen(false);
+        resetForm();
+      }
     }
-
-    setIsDialogOpen(false);
-    resetForm();
   };
 
-  const handleDelete = (productId: string) => {
-    setProducts((prev) => prev.filter((p) => p.id !== productId));
-    toast({ title: 'تم حذف المنتج' });
+  const handleDelete = async (productId: string) => {
+    const result = await deleteProduct(productId);
+    if (result.success) {
+      toast({ title: 'تم حذف المنتج' });
+    }
   };
 
   const profit = (price: number, cost: number) => price - cost;

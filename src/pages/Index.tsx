@@ -6,11 +6,14 @@ import ProductCard from '@/components/ProductCard';
 import ProductSheet from '@/components/ProductSheet';
 import CategoryFilter from '@/components/CategoryFilter';
 import SupportChat from '@/components/SupportChat';
-import { useStore } from '@/context/StoreContext';
+import BannerCarousel from '@/components/BannerCarousel';
+import { useProducts } from '@/hooks/useProducts';
 import { Product } from '@/types';
+import { useStore } from '@/context/StoreContext';
 
 const Index = () => {
-  const { products, searchQuery } = useStore();
+  const { products } = useProducts();
+  const { searchQuery } = useStore();
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
@@ -43,7 +46,7 @@ const Index = () => {
           <div className="inline-flex items-center gap-3 mb-4">
             <Cloud size={48} className="text-primary fill-primary/30 animate-float" />
             <h1 className="text-4xl sm:text-5xl font-bold text-foreground">
-              سحابة <span className="text-primary">الألعاب</span>
+              Cute <span className="text-primary">Smile</span>
             </h1>
             <Cloud size={48} className="text-primary fill-primary/30 animate-float-slow" />
           </div>
@@ -51,6 +54,9 @@ const Index = () => {
             اكتشف عالماً من المرح والإبداع مع أفضل الألعاب والدمى للأطفال
           </p>
         </section>
+
+        {/* Banner Carousel */}
+        <BannerCarousel />
 
         <CategoryFilter selectedCategory={selectedCategory} onSelectCategory={setSelectedCategory} />
 

@@ -21,20 +21,35 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
   const [canDrag, setCanDrag] = useState(true);
   const sheetRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
+  const closeTimeoutRef = useRef<number | null>(null);
 
-  // Handle visibility for animation
+  // Handle visibility for animation - reset states when opening
   useEffect(() => {
     if (isOpen) {
+      // Cancel any pending close timeout
+      if (closeTimeoutRef.current) {
+        clearTimeout(closeTimeoutRef.current);
+        closeTimeoutRef.current = null;
+      }
+      // Reset closing state immediately when opening
+      setIsClosing(false);
+      setDragY(0);
+      
       // Small delay to ensure the component is mounted before animating
       requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          setIsVisible(true);
-        });
+        setIsVisible(true);
       });
-    } else {
-      setIsVisible(false);
     }
   }, [isOpen]);
+
+  // Cleanup timeout on unmount
+  useEffect(() => {
+    return () => {
+      if (closeTimeoutRef.current) {
+        clearTimeout(closeTimeoutRef.current);
+      }
+    };
+  }, []);
 
   // Get cart item for current product/variant
   const cartItem = product ? cart.find(
@@ -79,13 +94,15 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
   }, [isOpen]);
 
   const handleClose = () => {
+    if (isClosing) return; // Prevent double close
     setIsClosing(true);
     setIsVisible(false);
-    setTimeout(() => {
+    closeTimeoutRef.current = window.setTimeout(() => {
       setIsClosing(false);
       setDragY(0);
       onClose();
-    }, 400);
+      closeTimeoutRef.current = null;
+    }, 350);
   };
 
   const handleBackdropClick = (e: React.MouseEvent) => {

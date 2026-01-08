@@ -30,7 +30,7 @@ const Index = () => {
 
   const handleCloseSheet = () => {
     setIsSheetOpen(false);
-    setTimeout(() => setSelectedProduct(null), 300);
+    // Don't clear selectedProduct - let the animation complete naturally
   };
 
   return (

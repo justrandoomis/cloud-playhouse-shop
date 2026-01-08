@@ -15,17 +15,19 @@ import Header from '@/components/Header';
 import AddressManager from '@/components/AddressManager';
 import SupportChat from '@/components/SupportChat';
 import { useStore } from '@/context/StoreContext';
-import { Order, DeliveryAddress } from '@/types';
+import { useAuth } from '@/hooks/useAuth';
+import { supabase } from '@/integrations/supabase/client';
+import { Order, DeliveryAddress, CartItem } from '@/types';
 
 const Cart = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { user } = useAuth();
   const { 
     cart, 
     updateCartQuantity, 
     removeFromCart, 
     clearCart, 
-    addOrder, 
     getCartTotal,
     addresses,
     getDefaultAddress,
@@ -54,7 +56,7 @@ const Cart = () => {
     setOpenNoteItems(prev => ({ ...prev, [itemKey]: !prev[itemKey] }));
   };
 
-  const handleSubmitOrder = () => {
+  const handleSubmitOrder = async () => {
     if (!selectedAddress) {
       toast({
         title: 'خطأ',
@@ -75,48 +77,102 @@ const Cart = () => {
 
     setIsSubmitting(true);
 
-    // Combine item notes with order notes
-    const allNotes = [
-      orderNotes,
-      ...Object.entries(itemNotes)
-        .filter(([_, note]) => note.trim())
-        .map(([key, note]) => {
-          const item = cart.find(i => getItemKey(i.product.id, i.selectedVariant?.id) === key);
-          return item ? `${item.product.name}: ${note}` : '';
-        })
-        .filter(Boolean)
-    ].filter(Boolean).join(' | ');
+    try {
+      // Combine item notes with order notes
+      const allNotes = [
+        orderNotes,
+        ...Object.entries(itemNotes)
+          .filter(([_, note]) => note.trim())
+          .map(([key, note]) => {
+            const item = cart.find(i => getItemKey(i.product.id, i.selectedVariant?.id) === key);
+            return item ? `${item.product.name}: ${note}` : '';
+          })
+          .filter(Boolean)
+      ].filter(Boolean).join(' | ');
 
-    const order: Order = {
-      id: `ORD${Date.now()}`,
-      items: [...cart],
-      customerName: selectedAddress.name,
-      customerPhone: selectedAddress.phone,
-      customerAddress: `${selectedAddress.province} - ${selectedAddress.nearestLandmark}${selectedAddress.fullAddress ? ` - ${selectedAddress.fullAddress}` : ''}`,
-      province: selectedAddress.province,
-      deliveryPrice: deliveryPrice,
-      notes: allNotes || undefined,
-      status: 'pending',
-      totalPrice: total,
-      totalCost: totalCost,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    };
+      const orderId = `ORD${Date.now()}`;
+      const customerAddress = `${selectedAddress.province} - ${selectedAddress.nearestLandmark}${selectedAddress.fullAddress ? ` - ${selectedAddress.fullAddress}` : ''}`;
 
-    setTimeout(() => {
-      addOrder(order);
+      // Prepare items for database (simplified)
+      const itemsForDb = cart.map(item => ({
+        product: {
+          id: item.product.id,
+          name: item.product.name,
+          price: item.selectedVariant?.price ?? item.product.price,
+          cost: item.selectedVariant?.cost ?? item.product.cost,
+          image: item.product.image,
+        },
+        quantity: item.quantity,
+        selectedVariant: item.selectedVariant ? {
+          id: item.selectedVariant.id,
+          name: item.selectedVariant.name,
+          price: item.selectedVariant.price,
+          cost: item.selectedVariant.cost,
+        } : undefined,
+      }));
+
+      // Save order to database
+      const { error: dbError } = await supabase.from('orders').insert({
+        order_number: orderId,
+        customer_name: selectedAddress.name,
+        customer_phone: selectedAddress.phone,
+        customer_address: customerAddress,
+        province: selectedAddress.province,
+        delivery_price: deliveryPrice,
+        notes: allNotes || null,
+        status: 'pending',
+        total_price: total,
+        total_cost: totalCost,
+        items: itemsForDb,
+        user_id: user?.id || null,
+      });
+
+      if (dbError) {
+        console.error('Error saving order:', dbError);
+        throw new Error('فشل في حفظ الطلب');
+      }
+
+      // Send Telegram notification (don't wait for it)
+      supabase.functions.invoke('telegram-notify', {
+        body: {
+          orderId,
+          customerName: selectedAddress.name,
+          customerPhone: selectedAddress.phone,
+          customerAddress,
+          province: selectedAddress.province,
+          totalPrice: total,
+          itemsCount: cart.reduce((sum, item) => sum + item.quantity, 0),
+          items: cart.map(item => ({
+            name: item.product.name + (item.selectedVariant ? ` (${item.selectedVariant.name})` : ''),
+            quantity: item.quantity,
+            price: (item.selectedVariant?.price ?? item.product.price) * item.quantity,
+          })),
+        },
+      }).then(res => {
+        if (res.error) console.error('Telegram notification error:', res.error);
+        else console.log('Telegram notification sent');
+      });
+
       clearCart();
       setOrderNotes('');
       setItemNotes({});
-      setIsSubmitting(false);
       
       toast({
         title: 'تم إرسال الطلب بنجاح!',
-        description: `رقم الطلب: ${order.id}`,
+        description: `رقم الطلب: ${orderId}`,
       });
       
       navigate('/');
-    }, 1000);
+    } catch (error: any) {
+      console.error('Order submission error:', error);
+      toast({
+        title: 'خطأ',
+        description: error.message || 'حدث خطأ أثناء إرسال الطلب',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (

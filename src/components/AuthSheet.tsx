@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Cloud, Phone, Lock, User, Eye, EyeOff, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -30,6 +30,8 @@ const AuthSheet = ({ open, onOpenChange, onSuccess }: AuthSheetProps) => {
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isClosing, setIsClosing] = useState(false);
+  const [isTabSwitching, setIsTabSwitching] = useState(false);
+  const [slideDirection, setSlideDirection] = useState<'left' | 'right'>('left');
   
   const [loginData, setLoginData] = useState({ phone: '', password: '' });
   const [signupData, setSignupData] = useState({ 
@@ -225,13 +227,31 @@ const AuthSheet = ({ open, onOpenChange, onSuccess }: AuthSheetProps) => {
                 <Cloud size={48} className="text-primary animate-pulse" />
               </div>
             ) : (
-              <Tabs value={activeTab} onValueChange={setActiveTab}>
+              <Tabs value={activeTab} onValueChange={(value) => {
+                setSlideDirection(value === 'signup' ? 'left' : 'right');
+                setIsTabSwitching(true);
+                setTimeout(() => {
+                  setActiveTab(value);
+                  setIsTabSwitching(false);
+                }, 150);
+              }}>
                 <TabsList className="grid grid-cols-2 w-full mb-6" style={{ borderRadius: '20px' }}>
                   <TabsTrigger value="login" style={{ borderRadius: '15px' }}>تسجيل الدخول</TabsTrigger>
                   <TabsTrigger value="signup" style={{ borderRadius: '15px' }}>حساب جديد</TabsTrigger>
                 </TabsList>
                 
-                <TabsContent value="login">
+                <div className="relative overflow-hidden">
+                  <TabsContent 
+                    value="login" 
+                    className={`transition-all duration-300 ease-out ${
+                      isTabSwitching && activeTab === 'login'
+                        ? 'opacity-0 translate-x-10'
+                        : activeTab === 'login'
+                        ? 'opacity-100 translate-x-0'
+                        : ''
+                    }`}
+                    style={{ animationFillMode: 'forwards' }}
+                  >
                   <form onSubmit={handleLogin} className="space-y-4">
                     <div>
                       <Label htmlFor="login-phone">رقم الهاتف</Label>
@@ -292,9 +312,19 @@ const AuthSheet = ({ open, onOpenChange, onSuccess }: AuthSheetProps) => {
                       {isSubmitting ? 'جاري تسجيل الدخول...' : 'تسجيل الدخول'}
                     </Button>
                   </form>
-                </TabsContent>
+                  </TabsContent>
                 
-                <TabsContent value="signup">
+                  <TabsContent 
+                    value="signup"
+                    className={`transition-all duration-300 ease-out ${
+                      isTabSwitching && activeTab === 'signup'
+                        ? 'opacity-0 -translate-x-10'
+                        : activeTab === 'signup'
+                        ? 'opacity-100 translate-x-0'
+                        : ''
+                    }`}
+                    style={{ animationFillMode: 'forwards' }}
+                  >
                   <form onSubmit={handleSignup} className="space-y-4">
                     <div>
                       <Label htmlFor="signup-name">الاسم الكامل</Label>
@@ -397,7 +427,8 @@ const AuthSheet = ({ open, onOpenChange, onSuccess }: AuthSheetProps) => {
                       {isSubmitting ? 'جاري إنشاء الحساب...' : 'إنشاء حساب'}
                     </Button>
                   </form>
-                </TabsContent>
+                  </TabsContent>
+                </div>
               </Tabs>
             )}
           </div>

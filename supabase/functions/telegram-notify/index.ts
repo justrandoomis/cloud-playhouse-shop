@@ -6,18 +6,23 @@ const corsHeaders = {
 };
 
 interface OrderNotification {
-  orderId: string;
-  customerName: string;
-  customerPhone: string;
-  customerAddress: string;
-  province: string;
-  totalPrice: number;
-  itemsCount: number;
-  items: Array<{
+  type?: 'order' | 'support_message';
+  orderId?: string;
+  customerName?: string;
+  customerPhone?: string;
+  customerAddress?: string;
+  province?: string;
+  totalPrice?: number;
+  itemsCount?: number;
+  items?: Array<{
     name: string;
     quantity: number;
     price: number;
   }>;
+  // For support messages
+  userName?: string;
+  userPhone?: string;
+  message?: string;
 }
 
 const handler = async (req: Request): Promise<Response> => {
@@ -38,31 +43,47 @@ const handler = async (req: Request): Promise<Response> => {
       );
     }
 
-    const order: OrderNotification = await req.json();
-    console.log('Received order notification request:', order);
+    const data: OrderNotification = await req.json();
+    console.log('Received notification request:', data);
 
-    // Format items list
-    const itemsList = order.items
-      .map((item, i) => `  ${i + 1}. ${item.name} × ${item.quantity} = ${item.price.toLocaleString()} د.ع`)
-      .join('\n');
+    let message = '';
 
-    // Create message
-    const message = `
+    if (data.type === 'support_message') {
+      // Support message notification
+      message = `
+🔔 *رسالة دعم جديدة*
+
+👤 *الاسم:* ${data.userName || 'غير محدد'}
+📞 *الهاتف:* ${data.userPhone || 'غير محدد'}
+
+💬 *الرسالة:*
+${data.message}
+
+⏰ *الوقت:* ${new Date().toLocaleString('ar-IQ')}
+      `.trim();
+    } else {
+      // Order notification (default)
+      const itemsList = data.items
+        ?.map((item, i) => `  ${i + 1}. ${item.name} × ${item.quantity} = ${item.price.toLocaleString()} د.ع`)
+        .join('\n') || '';
+
+      message = `
 🛒 *طلب جديد!*
 
-📋 *رقم الطلب:* \`${order.orderId}\`
+📋 *رقم الطلب:* \`${data.orderId}\`
 
 👤 *معلومات العميل:*
-• الاسم: ${order.customerName}
-• الهاتف: ${order.customerPhone}
-• المحافظة: ${order.province}
-• العنوان: ${order.customerAddress}
+• الاسم: ${data.customerName}
+• الهاتف: ${data.customerPhone}
+• المحافظة: ${data.province}
+• العنوان: ${data.customerAddress}
 
-📦 *المنتجات (${order.itemsCount}):*
+📦 *المنتجات (${data.itemsCount}):*
 ${itemsList}
 
-💰 *المجموع:* ${order.totalPrice.toLocaleString()} د.ع
-    `.trim();
+💰 *المجموع:* ${data.totalPrice?.toLocaleString()} د.ع
+      `.trim();
+    }
 
     // Send to Telegram
     const telegramUrl = `https://api.telegram.org/bot${botToken}/sendMessage`;

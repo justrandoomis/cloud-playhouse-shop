@@ -1,9 +1,11 @@
 import { useState } from 'react';
-import { Cloud, Search, Eye, Trash2, ShoppingBag } from 'lucide-react';
+import { Cloud, Search, Eye, Trash2, ShoppingBag, Loader2, Edit } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import {
   Dialog,
   DialogContent,
@@ -29,17 +31,25 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { useStore } from '@/context/StoreContext';
-import { Order, OrderStatus, ORDER_STATUS_LABELS, ORDER_STATUS_COLORS } from '@/types';
+import { useAdminOrders } from '@/hooks/useOrders';
+import { Order, OrderStatus, ORDER_STATUS_LABELS, ORDER_STATUS_COLORS, IRAQI_PROVINCES } from '@/types';
 import { format } from 'date-fns';
 import { ar } from 'date-fns/locale';
 
 const Orders = () => {
   const { toast } = useToast();
-  const { orders, updateOrderStatus, deleteOrder } = useStore();
+  const { orders, loading, updateOrderStatus, deleteOrder, updateOrderDetails } = useAdminOrders();
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<OrderStatus | 'all'>('all');
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
+  const [editingOrder, setEditingOrder] = useState<Order | null>(null);
+  const [editForm, setEditForm] = useState({
+    customerName: '',
+    customerPhone: '',
+    customerAddress: '',
+    province: '',
+    notes: '',
+  });
 
   const filteredOrders = orders.filter((order) => {
     const matchesSearch =
@@ -50,20 +60,60 @@ const Orders = () => {
     return matchesSearch && matchesStatus;
   });
 
-  const handleStatusChange = (orderId: string, newStatus: OrderStatus) => {
-    updateOrderStatus(orderId, newStatus);
-    toast({
-      title: 'تم تحديث حالة الطلب',
-      description: `الحالة الجديدة: ${ORDER_STATUS_LABELS[newStatus]}`,
+  const handleStatusChange = async (orderId: string, newStatus: OrderStatus) => {
+    const success = await updateOrderStatus(orderId, newStatus);
+    if (success) {
+      toast({
+        title: 'تم تحديث حالة الطلب',
+        description: `الحالة الجديدة: ${ORDER_STATUS_LABELS[newStatus]}`,
+      });
+    }
+  };
+
+  const handleDelete = async (orderId: string) => {
+    const success = await deleteOrder(orderId);
+    if (success) {
+      toast({ title: 'تم حذف الطلب' });
+    }
+  };
+
+  const handleEditOrder = (order: Order) => {
+    setEditingOrder(order);
+    setEditForm({
+      customerName: order.customerName,
+      customerPhone: order.customerPhone,
+      customerAddress: order.customerAddress,
+      province: order.province,
+      notes: order.notes || '',
     });
   };
 
-  const handleDelete = (orderId: string) => {
-    deleteOrder(orderId);
-    toast({ title: 'تم حذف الطلب' });
+  const handleSaveEdit = async () => {
+    if (!editingOrder) return;
+    
+    const success = await updateOrderDetails(editingOrder.id, {
+      customerName: editForm.customerName,
+      customerPhone: editForm.customerPhone,
+      customerAddress: editForm.customerAddress,
+      province: editForm.province,
+      notes: editForm.notes,
+    });
+
+    if (success) {
+      toast({ title: 'تم تحديث تفاصيل الطلب' });
+      setEditingOrder(null);
+    }
   };
 
   const statusOptions: OrderStatus[] = ['pending', 'processing', 'shipped', 'delivered', 'cancelled', 'returned'];
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-20">
+        <Loader2 className="animate-spin text-primary" size={40} />
+      </div>
+    );
+  }
 
   return (
     <div>
@@ -181,6 +231,16 @@ const Orders = () => {
                       style={{ borderRadius: '10px' }}
                     >
                       <Eye size={16} />
+                    </Button>
+
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      className="h-8 w-8"
+                      onClick={() => handleEditOrder(order)}
+                      style={{ borderRadius: '10px' }}
+                    >
+                      <Edit size={16} />
                     </Button>
 
                     <AlertDialog>
@@ -330,6 +390,97 @@ const Orders = () => {
                   </span>
                 </div>
               </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Order Dialog */}
+      <Dialog open={!!editingOrder} onOpenChange={() => setEditingOrder(null)}>
+        <DialogContent 
+          className="max-w-lg"
+          style={{ borderRadius: '25px' }}
+        >
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Edit size={20} className="text-primary" />
+              تعديل الطلب {editingOrder?.id}
+            </DialogTitle>
+          </DialogHeader>
+
+          {editingOrder && (
+            <div className="space-y-4">
+              <div>
+                <Label htmlFor="customerName">اسم العميل</Label>
+                <Input
+                  id="customerName"
+                  value={editForm.customerName}
+                  onChange={(e) => setEditForm({ ...editForm, customerName: e.target.value })}
+                  className="mt-1"
+                  style={{ borderRadius: '15px' }}
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="customerPhone">رقم الهاتف</Label>
+                <Input
+                  id="customerPhone"
+                  value={editForm.customerPhone}
+                  onChange={(e) => setEditForm({ ...editForm, customerPhone: e.target.value })}
+                  className="mt-1"
+                  dir="ltr"
+                  style={{ borderRadius: '15px' }}
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="province">المحافظة</Label>
+                <Select
+                  value={editForm.province}
+                  onValueChange={(value) => setEditForm({ ...editForm, province: value })}
+                >
+                  <SelectTrigger className="mt-1" style={{ borderRadius: '15px' }}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent style={{ borderRadius: '15px' }}>
+                    {Object.keys(IRAQI_PROVINCES).map((province) => (
+                      <SelectItem key={province} value={province}>
+                        {province}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div>
+                <Label htmlFor="customerAddress">العنوان التفصيلي</Label>
+                <Textarea
+                  id="customerAddress"
+                  value={editForm.customerAddress}
+                  onChange={(e) => setEditForm({ ...editForm, customerAddress: e.target.value })}
+                  className="mt-1"
+                  style={{ borderRadius: '15px' }}
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="notes">ملاحظات</Label>
+                <Textarea
+                  id="notes"
+                  value={editForm.notes}
+                  onChange={(e) => setEditForm({ ...editForm, notes: e.target.value })}
+                  className="mt-1"
+                  style={{ borderRadius: '15px' }}
+                />
+              </div>
+
+              <Button 
+                onClick={handleSaveEdit}
+                className="w-full"
+                style={{ borderRadius: '20px' }}
+              >
+                حفظ التغييرات
+              </Button>
             </div>
           )}
         </DialogContent>

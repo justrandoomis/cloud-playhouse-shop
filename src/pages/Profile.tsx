@@ -10,7 +10,8 @@ import {
   Cloud,
   ChevronLeft,
   Eye,
-  EyeOff
+  EyeOff,
+  Loader2
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -22,7 +23,7 @@ import CloudBackground from '@/components/CloudBackground';
 import Header from '@/components/Header';
 import AddressManager from '@/components/AddressManager';
 import SupportChat from '@/components/SupportChat';
-import { useStore } from '@/context/StoreContext';
+import { useUserOrders } from '@/hooks/useOrders';
 import { useToast } from '@/hooks/use-toast';
 import { ORDER_STATUS_LABELS, ORDER_STATUS_COLORS, Order } from '@/types';
 import {
@@ -36,9 +37,9 @@ import { ar } from 'date-fns/locale';
 
 const Profile = () => {
   const { toast } = useToast();
-  const { orders } = useStore();
+  const { orders, loading: ordersLoading } = useUserOrders();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [selectedOrder, setSelectedOrder] = useState<typeof orders[0] | null>(null);
+  const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   
   // Get active tab from URL or default to 'profile'
   const activeTab = searchParams.get('tab') || 'profile';
@@ -328,7 +329,11 @@ const Profile = () => {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                {userOrders.length === 0 ? (
+                {ordersLoading ? (
+                  <div className="flex items-center justify-center py-12">
+                    <Loader2 className="animate-spin text-primary" size={40} />
+                  </div>
+                ) : userOrders.length === 0 ? (
                   <div className="text-center py-12">
                     <Package size={48} className="text-muted-foreground mx-auto mb-4 opacity-50" />
                     <p className="text-muted-foreground mb-4">لا توجد طلبات حتى الآن</p>

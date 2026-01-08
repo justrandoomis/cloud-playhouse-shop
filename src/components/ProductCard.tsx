@@ -25,11 +25,11 @@ const ProductCard = ({ product, onViewDetails }: ProductCardProps) => {
         borderRadius: '30px 30px 60% 60% / 30px 30px 40px 40px',
       }}
     >
-      <div className="relative overflow-hidden">
+      <div className="relative overflow-hidden aspect-square">
         <img
           src={product.image}
           alt={product.name}
-          className="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-500"
+          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
         />
         
         {/* Cloud-shaped bottom transition */}
@@ -64,10 +64,10 @@ const ProductCard = ({ product, onViewDetails }: ProductCardProps) => {
         )}
       </div>
       
-      <CardContent className="p-4 relative z-10 -mt-2">
-        <div className="mb-2">
+      <CardContent className="p-2 sm:p-4 relative z-10 -mt-2">
+        <div className="mb-1 sm:mb-2">
           <span 
-            className="text-xs text-muted-foreground bg-secondary px-2 py-1"
+            className="text-[10px] sm:text-xs text-muted-foreground bg-secondary px-1.5 sm:px-2 py-0.5 sm:py-1"
             style={{
               borderRadius: '50% 50% 50% 50% / 40% 40% 40% 40%',
             }}
@@ -76,30 +76,30 @@ const ProductCard = ({ product, onViewDetails }: ProductCardProps) => {
           </span>
         </div>
         
-        <h3 className="font-bold text-lg text-foreground mb-2 line-clamp-1 group-hover:text-primary transition-colors">
+        <h3 className="font-bold text-sm sm:text-lg text-foreground mb-1 sm:mb-2 line-clamp-1 group-hover:text-primary transition-colors">
           {product.name}
         </h3>
         
-        <p className="text-muted-foreground text-sm mb-4 line-clamp-2">
+        <p className="text-muted-foreground text-xs sm:text-sm mb-2 sm:mb-4 line-clamp-2 hidden sm:block">
           {product.description}
         </p>
         
-        <div className="flex items-center justify-between">
-          <span className="text-xl font-bold text-primary">
-            {product.price.toLocaleString()} د.ع
+        <div className="flex items-center justify-between gap-1">
+          <span className="text-sm sm:text-xl font-bold text-primary">
+            {product.price.toLocaleString()} <span className="text-[10px] sm:text-sm">د.ع</span>
           </span>
           
           <Button 
             size="sm" 
             onClick={handleAddToCart}
             disabled={product.stock === 0}
-            className="gap-2"
+            className="gap-1 sm:gap-2 px-2 sm:px-3 h-7 sm:h-9 text-xs sm:text-sm"
             style={{
               borderRadius: '50% 50% 50% 50% / 40% 40% 40% 40%',
             }}
           >
-            <ShoppingCart size={16} />
-            أضف
+            <ShoppingCart size={14} className="sm:w-4 sm:h-4" />
+            <span className="hidden sm:inline">أضف</span>
           </Button>
         </div>
       </CardContent>

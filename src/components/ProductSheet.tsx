@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { Product, ProductVariant } from '@/types';
 import { Button } from '@/components/ui/button';
-import { ShoppingCart, Minus, Plus, ChevronDown, Check } from 'lucide-react';
+import { ShoppingCart, Minus, Plus, ChevronDown, Check, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useStore } from '@/context/StoreContext';
 
 interface ProductSheetProps {
@@ -16,8 +16,10 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
   const [dragY, setDragY] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
   const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(null);
+  const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  const [canDrag, setCanDrag] = useState(true);
   const sheetRef = useRef<HTMLDivElement>(null);
-  const startY = useRef(0);
+  const contentRef = useRef<HTMLDivElement>(null);
 
   // Get cart item for current product/variant
   const cartItem = product ? cart.find(
@@ -27,14 +29,28 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
   ) : null;
   const quantity = cartItem?.quantity || 0;
 
-  // Set default variant when product changes
+  // Set default variant and reset image index when product changes
   useEffect(() => {
     if (product?.variants && product.variants.length > 0) {
       setSelectedVariant(product.variants[0]);
     } else {
       setSelectedVariant(null);
     }
+    setCurrentImageIndex(0);
   }, [product]);
+
+  // Get all images for the product
+  const getProductImages = (): string[] => {
+    if (!product) return [];
+    const images: string[] = [];
+    if (product.image) images.push(product.image);
+    if (product.images && Array.isArray(product.images)) {
+      images.push(...(product.images as string[]));
+    }
+    return images.length > 0 ? images : ['/placeholder.svg'];
+  };
+
+  const productImages = getProductImages();
 
   useEffect(() => {
     if (isOpen) {
@@ -63,26 +79,43 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
   };
 
   const handleTouchStart = (e: React.TouchEvent) => {
-    startY.current = e.touches[0].clientY;
-    setIsDragging(true);
+    // Only allow drag from the handle area, not from content
+    const target = e.target as HTMLElement;
+    if (target.closest('.drag-handle')) {
+      setIsDragging(true);
+      setDragY(0);
+    }
   };
 
   const handleTouchMove = (e: React.TouchEvent) => {
     if (!isDragging) return;
-    const currentY = e.touches[0].clientY;
-    const diff = currentY - startY.current;
+    const touch = e.touches[0];
+    const sheetElement = sheetRef.current;
+    if (!sheetElement) return;
+    
+    const rect = sheetElement.getBoundingClientRect();
+    const diff = touch.clientY - rect.top - 20; // 20px is drag handle offset
     if (diff > 0) {
       setDragY(diff);
     }
   };
 
   const handleTouchEnd = () => {
+    if (!isDragging) return;
     setIsDragging(false);
     if (dragY > 150) {
       handleClose();
     } else {
       setDragY(0);
     }
+  };
+
+  const nextImage = () => {
+    setCurrentImageIndex((prev) => (prev + 1) % productImages.length);
+  };
+
+  const prevImage = () => {
+    setCurrentImageIndex((prev) => (prev - 1 + productImages.length) % productImages.length);
   };
 
   const handleAddToCart = () => {
@@ -138,7 +171,7 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
         onTouchEnd={handleTouchEnd}
       >
         {/* Drag handle - cloud shaped */}
-        <div className="sticky top-0 bg-card z-10 pt-4 pb-2 cursor-grab active:cursor-grabbing">
+        <div className="drag-handle sticky top-0 bg-card z-10 pt-4 pb-2 cursor-grab active:cursor-grabbing">
           <div 
             className="w-16 h-2 bg-border mx-auto"
             style={{
@@ -148,20 +181,55 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
         </div>
 
         {/* Content */}
-        <div className="overflow-y-auto max-h-[calc(85vh-40px)] pb-8">
-          {/* Product image - square aspect ratio */}
+        <div ref={contentRef} className="overflow-y-auto max-h-[calc(85vh-40px)] pb-8">
+          {/* Product image carousel - square aspect ratio */}
           <div className="relative w-full max-w-md mx-auto">
-            <div className="aspect-square w-full overflow-hidden">
+            <div className="aspect-square w-full overflow-hidden relative">
               <img
-                src={product.image}
+                src={productImages[currentImageIndex]}
                 alt={product.name}
-                className="w-full h-full object-contain bg-secondary/30"
+                className="w-full h-full object-contain bg-secondary/30 transition-opacity duration-300"
               />
+              
+              {/* Image navigation arrows */}
+              {productImages.length > 1 && (
+                <>
+                  <button
+                    onClick={(e) => { e.stopPropagation(); prevImage(); }}
+                    className="absolute left-2 top-1/2 -translate-y-1/2 bg-card/80 hover:bg-card p-2 rounded-full shadow-md transition-all"
+                  >
+                    <ChevronLeft size={20} className="text-foreground" />
+                  </button>
+                  <button
+                    onClick={(e) => { e.stopPropagation(); nextImage(); }}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 bg-card/80 hover:bg-card p-2 rounded-full shadow-md transition-all"
+                  >
+                    <ChevronRight size={20} className="text-foreground" />
+                  </button>
+                </>
+              )}
             </div>
+            
+            {/* Image indicators */}
+            {productImages.length > 1 && (
+              <div className="flex justify-center gap-2 mt-3">
+                {productImages.map((_, index) => (
+                  <button
+                    key={index}
+                    onClick={() => setCurrentImageIndex(index)}
+                    className={`w-2 h-2 rounded-full transition-all ${
+                      index === currentImageIndex 
+                        ? 'bg-primary w-4' 
+                        : 'bg-muted-foreground/40 hover:bg-muted-foreground/60'
+                    }`}
+                  />
+                ))}
+              </div>
+            )}
             
             {/* Cloud transition overlay at bottom of image */}
             <div 
-              className="absolute -bottom-1 left-0 right-0 h-12 bg-card"
+              className="absolute -bottom-1 left-0 right-0 h-12 bg-card pointer-events-none"
               style={{
                 borderRadius: '100% 100% 0 0 / 100% 100% 0 0',
               }}

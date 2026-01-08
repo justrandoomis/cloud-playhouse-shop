@@ -84,20 +84,46 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     return { error: error as Error | null };
   };
 
+  // Convert Iraqi phone to email format for auth
+  const normalizeIraqiPhone = (phone: string): string => {
+    let normalized = phone.replace(/\D/g, '');
+    if (normalized.startsWith('964')) {
+      normalized = normalized.slice(3);
+    }
+    if (normalized.startsWith('0')) {
+      normalized = normalized.slice(1);
+    }
+    return normalized;
+  };
+
+  const phoneToEmail = (phone: string): string => {
+    const normalized = normalizeIraqiPhone(phone);
+    return `${normalized}@phone.local`;
+  };
+
   const signInWithPhone = async (phone: string, password: string) => {
+    const email = phoneToEmail(phone);
     const { error } = await supabase.auth.signInWithPassword({ 
-      phone, 
+      email, 
       password 
     });
     return { error: error as Error | null };
   };
 
   const signUpWithPhone = async (phone: string, password: string, fullName: string) => {
+    const email = phoneToEmail(phone);
+    const normalizedPhone = normalizeIraqiPhone(phone);
+    const redirectUrl = `${window.location.origin}/`;
+    
     const { error } = await supabase.auth.signUp({
-      phone,
+      email,
       password,
       options: {
-        data: { full_name: fullName },
+        emailRedirectTo: redirectUrl,
+        data: { 
+          full_name: fullName,
+          phone: `964${normalizedPhone}` 
+        },
       },
     });
     return { error: error as Error | null };

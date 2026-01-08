@@ -16,10 +16,10 @@ import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
 import { z } from 'zod';
 
-const phoneSchema = z.string()
-  .min(10, 'رقم الهاتف يجب أن يكون 10 أرقام على الأقل')
+const iraqiPhoneSchema = z.string()
+  .min(9, 'رقم الهاتف يجب أن يكون 9 أرقام على الأقل')
   .max(15, 'رقم الهاتف طويل جداً')
-  .regex(/^[0-9+]+$/, 'رقم الهاتف يجب أن يحتوي على أرقام فقط');
+  .regex(/^(964|07|7|0)?[7][0-9]{8,9}$/, 'رقم الهاتف غير صالح - يجب أن يبدأ بـ 964 أو 07 أو 7');
 const passwordSchema = z.string().min(6, 'كلمة المرور يجب أن تكون 6 أحرف على الأقل');
 
 interface AuthSheetProps {
@@ -60,8 +60,9 @@ const AuthSheet = ({ open, onOpenChange, onSuccess }: AuthSheetProps) => {
   const validateLogin = () => {
     const newErrors: Record<string, string> = {};
     
+    const cleanPhone = loginData.phone.replace(/\D/g, '');
     try {
-      phoneSchema.parse(loginData.phone);
+      iraqiPhoneSchema.parse(cleanPhone);
     } catch (e) {
       if (e instanceof z.ZodError) {
         newErrors.loginPhone = e.errors[0].message;
@@ -87,8 +88,9 @@ const AuthSheet = ({ open, onOpenChange, onSuccess }: AuthSheetProps) => {
       newErrors.signupName = 'الاسم مطلوب';
     }
     
+    const cleanPhone = signupData.phone.replace(/\D/g, '');
     try {
-      phoneSchema.parse(signupData.phone);
+      iraqiPhoneSchema.parse(cleanPhone);
     } catch (e) {
       if (e instanceof z.ZodError) {
         newErrors.signupPhone = e.errors[0].message;

@@ -15,6 +15,7 @@ export interface Product {
   price: number;
   cost: number;
   image: string;
+  images?: string[];
   category: string;
   stock: number;
   createdAt: Date;

@@ -1,9 +1,10 @@
 import { useState, useRef } from 'react';
-import { Upload, X, Star, GripVertical, Crop } from 'lucide-react';
+import { Upload, X, Star, GripVertical, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
+import { useImageUpload } from '@/hooks/useImageUpload';
 
-interface ProductImage {
+export interface ProductImage {
   id: string;
   url: string;
   isMain: boolean;
@@ -13,16 +14,19 @@ interface ImageUploaderProps {
   images: ProductImage[];
   onImagesChange: (images: ProductImage[]) => void;
   maxImages?: number;
+  folder?: string;
 }
 
-const ImageUploader = ({ images, onImagesChange, maxImages = 5 }: ImageUploaderProps) => {
+const ImageUploader = ({ images, onImagesChange, maxImages, folder = 'products' }: ImageUploaderProps) => {
   const { toast } = useToast();
+  const { uploadImage, uploading } = useImageUpload();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
 
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
-    if (images.length + files.length > maxImages) {
+    
+    if (maxImages && images.length + files.length > maxImages) {
       toast({
         title: 'تنبيه',
         description: `الحد الأقصى ${maxImages} صور`,
@@ -31,27 +35,28 @@ const ImageUploader = ({ images, onImagesChange, maxImages = 5 }: ImageUploaderP
       return;
     }
 
-    files.forEach((file) => {
+    for (const file of files) {
       if (!file.type.startsWith('image/')) {
         toast({
           title: 'خطأ',
           description: 'يرجى اختيار صورة فقط',
           variant: 'destructive',
         });
-        return;
+        continue;
       }
 
-      const reader = new FileReader();
-      reader.onload = () => {
+      // Upload to Supabase Storage
+      const imageUrl = await uploadImage(file, folder);
+      
+      if (imageUrl) {
         const newImage: ProductImage = {
           id: `img_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
-          url: reader.result as string,
+          url: imageUrl,
           isMain: images.length === 0,
         };
         onImagesChange([...images, newImage]);
-      };
-      reader.readAsDataURL(file);
-    });
+      }
+    }
 
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
@@ -104,6 +109,7 @@ const ImageUploader = ({ images, onImagesChange, maxImages = 5 }: ImageUploaderP
         multiple
         onChange={handleFileSelect}
         className="hidden"
+        disabled={uploading}
       />
 
       {/* Images Grid */}
@@ -171,24 +177,32 @@ const ImageUploader = ({ images, onImagesChange, maxImages = 5 }: ImageUploaderP
         </div>
       )}
 
-      {/* Upload Button */}
-      {images.length < maxImages && (
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => fileInputRef.current?.click()}
-          className="w-full gap-2 h-20 border-dashed"
-          style={{ borderRadius: '15px' }}
-        >
-          <Upload size={20} />
-          <div className="text-center">
-            <p>رفع صور</p>
-            <p className="text-xs text-muted-foreground">
-              {images.length}/{maxImages} صور
-            </p>
-          </div>
-        </Button>
-      )}
+      {/* Upload Button - No limit by default */}
+      <Button
+        type="button"
+        variant="outline"
+        onClick={() => fileInputRef.current?.click()}
+        disabled={uploading || (maxImages ? images.length >= maxImages : false)}
+        className="w-full gap-2 h-20 border-dashed"
+        style={{ borderRadius: '15px' }}
+      >
+        {uploading ? (
+          <>
+            <Loader2 size={20} className="animate-spin" />
+            <span>جاري الرفع...</span>
+          </>
+        ) : (
+          <>
+            <Upload size={20} />
+            <div className="text-center">
+              <p>رفع صور</p>
+              <p className="text-xs text-muted-foreground">
+                {maxImages ? `${images.length}/${maxImages} صور` : `${images.length} صور`}
+              </p>
+            </div>
+          </>
+        )}
+      </Button>
     </div>
   );
 };

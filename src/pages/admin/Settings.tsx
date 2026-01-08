@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { 
   Settings as SettingsIcon, 
   Truck, 
@@ -12,12 +12,10 @@ import {
   Users,
   User,
   Percent,
-  Calendar,
-  Image,
-  Link,
-  CheckCircle,
-  XCircle,
-  Loader2
+  Upload,
+  Loader2,
+  Package,
+  Copy
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -56,7 +54,8 @@ import { useToast } from '@/hooks/use-toast';
 import { useBanners } from '@/hooks/useBanners';
 import { useCoupons } from '@/hooks/useCoupons';
 import { useDeliveryPrices } from '@/hooks/useDeliveryPrices';
-import { IRAQI_PROVINCES } from '@/types';
+import { useProducts } from '@/hooks/useProducts';
+import { useImageUpload } from '@/hooks/useImageUpload';
 
 interface Notification {
   id: string;
@@ -73,13 +72,14 @@ const Settings = () => {
   const { banners, loading: bannersLoading, addBanner, updateBanner, deleteBanner: deleteBannerApi } = useBanners();
   const { coupons, loading: couponsLoading, addCoupon, updateCoupon, deleteCoupon: deleteCouponApi } = useCoupons();
   const { deliveryPrices, loading: deliveryLoading, updateDeliveryPrice } = useDeliveryPrices();
+  const { products } = useProducts();
+  const { uploadImage, uploading } = useImageUpload();
+  const fileInputRef = useRef<HTMLInputElement>(null);
   
-  // Delivery State - Simplified
+  // Delivery State
   const [baghdadPrice, setBaghdadPrice] = useState('5000');
   const [otherProvincesPrice, setOtherProvincesPrice] = useState('7000');
-  const [savingDelivery, setSavingDelivery] = useState(false);
 
-  // Initialize delivery prices from database
   useEffect(() => {
     if (!deliveryLoading && deliveryPrices.length > 0) {
       const baghdad = deliveryPrices.find(d => d.province === 'بغداد');
@@ -105,7 +105,9 @@ const Settings = () => {
     title: '',
     subtitle: '',
     imageUrl: '',
-    linkUrl: '',
+    linkType: 'none' as 'none' | 'product' | 'coupon',
+    linkProductId: '',
+    couponCode: '',
   });
 
   // Notifications State
@@ -118,11 +120,8 @@ const Settings = () => {
     targetUserId: '',
   });
 
-  // Delivery handlers
   const handleSaveDelivery = () => {
-    // Update Baghdad
     updateDeliveryPrice('بغداد', parseInt(baghdadPrice) || 0);
-    // Update all other provinces
     Object.keys(deliveryPrices).forEach(province => {
       if (province !== 'بغداد') {
         updateDeliveryPrice(province, parseInt(otherProvincesPrice) || 0);
@@ -131,7 +130,6 @@ const Settings = () => {
     toast({ title: 'تم حفظ أسعار التوصيل بنجاح' });
   };
 
-  // Coupon handlers
   const handleAddCouponSubmit = async () => {
     if (!newCoupon.code || !newCoupon.discount) {
       toast({ title: 'خطأ', description: 'يرجى ملء الحقول المطلوبة', variant: 'destructive' });
@@ -166,21 +164,38 @@ const Settings = () => {
     }
   };
 
-  // Banner handlers
+  const handleBannerImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    
+    const url = await uploadImage(file, 'banners');
+    if (url) {
+      setNewBanner({ ...newBanner, imageUrl: url });
+    }
+  };
+
   const handleAddBannerSubmit = async () => {
     if (!newBanner.title || !newBanner.imageUrl) {
       toast({ title: 'خطأ', description: 'يرجى ملء الحقول المطلوبة', variant: 'destructive' });
       return;
     }
+    
+    let linkUrl = '';
+    if (newBanner.linkType === 'product' && newBanner.linkProductId) {
+      linkUrl = `product:${newBanner.linkProductId}`;
+    } else if (newBanner.linkType === 'coupon' && newBanner.couponCode) {
+      linkUrl = `coupon:${newBanner.couponCode}`;
+    }
+    
     const result = await addBanner({
       title: newBanner.title,
       subtitle: newBanner.subtitle || undefined,
       imageUrl: newBanner.imageUrl,
-      linkUrl: newBanner.linkUrl || undefined,
+      linkUrl: linkUrl || undefined,
       isActive: true,
     });
     if (result.success) {
-      setNewBanner({ title: '', subtitle: '', imageUrl: '', linkUrl: '' });
+      setNewBanner({ title: '', subtitle: '', imageUrl: '', linkType: 'none', linkProductId: '', couponCode: '' });
       setBannerDialogOpen(false);
       toast({ title: 'تم إضافة الإعلان بنجاح' });
     }
@@ -200,7 +215,6 @@ const Settings = () => {
     }
   };
 
-  // Notification handlers
   const handleSendNotification = () => {
     if (!newNotification.title || !newNotification.message) {
       toast({ title: 'خطأ', description: 'يرجى ملء الحقول المطلوبة', variant: 'destructive' });
@@ -221,14 +235,23 @@ const Settings = () => {
     toast({ title: 'تم إرسال الإشعار بنجاح' });
   };
 
+  const getBannerLinkInfo = (linkUrl?: string) => {
+    if (!linkUrl) return null;
+    if (linkUrl.startsWith('product:')) {
+      const productId = linkUrl.replace('product:', '');
+      const product = products.find(p => p.id === productId);
+      return { type: 'product', label: product?.name || 'منتج' };
+    }
+    if (linkUrl.startsWith('coupon:')) {
+      return { type: 'coupon', label: linkUrl.replace('coupon:', '') };
+    }
+    return { type: 'url', label: linkUrl };
+  };
+
   return (
     <div>
-      {/* Header */}
       <div className="flex items-center gap-3 mb-6">
-        <div 
-          className="p-3 bg-primary/10"
-          style={{ borderRadius: '60% 40% 60% 40% / 50% 60% 40% 50%' }}
-        >
+        <div className="p-3 bg-primary/10" style={{ borderRadius: '60% 40% 60% 40% / 50% 60% 40% 50%' }}>
           <SettingsIcon size={24} className="text-primary" />
         </div>
         <div>
@@ -237,7 +260,6 @@ const Settings = () => {
         </div>
       </div>
 
-      {/* Tabs */}
       <Tabs defaultValue="delivery" className="space-y-6">
         <TabsList className="grid grid-cols-4 w-full" style={{ borderRadius: '20px' }}>
           <TabsTrigger value="delivery" className="gap-2" style={{ borderRadius: '15px' }}>
@@ -266,17 +288,11 @@ const Settings = () => {
                 <Truck size={20} className="text-primary" />
                 أسعار التوصيل
               </CardTitle>
-              <CardDescription>
-                تحديد سعر التوصيل لبغداد وباقي المحافظات
-              </CardDescription>
+              <CardDescription>تحديد سعر التوصيل لبغداد وباقي المحافظات</CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
               <div className="grid sm:grid-cols-2 gap-6">
-                {/* Baghdad */}
-                <div 
-                  className="p-6 bg-primary/5 border-2 border-primary/20"
-                  style={{ borderRadius: '20px' }}
-                >
+                <div className="p-6 bg-primary/5 border-2 border-primary/20" style={{ borderRadius: '20px' }}>
                   <div className="flex items-center gap-3 mb-4">
                     <div className="w-12 h-12 bg-primary/20 flex items-center justify-center" style={{ borderRadius: '50%' }}>
                       <Truck size={24} className="text-primary" />
@@ -287,23 +303,11 @@ const Settings = () => {
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Input
-                      type="number"
-                      value={baghdadPrice}
-                      onChange={(e) => setBaghdadPrice(e.target.value)}
-                      className="text-center text-lg font-bold"
-                      dir="ltr"
-                      style={{ borderRadius: '15px' }}
-                    />
+                    <Input type="number" value={baghdadPrice} onChange={(e) => setBaghdadPrice(e.target.value)} className="text-center text-lg font-bold" dir="ltr" style={{ borderRadius: '15px' }} />
                     <span className="text-muted-foreground font-medium">د.ع</span>
                   </div>
                 </div>
-
-                {/* Other Provinces */}
-                <div 
-                  className="p-6 bg-secondary/50 border-2 border-border"
-                  style={{ borderRadius: '20px' }}
-                >
+                <div className="p-6 bg-secondary/50 border-2 border-border" style={{ borderRadius: '20px' }}>
                   <div className="flex items-center gap-3 mb-4">
                     <div className="w-12 h-12 bg-muted flex items-center justify-center" style={{ borderRadius: '50%' }}>
                       <Truck size={24} className="text-muted-foreground" />
@@ -314,19 +318,11 @@ const Settings = () => {
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Input
-                      type="number"
-                      value={otherProvincesPrice}
-                      onChange={(e) => setOtherProvincesPrice(e.target.value)}
-                      className="text-center text-lg font-bold"
-                      dir="ltr"
-                      style={{ borderRadius: '15px' }}
-                    />
+                    <Input type="number" value={otherProvincesPrice} onChange={(e) => setOtherProvincesPrice(e.target.value)} className="text-center text-lg font-bold" dir="ltr" style={{ borderRadius: '15px' }} />
                     <span className="text-muted-foreground font-medium">د.ع</span>
                   </div>
                 </div>
               </div>
-
               <Button onClick={handleSaveDelivery} className="w-full gap-2" style={{ borderRadius: '15px' }}>
                 <Save size={18} />
                 حفظ أسعار التوصيل
@@ -344,9 +340,7 @@ const Settings = () => {
                   <Tag size={20} className="text-primary" />
                   كوبونات الخصم
                 </CardTitle>
-                <CardDescription>
-                  إدارة كوبونات الخصم للعملاء
-                </CardDescription>
+                <CardDescription>إدارة كوبونات الخصم للعملاء</CardDescription>
               </div>
               <Dialog open={couponDialogOpen} onOpenChange={setCouponDialogOpen}>
                 <DialogTrigger asChild>
@@ -362,24 +356,13 @@ const Settings = () => {
                   <div className="space-y-4 py-4">
                     <div>
                       <Label>كود الكوبون *</Label>
-                      <Input
-                        value={newCoupon.code}
-                        onChange={(e) => setNewCoupon({ ...newCoupon, code: e.target.value.toUpperCase() })}
-                        placeholder="WELCOME10"
-                        className="mt-1"
-                        style={{ borderRadius: '12px' }}
-                      />
+                      <Input value={newCoupon.code} onChange={(e) => setNewCoupon({ ...newCoupon, code: e.target.value.toUpperCase() })} placeholder="WELCOME10" className="mt-1" style={{ borderRadius: '12px' }} />
                     </div>
                     <div className="grid grid-cols-2 gap-4">
                       <div>
                         <Label>نوع الخصم</Label>
-                        <Select
-                          value={newCoupon.type}
-                          onValueChange={(v: 'percentage' | 'fixed') => setNewCoupon({ ...newCoupon, type: v })}
-                        >
-                          <SelectTrigger className="mt-1" style={{ borderRadius: '12px' }}>
-                            <SelectValue />
-                          </SelectTrigger>
+                        <Select value={newCoupon.type} onValueChange={(v: 'percentage' | 'fixed') => setNewCoupon({ ...newCoupon, type: v })}>
+                          <SelectTrigger className="mt-1" style={{ borderRadius: '12px' }}><SelectValue /></SelectTrigger>
                           <SelectContent style={{ borderRadius: '12px' }}>
                             <SelectItem value="percentage">نسبة مئوية %</SelectItem>
                             <SelectItem value="fixed">مبلغ ثابت</SelectItem>
@@ -388,46 +371,20 @@ const Settings = () => {
                       </div>
                       <div>
                         <Label>قيمة الخصم *</Label>
-                        <Input
-                          type="number"
-                          value={newCoupon.discount}
-                          onChange={(e) => setNewCoupon({ ...newCoupon, discount: e.target.value })}
-                          placeholder={newCoupon.type === 'percentage' ? '10' : '5000'}
-                          className="mt-1"
-                          dir="ltr"
-                          style={{ borderRadius: '12px' }}
-                        />
+                        <Input type="number" value={newCoupon.discount} onChange={(e) => setNewCoupon({ ...newCoupon, discount: e.target.value })} placeholder={newCoupon.type === 'percentage' ? '10' : '5000'} className="mt-1" dir="ltr" style={{ borderRadius: '12px' }} />
                       </div>
                     </div>
                     <div className="grid grid-cols-2 gap-4">
                       <div>
                         <Label>الحد الأدنى للطلب</Label>
-                        <Input
-                          type="number"
-                          value={newCoupon.minOrder}
-                          onChange={(e) => setNewCoupon({ ...newCoupon, minOrder: e.target.value })}
-                          placeholder="اختياري"
-                          className="mt-1"
-                          dir="ltr"
-                          style={{ borderRadius: '12px' }}
-                        />
+                        <Input type="number" value={newCoupon.minOrder} onChange={(e) => setNewCoupon({ ...newCoupon, minOrder: e.target.value })} placeholder="اختياري" className="mt-1" dir="ltr" style={{ borderRadius: '12px' }} />
                       </div>
                       <div>
                         <Label>الحد الأقصى للاستخدام</Label>
-                        <Input
-                          type="number"
-                          value={newCoupon.maxUses}
-                          onChange={(e) => setNewCoupon({ ...newCoupon, maxUses: e.target.value })}
-                          placeholder="غير محدود"
-                          className="mt-1"
-                          dir="ltr"
-                          style={{ borderRadius: '12px' }}
-                        />
+                        <Input type="number" value={newCoupon.maxUses} onChange={(e) => setNewCoupon({ ...newCoupon, maxUses: e.target.value })} placeholder="غير محدود" className="mt-1" dir="ltr" style={{ borderRadius: '12px' }} />
                       </div>
                     </div>
-                    <Button onClick={handleAddCouponSubmit} className="w-full" style={{ borderRadius: '15px' }}>
-                      إضافة الكوبون
-                    </Button>
+                    <Button onClick={handleAddCouponSubmit} className="w-full" style={{ borderRadius: '15px' }}>إضافة الكوبون</Button>
                   </div>
                 </DialogContent>
               </Dialog>
@@ -435,72 +392,44 @@ const Settings = () => {
             <CardContent>
               <div className="space-y-3">
                 {coupons.map(coupon => (
-                  <div 
-                    key={coupon.id} 
-                    className={`flex items-center justify-between p-4 border ${coupon.isActive ? 'bg-card' : 'bg-muted/50 opacity-60'}`}
-                    style={{ borderRadius: '15px' }}
-                  >
+                  <div key={coupon.id} className={`flex items-center justify-between p-4 border ${coupon.isActive ? 'bg-card' : 'bg-muted/50 opacity-60'}`} style={{ borderRadius: '15px' }}>
                     <div className="flex items-center gap-4">
-                      <div 
-                        className={`p-3 ${coupon.isActive ? 'bg-primary/10' : 'bg-muted'}`}
-                        style={{ borderRadius: '12px' }}
-                      >
+                      <div className={`p-3 ${coupon.isActive ? 'bg-primary/10' : 'bg-muted'}`} style={{ borderRadius: '12px' }}>
                         <Percent size={20} className={coupon.isActive ? 'text-primary' : 'text-muted-foreground'} />
                       </div>
                       <div>
                         <div className="flex items-center gap-2">
                           <span className="font-bold font-mono text-lg">{coupon.code}</span>
-                          <Badge variant={coupon.isActive ? 'default' : 'secondary'}>
-                            {coupon.isActive ? 'فعال' : 'معطل'}
-                          </Badge>
+                          <Badge variant={coupon.isActive ? 'default' : 'secondary'}>{coupon.isActive ? 'فعال' : 'معطل'}</Badge>
                         </div>
                         <div className="flex items-center gap-3 text-sm text-muted-foreground mt-1">
-                          <span>
-                            خصم {coupon.discount}{coupon.type === 'percentage' ? '%' : ' د.ع'}
-                          </span>
+                          <span>خصم {coupon.discount}{coupon.type === 'percentage' ? '%' : ' د.ع'}</span>
                           {coupon.minOrder && <span>• الحد الأدنى: {coupon.minOrder.toLocaleString()}</span>}
                           <span>• استخدم {coupon.usedCount} مرة</span>
                         </div>
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
-                      <Switch
-                        checked={coupon.isActive}
-                        onCheckedChange={() => toggleCouponStatus(coupon.id)}
-                      />
+                      <Switch checked={coupon.isActive} onCheckedChange={() => toggleCouponStatus(coupon.id)} />
                       <AlertDialog>
                         <AlertDialogTrigger asChild>
-                          <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive">
-                            <Trash2 size={18} />
-                          </Button>
+                          <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive"><Trash2 size={18} /></Button>
                         </AlertDialogTrigger>
                         <AlertDialogContent style={{ borderRadius: '25px' }}>
                           <AlertDialogHeader>
                             <AlertDialogTitle>حذف الكوبون</AlertDialogTitle>
-                            <AlertDialogDescription>
-                              هل أنت متأكد من حذف كوبون "{coupon.code}"؟
-                            </AlertDialogDescription>
+                            <AlertDialogDescription>هل أنت متأكد من حذف كوبون "{coupon.code}"؟</AlertDialogDescription>
                           </AlertDialogHeader>
                           <AlertDialogFooter>
                             <AlertDialogCancel style={{ borderRadius: '12px' }}>إلغاء</AlertDialogCancel>
-                            <AlertDialogAction 
-                              onClick={() => handleDeleteCoupon(coupon.id)}
-                              className="bg-destructive hover:bg-destructive/90"
-                              style={{ borderRadius: '12px' }}
-                            >
-                              حذف
-                            </AlertDialogAction>
+                            <AlertDialogAction onClick={() => handleDeleteCoupon(coupon.id)} className="bg-destructive hover:bg-destructive/90" style={{ borderRadius: '12px' }}>حذف</AlertDialogAction>
                           </AlertDialogFooter>
                         </AlertDialogContent>
                       </AlertDialog>
                     </div>
                   </div>
                 ))}
-                {coupons.length === 0 && (
-                  <div className="text-center py-8 text-muted-foreground">
-                    لا توجد كوبونات
-                  </div>
-                )}
+                {coupons.length === 0 && <div className="text-center py-8 text-muted-foreground">لا توجد كوبونات</div>}
               </div>
             </CardContent>
           </Card>
@@ -515,9 +444,7 @@ const Settings = () => {
                   <Megaphone size={20} className="text-primary" />
                   إعلانات الصفحة الرئيسية
                 </CardTitle>
-                <CardDescription>
-                  إدارة البانرات الإعلانية
-                </CardDescription>
+                <CardDescription>إدارة البانرات الإعلانية</CardDescription>
               </div>
               <Dialog open={bannerDialogOpen} onOpenChange={setBannerDialogOpen}>
                 <DialogTrigger asChild>
@@ -526,131 +453,114 @@ const Settings = () => {
                     إضافة إعلان
                   </Button>
                 </DialogTrigger>
-                <DialogContent style={{ borderRadius: '25px' }}>
+                <DialogContent style={{ borderRadius: '25px' }} className="max-w-md">
                   <DialogHeader>
                     <DialogTitle>إضافة إعلان جديد</DialogTitle>
                   </DialogHeader>
                   <div className="space-y-4 py-4">
                     <div>
                       <Label>عنوان الإعلان *</Label>
-                      <Input
-                        value={newBanner.title}
-                        onChange={(e) => setNewBanner({ ...newBanner, title: e.target.value })}
-                        placeholder="عروض العيد"
-                        className="mt-1"
-                        style={{ borderRadius: '12px' }}
-                      />
+                      <Input value={newBanner.title} onChange={(e) => setNewBanner({ ...newBanner, title: e.target.value })} placeholder="عروض العيد" className="mt-1" style={{ borderRadius: '12px' }} />
                     </div>
                     <div>
                       <Label>العنوان الفرعي</Label>
-                      <Input
-                        value={newBanner.subtitle}
-                        onChange={(e) => setNewBanner({ ...newBanner, subtitle: e.target.value })}
-                        placeholder="خصم 30% على جميع الألعاب"
-                        className="mt-1"
-                        style={{ borderRadius: '12px' }}
-                      />
+                      <Input value={newBanner.subtitle} onChange={(e) => setNewBanner({ ...newBanner, subtitle: e.target.value })} placeholder="خصم 30% على جميع الألعاب" className="mt-1" style={{ borderRadius: '12px' }} />
                     </div>
                     <div>
-                      <Label>رابط الصورة *</Label>
-                      <Input
-                        value={newBanner.imageUrl}
-                        onChange={(e) => setNewBanner({ ...newBanner, imageUrl: e.target.value })}
-                        placeholder="https://..."
-                        className="mt-1"
-                        dir="ltr"
-                        style={{ borderRadius: '12px' }}
-                      />
+                      <Label>صورة الإعلان *</Label>
+                      <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleBannerImageUpload} />
+                      {newBanner.imageUrl ? (
+                        <div className="mt-2 relative">
+                          <img src={newBanner.imageUrl} alt="Banner preview" className="w-full h-32 object-cover rounded-lg" />
+                          <Button type="button" variant="secondary" size="sm" className="absolute top-2 right-2" onClick={() => setNewBanner({ ...newBanner, imageUrl: '' })}>تغيير</Button>
+                        </div>
+                      ) : (
+                        <Button type="button" variant="outline" className="w-full mt-1 h-20 border-dashed gap-2" onClick={() => fileInputRef.current?.click()} disabled={uploading} style={{ borderRadius: '12px' }}>
+                          {uploading ? <><Loader2 size={18} className="animate-spin" />جاري الرفع...</> : <><Upload size={18} />رفع صورة</>}
+                        </Button>
+                      )}
                     </div>
                     <div>
-                      <Label>رابط الإعلان (اختياري)</Label>
-                      <Input
-                        value={newBanner.linkUrl}
-                        onChange={(e) => setNewBanner({ ...newBanner, linkUrl: e.target.value })}
-                        placeholder="https://..."
-                        className="mt-1"
-                        dir="ltr"
-                        style={{ borderRadius: '12px' }}
-                      />
+                      <Label>عند الضغط على الإعلان</Label>
+                      <Select value={newBanner.linkType} onValueChange={(v: 'none' | 'product' | 'coupon') => setNewBanner({ ...newBanner, linkType: v })}>
+                        <SelectTrigger className="mt-1" style={{ borderRadius: '12px' }}><SelectValue /></SelectTrigger>
+                        <SelectContent style={{ borderRadius: '12px' }}>
+                          <SelectItem value="none">لا شيء</SelectItem>
+                          <SelectItem value="product">فتح منتج</SelectItem>
+                          <SelectItem value="coupon">نسخ كود خصم</SelectItem>
+                        </SelectContent>
+                      </Select>
                     </div>
-                    <Button onClick={handleAddBannerSubmit} className="w-full" style={{ borderRadius: '15px' }}>
-                      إضافة الإعلان
-                    </Button>
+                    {newBanner.linkType === 'product' && (
+                      <div>
+                        <Label>اختر المنتج</Label>
+                        <Select value={newBanner.linkProductId} onValueChange={(v) => setNewBanner({ ...newBanner, linkProductId: v })}>
+                          <SelectTrigger className="mt-1" style={{ borderRadius: '12px' }}><SelectValue placeholder="اختر منتج" /></SelectTrigger>
+                          <SelectContent style={{ borderRadius: '12px' }}>
+                            {products.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    )}
+                    {newBanner.linkType === 'coupon' && (
+                      <div>
+                        <Label>كود الخصم</Label>
+                        <Input value={newBanner.couponCode} onChange={(e) => setNewBanner({ ...newBanner, couponCode: e.target.value.toUpperCase() })} placeholder="SUMMER20" className="mt-1" style={{ borderRadius: '12px' }} />
+                      </div>
+                    )}
+                    <Button onClick={handleAddBannerSubmit} className="w-full" style={{ borderRadius: '15px' }} disabled={uploading}>إضافة الإعلان</Button>
                   </div>
                 </DialogContent>
               </Dialog>
             </CardHeader>
             <CardContent>
               <div className="grid sm:grid-cols-2 gap-4">
-                {banners.map(banner => (
-                  <Card 
-                    key={banner.id} 
-                    className={`overflow-hidden ${!banner.isActive && 'opacity-60'}`}
-                    style={{ borderRadius: '20px' }}
-                  >
-                    <div className="relative aspect-video">
-                      <img 
-                        src={banner.imageUrl} 
-                        alt={banner.title}
-                        className="w-full h-full object-cover"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
-                      <div className="absolute bottom-3 right-3 left-3 text-white">
-                        <h3 className="font-bold">{banner.title}</h3>
-                        {banner.subtitle && <p className="text-sm opacity-80">{banner.subtitle}</p>}
-                      </div>
-                      <Badge 
-                        className="absolute top-2 left-2"
-                        variant={banner.isActive ? 'default' : 'secondary'}
-                      >
-                        {banner.isActive ? 'فعال' : 'معطل'}
-                      </Badge>
-                    </div>
-                    <CardContent className="p-3">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <Switch
-                            checked={banner.isActive}
-                            onCheckedChange={() => toggleBannerStatus(banner.id)}
-                          />
-                          <span className="text-sm text-muted-foreground">
-                            {banner.isActive ? 'فعال' : 'معطل'}
-                          </span>
+                {banners.map(banner => {
+                  const linkInfo = getBannerLinkInfo(banner.linkUrl);
+                  return (
+                    <Card key={banner.id} className={`overflow-hidden ${!banner.isActive && 'opacity-60'}`} style={{ borderRadius: '20px' }}>
+                      <div className="relative aspect-video">
+                        <img src={banner.imageUrl} alt={banner.title} className="w-full h-full object-cover" />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
+                        <div className="absolute bottom-3 right-3 left-3 text-white">
+                          <h3 className="font-bold">{banner.title}</h3>
+                          {banner.subtitle && <p className="text-sm opacity-80">{banner.subtitle}</p>}
                         </div>
-                        <AlertDialog>
-                          <AlertDialogTrigger asChild>
-                            <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive">
-                              <Trash2 size={18} />
-                            </Button>
-                          </AlertDialogTrigger>
-                          <AlertDialogContent style={{ borderRadius: '25px' }}>
-                            <AlertDialogHeader>
-                              <AlertDialogTitle>حذف الإعلان</AlertDialogTitle>
-                              <AlertDialogDescription>
-                                هل أنت متأكد من حذف إعلان "{banner.title}"؟
-                              </AlertDialogDescription>
-                            </AlertDialogHeader>
-                            <AlertDialogFooter>
-                              <AlertDialogCancel style={{ borderRadius: '12px' }}>إلغاء</AlertDialogCancel>
-                              <AlertDialogAction 
-                                onClick={() => handleDeleteBanner(banner.id)}
-                                className="bg-destructive hover:bg-destructive/90"
-                                style={{ borderRadius: '12px' }}
-                              >
-                                حذف
-                              </AlertDialogAction>
-                            </AlertDialogFooter>
-                          </AlertDialogContent>
-                        </AlertDialog>
+                        <Badge className="absolute top-2 left-2" variant={banner.isActive ? 'default' : 'secondary'}>{banner.isActive ? 'فعال' : 'معطل'}</Badge>
+                        {linkInfo && (
+                          <Badge className="absolute top-2 right-2" variant="outline">
+                            {linkInfo.type === 'product' && <><Package size={12} className="mr-1" />{linkInfo.label}</>}
+                            {linkInfo.type === 'coupon' && <><Copy size={12} className="mr-1" />{linkInfo.label}</>}
+                          </Badge>
+                        )}
                       </div>
-                    </CardContent>
-                  </Card>
-                ))}
-                {banners.length === 0 && (
-                  <div className="col-span-2 text-center py-8 text-muted-foreground">
-                    لا توجد إعلانات
-                  </div>
-                )}
+                      <CardContent className="p-3">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-2">
+                            <Switch checked={banner.isActive} onCheckedChange={() => toggleBannerStatus(banner.id)} />
+                            <span className="text-sm text-muted-foreground">{banner.isActive ? 'فعال' : 'معطل'}</span>
+                          </div>
+                          <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                              <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive"><Trash2 size={18} /></Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent style={{ borderRadius: '25px' }}>
+                              <AlertDialogHeader>
+                                <AlertDialogTitle>حذف الإعلان</AlertDialogTitle>
+                                <AlertDialogDescription>هل أنت متأكد من حذف إعلان "{banner.title}"؟</AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                                <AlertDialogCancel style={{ borderRadius: '12px' }}>إلغاء</AlertDialogCancel>
+                                <AlertDialogAction onClick={() => handleDeleteBanner(banner.id)} className="bg-destructive hover:bg-destructive/90" style={{ borderRadius: '12px' }}>حذف</AlertDialogAction>
+                              </AlertDialogFooter>
+                            </AlertDialogContent>
+                          </AlertDialog>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+                {banners.length === 0 && <div className="col-span-2 text-center py-8 text-muted-foreground">لا توجد إعلانات</div>}
               </div>
             </CardContent>
           </Card>
@@ -665,9 +575,7 @@ const Settings = () => {
                   <Bell size={20} className="text-primary" />
                   إرسال الإشعارات
                 </CardTitle>
-                <CardDescription>
-                  إرسال إشعارات للمستخدمين
-                </CardDescription>
+                <CardDescription>إرسال إشعارات للمستخدمين</CardDescription>
               </div>
               <Dialog open={notificationDialogOpen} onOpenChange={setNotificationDialogOpen}>
                 <DialogTrigger asChild>
@@ -683,45 +591,20 @@ const Settings = () => {
                   <div className="space-y-4 py-4">
                     <div>
                       <Label>عنوان الإشعار *</Label>
-                      <Input
-                        value={newNotification.title}
-                        onChange={(e) => setNewNotification({ ...newNotification, title: e.target.value })}
-                        placeholder="عرض خاص!"
-                        className="mt-1"
-                        style={{ borderRadius: '12px' }}
-                      />
+                      <Input value={newNotification.title} onChange={(e) => setNewNotification({ ...newNotification, title: e.target.value })} placeholder="عرض خاص!" className="mt-1" style={{ borderRadius: '12px' }} />
                     </div>
                     <div>
                       <Label>نص الإشعار *</Label>
-                      <Textarea
-                        value={newNotification.message}
-                        onChange={(e) => setNewNotification({ ...newNotification, message: e.target.value })}
-                        placeholder="خصم 20% على جميع الألعاب..."
-                        className="mt-1"
-                        rows={3}
-                        style={{ borderRadius: '12px' }}
-                      />
+                      <Textarea value={newNotification.message} onChange={(e) => setNewNotification({ ...newNotification, message: e.target.value })} placeholder="خصم 20% على جميع الألعاب..." className="mt-1" rows={3} style={{ borderRadius: '12px' }} />
                     </div>
                     <div>
                       <Label>إرسال إلى</Label>
                       <div className="flex gap-3 mt-2">
-                        <Button
-                          type="button"
-                          variant={newNotification.target === 'all' ? 'default' : 'outline'}
-                          className="flex-1 gap-2"
-                          onClick={() => setNewNotification({ ...newNotification, target: 'all', targetUserId: '' })}
-                          style={{ borderRadius: '12px' }}
-                        >
+                        <Button type="button" variant={newNotification.target === 'all' ? 'default' : 'outline'} className="flex-1 gap-2" onClick={() => setNewNotification({ ...newNotification, target: 'all', targetUserId: '' })} style={{ borderRadius: '12px' }}>
                           <Users size={18} />
                           جميع المستخدمين
                         </Button>
-                        <Button
-                          type="button"
-                          variant={newNotification.target === 'specific' ? 'default' : 'outline'}
-                          className="flex-1 gap-2"
-                          onClick={() => setNewNotification({ ...newNotification, target: 'specific' })}
-                          style={{ borderRadius: '12px' }}
-                        >
+                        <Button type="button" variant={newNotification.target === 'specific' ? 'default' : 'outline'} className="flex-1 gap-2" onClick={() => setNewNotification({ ...newNotification, target: 'specific' })} style={{ borderRadius: '12px' }}>
                           <User size={18} />
                           مستخدم معين
                         </Button>
@@ -730,14 +613,7 @@ const Settings = () => {
                     {newNotification.target === 'specific' && (
                       <div>
                         <Label>رقم هاتف المستخدم</Label>
-                        <Input
-                          value={newNotification.targetUserId}
-                          onChange={(e) => setNewNotification({ ...newNotification, targetUserId: e.target.value })}
-                          placeholder="07xxxxxxxxx"
-                          className="mt-1"
-                          dir="ltr"
-                          style={{ borderRadius: '12px' }}
-                        />
+                        <Input value={newNotification.targetUserId} onChange={(e) => setNewNotification({ ...newNotification, targetUserId: e.target.value })} placeholder="07xxxxxxxxx" className="mt-1" dir="ltr" style={{ borderRadius: '12px' }} />
                       </div>
                     )}
                     <Button onClick={handleSendNotification} className="w-full gap-2" style={{ borderRadius: '15px' }}>
@@ -751,25 +627,14 @@ const Settings = () => {
             <CardContent>
               <div className="space-y-3">
                 {notifications.map(notification => (
-                  <div 
-                    key={notification.id}
-                    className="flex items-start gap-4 p-4 bg-muted/30 border"
-                    style={{ borderRadius: '15px' }}
-                  >
+                  <div key={notification.id} className="flex items-start gap-4 p-4 bg-muted/30 border" style={{ borderRadius: '15px' }}>
                     <div className="p-2 bg-primary/10" style={{ borderRadius: '10px' }}>
-                      {notification.target === 'all' ? (
-                        <Users size={20} className="text-primary" />
-                      ) : (
-                        <User size={20} className="text-primary" />
-                      )}
+                      {notification.target === 'all' ? <Users size={20} className="text-primary" /> : <User size={20} className="text-primary" />}
                     </div>
                     <div className="flex-1">
                       <div className="flex items-center gap-2">
                         <span className="font-bold">{notification.title}</span>
-                        <Badge variant="outline" className="gap-1">
-                          <CheckCircle size={12} className="text-success" />
-                          تم الإرسال
-                        </Badge>
+                        <Badge variant="outline" className="gap-1">تم الإرسال</Badge>
                       </div>
                       <p className="text-sm text-muted-foreground mt-1">{notification.message}</p>
                       <div className="flex items-center gap-3 mt-2 text-xs text-muted-foreground">
@@ -780,11 +645,7 @@ const Settings = () => {
                     </div>
                   </div>
                 ))}
-                {notifications.length === 0 && (
-                  <div className="text-center py-8 text-muted-foreground">
-                    لم يتم إرسال أي إشعارات بعد
-                  </div>
-                )}
+                {notifications.length === 0 && <div className="text-center py-8 text-muted-foreground">لم يتم إرسال أي إشعارات بعد</div>}
               </div>
             </CardContent>
           </Card>

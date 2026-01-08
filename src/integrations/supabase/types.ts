@@ -16,10 +16,13 @@ export type Database = {
     Tables: {
       banners: {
         Row: {
+          coupon_code: string | null
           created_at: string
           id: string
           image_url: string
           is_active: boolean
+          link_product_id: string | null
+          link_type: string | null
           link_url: string | null
           sort_order: number
           subtitle: string | null
@@ -27,10 +30,13 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          coupon_code?: string | null
           created_at?: string
           id?: string
           image_url: string
           is_active?: boolean
+          link_product_id?: string | null
+          link_type?: string | null
           link_url?: string | null
           sort_order?: number
           subtitle?: string | null
@@ -38,10 +44,13 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          coupon_code?: string | null
           created_at?: string
           id?: string
           image_url?: string
           is_active?: boolean
+          link_product_id?: string | null
+          link_type?: string | null
           link_url?: string | null
           sort_order?: number
           subtitle?: string | null
@@ -263,6 +272,39 @@ export type Database = {
           phone?: string | null
           updated_at?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      support_messages: {
+        Row: {
+          created_at: string
+          id: string
+          is_from_admin: boolean
+          is_read: boolean
+          message: string
+          user_id: string | null
+          user_name: string | null
+          user_phone: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_from_admin?: boolean
+          is_read?: boolean
+          message: string
+          user_id?: string | null
+          user_name?: string | null
+          user_phone?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_from_admin?: boolean
+          is_read?: boolean
+          message?: string
+          user_id?: string | null
+          user_name?: string | null
+          user_phone?: string | null
         }
         Relationships: []
       }

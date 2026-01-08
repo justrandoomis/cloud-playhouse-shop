@@ -1,8 +1,8 @@
 import { Product } from '@/types';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ShoppingCart } from 'lucide-react';
-import { useStore } from '@/context/StoreContext';
+import { Heart } from 'lucide-react';
+import { useFavorites } from '@/hooks/useFavorites';
 
 interface ProductCardProps {
   product: Product;
@@ -10,11 +10,12 @@ interface ProductCardProps {
 }
 
 const ProductCard = ({ product, onViewDetails }: ProductCardProps) => {
-  const { addToCart } = useStore();
+  const { isFavorite, toggleFavorite } = useFavorites();
+  const isFav = isFavorite(product.id);
 
-  const handleAddToCart = (e: React.MouseEvent) => {
+  const handleFavoriteClick = (e: React.MouseEvent) => {
     e.stopPropagation();
-    addToCart(product);
+    toggleFavorite(product.id);
   };
 
   return (
@@ -91,15 +92,18 @@ const ProductCard = ({ product, onViewDetails }: ProductCardProps) => {
           
           <Button 
             size="sm" 
-            onClick={handleAddToCart}
-            disabled={product.stock === 0}
+            variant={isFav ? "default" : "outline"}
+            onClick={handleFavoriteClick}
             className="gap-1 sm:gap-2 px-2 sm:px-3 h-7 sm:h-9 text-xs sm:text-sm"
             style={{
               borderRadius: '50% 50% 50% 50% / 40% 40% 40% 40%',
             }}
           >
-            <ShoppingCart size={14} className="sm:w-4 sm:h-4" />
-            <span className="hidden sm:inline">أضف</span>
+            <Heart 
+              size={14} 
+              className={`sm:w-4 sm:h-4 ${isFav ? 'fill-current' : ''}`} 
+            />
+            <span className="hidden sm:inline">{isFav ? 'مفضل' : 'المفضلة'}</span>
           </Button>
         </div>
       </CardContent>

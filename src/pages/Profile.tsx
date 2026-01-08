@@ -24,13 +24,20 @@ import AddressManager from '@/components/AddressManager';
 import SupportChat from '@/components/SupportChat';
 import { useStore } from '@/context/StoreContext';
 import { useToast } from '@/hooks/use-toast';
-import { ORDER_STATUS_LABELS, ORDER_STATUS_COLORS } from '@/types';
+import { ORDER_STATUS_LABELS, ORDER_STATUS_COLORS, Order } from '@/types';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { formatDistanceToNow } from 'date-fns';
 import { ar } from 'date-fns/locale';
 
 const Profile = () => {
   const { toast } = useToast();
   const { orders } = useStore();
+  const [selectedOrder, setSelectedOrder] = useState<typeof orders[0] | null>(null);
   
   const [profileData, setProfileData] = useState({
     name: 'مستخدم سحابة الألعاب',
@@ -359,6 +366,7 @@ const Profile = () => {
                               size="sm"
                               className="gap-2 shrink-0"
                               style={{ borderRadius: '15px' }}
+                              onClick={() => setSelectedOrder(order)}
                             >
                               تفاصيل الطلب
                               <ChevronLeft size={16} />
@@ -405,6 +413,72 @@ const Profile = () => {
             </Card>
           </TabsContent>
         </Tabs>
+
+        {/* Order Details Dialog */}
+        <Dialog open={!!selectedOrder} onOpenChange={() => setSelectedOrder(null)}>
+          <DialogContent 
+            className="max-w-lg"
+            style={{ borderRadius: '25px' }}
+          >
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <Package size={20} className="text-primary" />
+                تفاصيل الطلب #{selectedOrder?.id}
+              </DialogTitle>
+            </DialogHeader>
+
+            {selectedOrder && (
+              <div className="space-y-4">
+                <div 
+                  className="bg-secondary/50 p-4"
+                  style={{ borderRadius: '15px' }}
+                >
+                  <h4 className="font-bold mb-2">معلومات الشحن</h4>
+                  <p>{selectedOrder.customerName}</p>
+                  <p className="text-muted-foreground">{selectedOrder.customerPhone}</p>
+                  <p className="text-muted-foreground">{selectedOrder.customerAddress}</p>
+                </div>
+
+                <div>
+                  <h4 className="font-bold mb-2">المنتجات</h4>
+                  <div className="space-y-2 max-h-60 overflow-y-auto">
+                    {selectedOrder.items.map((item, index) => (
+                      <div 
+                        key={index}
+                        className="flex items-center gap-3 bg-secondary/30 p-2"
+                        style={{ borderRadius: '12px' }}
+                      >
+                        <img
+                          src={item.product.image}
+                          alt={item.product.name}
+                          className="w-12 h-12 object-cover rounded-lg"
+                        />
+                        <div className="flex-1">
+                          <p className="font-medium text-sm">{item.product.name}</p>
+                          <p className="text-xs text-muted-foreground">
+                            {item.quantity} × {item.product.price.toLocaleString()} د.ع
+                          </p>
+                        </div>
+                        <span className="font-bold text-sm">{(item.quantity * item.product.price).toLocaleString()} د.ع</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="border-t pt-4 space-y-2">
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">التوصيل</span>
+                    <span>{selectedOrder.deliveryPrice.toLocaleString()} د.ع</span>
+                  </div>
+                  <div className="flex justify-between text-lg font-bold">
+                    <span>المجموع الكلي</span>
+                    <span className="text-primary">{selectedOrder.totalPrice.toLocaleString()} د.ع</span>
+                  </div>
+                </div>
+              </div>
+            )}
+          </DialogContent>
+        </Dialog>
       </main>
 
       <SupportChat />

@@ -34,15 +34,14 @@ const AdminLayout = () => {
           {/* Logo */}
           <div className="p-6 border-b border-border">
             <div className="flex items-center gap-3">
-              <div 
-                className="p-3 bg-gradient-to-br from-primary to-primary/80 text-primary-foreground"
-                style={{ borderRadius: '60% 40% 60% 40% / 50% 60% 40% 50%' }}
-              >
-                <Cloud size={24} />
-              </div>
+              <img 
+                src="/logo.png" 
+                alt="Cute Smile"
+                className="w-12 h-12 object-contain"
+              />
               <div>
                 <h1 className="font-bold text-foreground">لوحة التحكم</h1>
-                <p className="text-xs text-muted-foreground">سحابة الألعاب</p>
+                <p className="text-xs text-muted-foreground">Cute Smile</p>
               </div>
             </div>
           </div>
@@ -92,12 +91,11 @@ const AdminLayout = () => {
             <div className="px-4 py-3">
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-2">
-                  <div 
-                    className="p-2 bg-primary text-primary-foreground"
-                    style={{ borderRadius: '50%' }}
-                  >
-                    <Cloud size={20} />
-                  </div>
+                  <img 
+                    src="/logo.png" 
+                    alt="Cute Smile"
+                    className="w-8 h-8 object-contain"
+                  />
                   <span className="font-bold text-foreground">لوحة التحكم</span>
                 </div>
                 <Link to="/">

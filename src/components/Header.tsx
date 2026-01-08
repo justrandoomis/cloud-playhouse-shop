@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ShoppingCart, Cloud, User, Heart, LogIn, LogOut, Settings } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -13,6 +14,7 @@ import {
 import SmartSearch from './SmartSearch';
 import NotificationDropdown from './NotificationDropdown';
 import CloudIcon from './CloudIcon';
+import AuthSheet from './AuthSheet';
 import { Product } from '@/types';
 
 const Header = () => {
@@ -20,6 +22,7 @@ const Header = () => {
   const { getCartItemsCount } = useStore();
   const { user, isAdmin, signOut } = useAuth();
   const itemsCount = getCartItemsCount();
+  const [showAuthSheet, setShowAuthSheet] = useState(false);
 
   const handleProductSelect = (product: Product) => {
     navigate(`/?product=${product.id}`);
@@ -123,11 +126,12 @@ const Header = () => {
                     </DropdownMenuItem>
                   </>
                 ) : (
-                  <DropdownMenuItem asChild>
-                    <Link to="/auth" className="flex items-center gap-2 cursor-pointer">
-                      <LogIn size={16} className="text-primary" />
-                      تسجيل الدخول
-                    </Link>
+                  <DropdownMenuItem 
+                    onClick={() => setShowAuthSheet(true)}
+                    className="flex items-center gap-2 cursor-pointer"
+                  >
+                    <LogIn size={16} className="text-primary" />
+                    تسجيل الدخول
                   </DropdownMenuItem>
                 )}
               </DropdownMenuContent>
@@ -135,6 +139,12 @@ const Header = () => {
           </nav>
         </div>
       </div>
+      
+      {/* Auth Sheet */}
+      <AuthSheet 
+        open={showAuthSheet} 
+        onOpenChange={setShowAuthSheet}
+      />
     </header>
   );
 };

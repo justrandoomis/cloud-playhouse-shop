@@ -178,22 +178,24 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
   if (!isOpen && !isClosing) return null;
   if (!product) return null;
 
-  const shouldShow = isVisible && !isClosing;
-
   return (
     <div
-      className={`fixed inset-0 z-50 transition-all duration-300 ease-out ${
-        shouldShow
-          ? 'bg-foreground/40 backdrop-blur-sm'
-          : 'bg-transparent backdrop-blur-none'
-      }`}
-      style={{ opacity: shouldShow ? 1 : 0 }}
+      className="fixed inset-0 z-50"
+      style={{
+        backgroundColor: isVisible && !isClosing ? 'rgba(0,0,0,0.4)' : 'transparent',
+        backdropFilter: isVisible && !isClosing ? 'blur(4px)' : 'none',
+        transition: 'background-color 0.35s ease-out, backdrop-filter 0.35s ease-out',
+        pointerEvents: isVisible || isClosing ? 'auto' : 'none',
+      }}
       onClick={handleBackdropClick}
     >
-      {/* Top close indicator with animation */}
+      {/* Top close indicator */}
       <div 
-        className={`absolute top-0 left-0 right-0 h-32 flex flex-col items-center justify-center cursor-pointer group transition-opacity duration-300`}
-        style={{ opacity: shouldShow ? 1 : 0 }}
+        className="absolute top-0 left-0 right-0 h-32 flex flex-col items-center justify-center cursor-pointer group"
+        style={{
+          opacity: isVisible && !isClosing ? 1 : 0,
+          transition: 'opacity 0.3s ease-out',
+        }}
         onClick={handleClose}
       >
         <ChevronDown 
@@ -207,13 +209,16 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
 
       <div
         ref={sheetRef}
-        className="absolute bottom-0 left-0 right-0 bg-card shadow-cloud-lg max-h-[85vh] overflow-hidden will-change-transform"
+        className="absolute bottom-0 left-0 right-0 bg-card shadow-cloud-lg max-h-[85vh] overflow-hidden"
         style={{
-          transform: shouldShow 
+          transform: isVisible && !isClosing 
             ? `translateY(${dragY}px)` 
             : 'translateY(100%)',
-          transition: isDragging ? 'none' : 'transform 0.4s cubic-bezier(0.32, 0.72, 0, 1)',
+          transition: isDragging 
+            ? 'none' 
+            : 'transform 0.45s cubic-bezier(0.16, 1, 0.3, 1)',
           borderRadius: '60% 60% 0 0 / 30px 30px 0 0',
+          willChange: 'transform',
         }}
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}

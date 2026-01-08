@@ -9,6 +9,8 @@ interface AuthContextType {
   isLoading: boolean;
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
   signUp: (email: string, password: string, fullName: string) => Promise<{ error: Error | null }>;
+  signInWithPhone: (phone: string, password: string) => Promise<{ error: Error | null }>;
+  signUpWithPhone: (phone: string, password: string, fullName: string) => Promise<{ error: Error | null }>;
   signOut: () => Promise<void>;
 }
 
@@ -82,6 +84,25 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     return { error: error as Error | null };
   };
 
+  const signInWithPhone = async (phone: string, password: string) => {
+    const { error } = await supabase.auth.signInWithPassword({ 
+      phone, 
+      password 
+    });
+    return { error: error as Error | null };
+  };
+
+  const signUpWithPhone = async (phone: string, password: string, fullName: string) => {
+    const { error } = await supabase.auth.signUp({
+      phone,
+      password,
+      options: {
+        data: { full_name: fullName },
+      },
+    });
+    return { error: error as Error | null };
+  };
+
   const signOut = async () => {
     await supabase.auth.signOut();
     setIsAdmin(false);
@@ -95,6 +116,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       isLoading,
       signIn,
       signUp,
+      signInWithPhone,
+      signUpWithPhone,
       signOut,
     }}>
       {children}

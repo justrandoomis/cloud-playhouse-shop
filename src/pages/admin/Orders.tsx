@@ -153,60 +153,34 @@ const Orders = () => {
             className="overflow-hidden"
             style={{ borderRadius: '20px' }}
           >
-            <CardContent className="p-4">
-              <div className="flex flex-col sm:flex-row gap-4 justify-between">
-                <div className="flex-1">
-                  <div className="flex items-center gap-3 mb-2">
-                    <span className="font-mono text-sm text-muted-foreground">{order.id}</span>
-                    <Badge 
-                      className={ORDER_STATUS_COLORS[order.status]}
-                      style={{ borderRadius: '20px' }}
-                    >
-                      {ORDER_STATUS_LABELS[order.status]}
-                    </Badge>
+            <CardContent className="p-3 sm:p-4">
+              {/* Mobile Layout */}
+              <div className="flex flex-col gap-3">
+                {/* Order Header */}
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex-1 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2 mb-1">
+                      <span className="font-mono text-xs text-muted-foreground truncate max-w-[120px] sm:max-w-none">{order.id.slice(0, 8)}...</span>
+                      <Badge 
+                        className={`${ORDER_STATUS_COLORS[order.status]} text-xs`}
+                        style={{ borderRadius: '20px' }}
+                      >
+                        {ORDER_STATUS_LABELS[order.status]}
+                      </Badge>
+                    </div>
+                    <h3 className="font-bold text-foreground text-sm sm:text-base">{order.customerName}</h3>
                   </div>
                   
-                  <h3 className="font-bold text-foreground">{order.customerName}</h3>
-                  <p className="text-sm text-muted-foreground">{order.customerPhone}</p>
-                  <p className="text-sm text-muted-foreground">{order.customerAddress}</p>
-                  
-                  <div className="flex items-center gap-4 mt-2 text-sm">
-                    <span className="text-muted-foreground">
-                      {format(new Date(order.createdAt), 'dd MMM yyyy', { locale: ar })}
-                    </span>
-                    <span className="font-bold text-primary">{order.totalPrice.toLocaleString()} د.ع</span>
-                    <span className="text-success">ربح: {(order.totalPrice - order.totalCost).toLocaleString()} د.ع</span>
-                  </div>
-                </div>
-
-                <div className="flex flex-col sm:flex-row gap-2 sm:items-start">
-                  <Select
-                    value={order.status}
-                    onValueChange={(value) => handleStatusChange(order.id, value as OrderStatus)}
-                  >
-                    <SelectTrigger 
-                      className="w-full sm:w-40"
-                      style={{ borderRadius: '15px' }}
-                    >
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent style={{ borderRadius: '15px' }}>
-                      {statusOptions.map((status) => (
-                        <SelectItem key={status} value={status}>
-                          {ORDER_STATUS_LABELS[status]}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-
-                  <div className="flex gap-2">
+                  {/* Action Buttons - Always visible */}
+                  <div className="flex gap-1 shrink-0">
                     <Button
                       variant="outline"
                       size="icon"
+                      className="h-8 w-8"
                       onClick={() => setSelectedOrder(order)}
-                      style={{ borderRadius: '12px' }}
+                      style={{ borderRadius: '10px' }}
                     >
-                      <Eye size={18} />
+                      <Eye size={16} />
                     </Button>
 
                     <AlertDialog>
@@ -214,17 +188,17 @@ const Orders = () => {
                         <Button 
                           variant="outline" 
                           size="icon" 
-                          className="text-destructive hover:text-destructive"
-                          style={{ borderRadius: '12px' }}
+                          className="h-8 w-8 text-destructive hover:text-destructive"
+                          style={{ borderRadius: '10px' }}
                         >
-                          <Trash2 size={18} />
+                          <Trash2 size={16} />
                         </Button>
                       </AlertDialogTrigger>
                       <AlertDialogContent style={{ borderRadius: '25px' }}>
                         <AlertDialogHeader>
                           <AlertDialogTitle>حذف الطلب</AlertDialogTitle>
                           <AlertDialogDescription>
-                            هل أنت متأكد من حذف الطلب {order.id}؟
+                            هل أنت متأكد من حذف الطلب؟
                           </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>
@@ -241,6 +215,41 @@ const Orders = () => {
                     </AlertDialog>
                   </div>
                 </div>
+
+                {/* Customer Info */}
+                <div className="text-xs sm:text-sm text-muted-foreground space-y-0.5">
+                  <p>{order.customerPhone}</p>
+                  <p className="truncate">{order.customerAddress}</p>
+                </div>
+                
+                {/* Order Info Row */}
+                <div className="flex flex-wrap items-center gap-2 sm:gap-4 text-xs sm:text-sm">
+                  <span className="text-muted-foreground">
+                    {format(new Date(order.createdAt), 'dd MMM yyyy', { locale: ar })}
+                  </span>
+                  <span className="font-bold text-primary">{order.totalPrice.toLocaleString()} د.ع</span>
+                  <span className="text-success">ربح: {(order.totalPrice - order.totalCost).toLocaleString()} د.ع</span>
+                </div>
+
+                {/* Status Selector */}
+                <Select
+                  value={order.status}
+                  onValueChange={(value) => handleStatusChange(order.id, value as OrderStatus)}
+                >
+                  <SelectTrigger 
+                    className="w-full h-9 text-sm"
+                    style={{ borderRadius: '15px' }}
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent style={{ borderRadius: '15px' }}>
+                    {statusOptions.map((status) => (
+                      <SelectItem key={status} value={status}>
+                        {ORDER_STATUS_LABELS[status]}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
             </CardContent>
           </Card>

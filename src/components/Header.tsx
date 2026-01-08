@@ -39,15 +39,11 @@ const Header = () => {
         <div className="flex items-center justify-between gap-3">
           {/* Logo */}
           <Link to="/" className="flex items-center gap-2 group shrink-0">
-            <div className="relative">
-              <Cloud 
-                size={36} 
-                className="text-primary fill-primary/20 group-hover:scale-110 transition-transform" 
-              />
-            </div>
-            <span className="text-lg sm:text-xl font-bold text-foreground hidden sm:block">
-              سحابة <span className="text-primary">الألعاب</span>
-            </span>
+            <img 
+              src="/logo.png" 
+              alt="Cute Smile"
+              className="h-10 w-auto object-contain group-hover:scale-110 transition-transform"
+            />
           </Link>
 
           {/* Smart Search - Wider */}

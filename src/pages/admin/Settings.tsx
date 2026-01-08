@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { 
   Settings as SettingsIcon, 
   Truck, 
@@ -16,7 +16,8 @@ import {
   Image,
   Link,
   CheckCircle,
-  XCircle
+  XCircle,
+  Loader2
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -51,30 +52,11 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
-import { useStore } from '@/context/StoreContext';
 import { useToast } from '@/hooks/use-toast';
-
-interface Coupon {
-  id: string;
-  code: string;
-  discount: number;
-  type: 'percentage' | 'fixed';
-  minOrder?: number;
-  maxUses?: number;
-  usedCount: number;
-  expiresAt?: Date;
-  isActive: boolean;
-}
-
-interface Banner {
-  id: string;
-  title: string;
-  subtitle?: string;
-  imageUrl: string;
-  linkUrl?: string;
-  isActive: boolean;
-  order: number;
-}
+import { useBanners } from '@/hooks/useBanners';
+import { useCoupons } from '@/hooks/useCoupons';
+import { useDeliveryPrices } from '@/hooks/useDeliveryPrices';
+import { IRAQI_PROVINCES } from '@/types';
 
 interface Notification {
   id: string;
@@ -88,17 +70,26 @@ interface Notification {
 
 const Settings = () => {
   const { toast } = useToast();
-  const { deliveryPrices, updateDeliveryPrice } = useStore();
+  const { banners, loading: bannersLoading, addBanner, updateBanner, deleteBanner: deleteBannerApi } = useBanners();
+  const { coupons, loading: couponsLoading, addCoupon, updateCoupon, deleteCoupon: deleteCouponApi } = useCoupons();
+  const { deliveryPrices, loading: deliveryLoading, updateDeliveryPrice } = useDeliveryPrices();
   
   // Delivery State - Simplified
   const [baghdadPrice, setBaghdadPrice] = useState('5000');
   const [otherProvincesPrice, setOtherProvincesPrice] = useState('7000');
+  const [savingDelivery, setSavingDelivery] = useState(false);
+
+  // Initialize delivery prices from database
+  useEffect(() => {
+    if (!deliveryLoading && deliveryPrices.length > 0) {
+      const baghdad = deliveryPrices.find(d => d.province === 'بغداد');
+      const other = deliveryPrices.find(d => d.province !== 'بغداد');
+      if (baghdad) setBaghdadPrice(baghdad.price.toString());
+      if (other) setOtherProvincesPrice(other.price.toString());
+    }
+  }, [deliveryPrices, deliveryLoading]);
 
   // Coupons State
-  const [coupons, setCoupons] = useState<Coupon[]>([
-    { id: '1', code: 'WELCOME10', discount: 10, type: 'percentage', minOrder: 10000, usedCount: 5, isActive: true },
-    { id: '2', code: 'FLAT5000', discount: 5000, type: 'fixed', usedCount: 12, isActive: true },
-  ]);
   const [couponDialogOpen, setCouponDialogOpen] = useState(false);
   const [newCoupon, setNewCoupon] = useState({
     code: '',
@@ -109,9 +100,6 @@ const Settings = () => {
   });
 
   // Banners State
-  const [banners, setBanners] = useState<Banner[]>([
-    { id: '1', title: 'عروض العيد', subtitle: 'خصم 30% على جميع الألعاب', imageUrl: 'https://images.unsplash.com/photo-1558060370-d644479cb6f7?w=800', isActive: true, order: 1 },
-  ]);
   const [bannerDialogOpen, setBannerDialogOpen] = useState(false);
   const [newBanner, setNewBanner] = useState({
     title: '',
@@ -144,64 +132,72 @@ const Settings = () => {
   };
 
   // Coupon handlers
-  const handleAddCoupon = () => {
+  const handleAddCouponSubmit = async () => {
     if (!newCoupon.code || !newCoupon.discount) {
       toast({ title: 'خطأ', description: 'يرجى ملء الحقول المطلوبة', variant: 'destructive' });
       return;
     }
-    const coupon: Coupon = {
-      id: Date.now().toString(),
+    const result = await addCoupon({
       code: newCoupon.code.toUpperCase(),
       discount: parseFloat(newCoupon.discount),
       type: newCoupon.type,
       minOrder: newCoupon.minOrder ? parseFloat(newCoupon.minOrder) : undefined,
       maxUses: newCoupon.maxUses ? parseInt(newCoupon.maxUses) : undefined,
-      usedCount: 0,
       isActive: true,
-    };
-    setCoupons(prev => [...prev, coupon]);
-    setNewCoupon({ code: '', discount: '', type: 'percentage', minOrder: '', maxUses: '' });
-    setCouponDialogOpen(false);
-    toast({ title: 'تم إضافة الكوبون بنجاح' });
+    });
+    if (result.success) {
+      setNewCoupon({ code: '', discount: '', type: 'percentage', minOrder: '', maxUses: '' });
+      setCouponDialogOpen(false);
+      toast({ title: 'تم إضافة الكوبون بنجاح' });
+    }
   };
 
-  const toggleCouponStatus = (id: string) => {
-    setCoupons(prev => prev.map(c => c.id === id ? { ...c, isActive: !c.isActive } : c));
+  const toggleCouponStatus = async (id: string) => {
+    const coupon = coupons.find(c => c.id === id);
+    if (coupon) {
+      await updateCoupon(id, { isActive: !coupon.isActive });
+    }
   };
 
-  const deleteCoupon = (id: string) => {
-    setCoupons(prev => prev.filter(c => c.id !== id));
-    toast({ title: 'تم حذف الكوبون' });
+  const handleDeleteCoupon = async (id: string) => {
+    const result = await deleteCouponApi(id);
+    if (result.success) {
+      toast({ title: 'تم حذف الكوبون' });
+    }
   };
 
   // Banner handlers
-  const handleAddBanner = () => {
+  const handleAddBannerSubmit = async () => {
     if (!newBanner.title || !newBanner.imageUrl) {
       toast({ title: 'خطأ', description: 'يرجى ملء الحقول المطلوبة', variant: 'destructive' });
       return;
     }
-    const banner: Banner = {
-      id: Date.now().toString(),
+    const result = await addBanner({
       title: newBanner.title,
       subtitle: newBanner.subtitle || undefined,
       imageUrl: newBanner.imageUrl,
       linkUrl: newBanner.linkUrl || undefined,
       isActive: true,
-      order: banners.length + 1,
-    };
-    setBanners(prev => [...prev, banner]);
-    setNewBanner({ title: '', subtitle: '', imageUrl: '', linkUrl: '' });
-    setBannerDialogOpen(false);
-    toast({ title: 'تم إضافة الإعلان بنجاح' });
+    });
+    if (result.success) {
+      setNewBanner({ title: '', subtitle: '', imageUrl: '', linkUrl: '' });
+      setBannerDialogOpen(false);
+      toast({ title: 'تم إضافة الإعلان بنجاح' });
+    }
   };
 
-  const toggleBannerStatus = (id: string) => {
-    setBanners(prev => prev.map(b => b.id === id ? { ...b, isActive: !b.isActive } : b));
+  const toggleBannerStatus = async (id: string) => {
+    const banner = banners.find(b => b.id === id);
+    if (banner) {
+      await updateBanner(id, { isActive: !banner.isActive });
+    }
   };
 
-  const deleteBanner = (id: string) => {
-    setBanners(prev => prev.filter(b => b.id !== id));
-    toast({ title: 'تم حذف الإعلان' });
+  const handleDeleteBanner = async (id: string) => {
+    const result = await deleteBannerApi(id);
+    if (result.success) {
+      toast({ title: 'تم حذف الإعلان' });
+    }
   };
 
   // Notification handlers
@@ -429,7 +425,7 @@ const Settings = () => {
                         />
                       </div>
                     </div>
-                    <Button onClick={handleAddCoupon} className="w-full" style={{ borderRadius: '15px' }}>
+                    <Button onClick={handleAddCouponSubmit} className="w-full" style={{ borderRadius: '15px' }}>
                       إضافة الكوبون
                     </Button>
                   </div>
@@ -488,7 +484,7 @@ const Settings = () => {
                           <AlertDialogFooter>
                             <AlertDialogCancel style={{ borderRadius: '12px' }}>إلغاء</AlertDialogCancel>
                             <AlertDialogAction 
-                              onClick={() => deleteCoupon(coupon.id)}
+                              onClick={() => handleDeleteCoupon(coupon.id)}
                               className="bg-destructive hover:bg-destructive/90"
                               style={{ borderRadius: '12px' }}
                             >
@@ -577,7 +573,7 @@ const Settings = () => {
                         style={{ borderRadius: '12px' }}
                       />
                     </div>
-                    <Button onClick={handleAddBanner} className="w-full" style={{ borderRadius: '15px' }}>
+                    <Button onClick={handleAddBannerSubmit} className="w-full" style={{ borderRadius: '15px' }}>
                       إضافة الإعلان
                     </Button>
                   </div>
@@ -637,7 +633,7 @@ const Settings = () => {
                             <AlertDialogFooter>
                               <AlertDialogCancel style={{ borderRadius: '12px' }}>إلغاء</AlertDialogCancel>
                               <AlertDialogAction 
-                                onClick={() => deleteBanner(banner.id)}
+                                onClick={() => handleDeleteBanner(banner.id)}
                                 className="bg-destructive hover:bg-destructive/90"
                                 style={{ borderRadius: '12px' }}
                               >

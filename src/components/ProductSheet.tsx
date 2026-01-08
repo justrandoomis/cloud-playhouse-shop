@@ -26,21 +26,27 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
   // Handle visibility for animation - reset states when opening
   useEffect(() => {
     if (isOpen) {
-      // Cancel any pending close timeout
+      // Cancel any pending close timeout immediately
       if (closeTimeoutRef.current) {
         clearTimeout(closeTimeoutRef.current);
         closeTimeoutRef.current = null;
       }
-      // Reset closing state immediately when opening
+      // Reset all states immediately when opening
       setIsClosing(false);
       setDragY(0);
+      setIsDragging(false);
       
-      // Small delay to ensure the component is mounted before animating
-      requestAnimationFrame(() => {
+      // Use a minimal delay for the animation to trigger
+      const animationFrame = requestAnimationFrame(() => {
         setIsVisible(true);
       });
+      
+      return () => cancelAnimationFrame(animationFrame);
+    } else if (!isClosing) {
+      // Only reset visibility if not in closing animation
+      setIsVisible(false);
     }
-  }, [isOpen]);
+  }, [isOpen, isClosing]);
 
   // Cleanup timeout on unmount
   useEffect(() => {
@@ -95,14 +101,22 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
 
   const handleClose = () => {
     if (isClosing) return; // Prevent double close
+    
+    // Clear any existing timeout first
+    if (closeTimeoutRef.current) {
+      clearTimeout(closeTimeoutRef.current);
+    }
+    
     setIsClosing(true);
     setIsVisible(false);
+    
     closeTimeoutRef.current = window.setTimeout(() => {
       setIsClosing(false);
       setDragY(0);
+      setIsDragging(false);
       onClose();
       closeTimeoutRef.current = null;
-    }, 350);
+    }, 300);
   };
 
   const handleBackdropClick = (e: React.MouseEvent) => {

@@ -173,44 +173,51 @@ const AuthSheet = ({ open, onOpenChange, onSuccess }: AuthSheetProps) => {
     <>
       {/* Overlay */}
       <div 
-        className={`fixed inset-0 z-50 bg-black/50 backdrop-blur-sm transition-opacity duration-300 ${
-          isClosing ? 'opacity-0' : 'opacity-100 animate-fade-in'
+        className={`fixed inset-0 z-[100] bg-black/50 backdrop-blur-sm transition-opacity duration-300 ${
+          isClosing ? 'opacity-0' : 'opacity-100'
         }`}
         onClick={handleClose}
+        style={{ animation: isClosing ? 'none' : 'fadeIn 0.3s ease-out' }}
       />
       
-      {/* Sheet */}
+      {/* Sheet Container */}
       <div 
-        className={`fixed inset-x-0 bottom-0 z-50 transition-transform duration-300 ease-out ${
-          isClosing ? 'translate-y-full' : 'translate-y-0 animate-slide-up'
+        className={`fixed inset-x-0 bottom-0 z-[101] flex flex-col items-center transition-transform duration-300 ease-out ${
+          isClosing ? 'translate-y-full' : 'translate-y-0'
         }`}
+        style={{ 
+          animation: isClosing ? 'none' : 'slideUp 0.4s cubic-bezier(0.32, 0.72, 0, 1)',
+          maxHeight: '90vh'
+        }}
       >
-        {/* Drag Handle */}
+        {/* Drag Handle - Outside the card */}
         <div 
-          className="flex justify-center py-3 cursor-grab active:cursor-grabbing"
+          className="flex justify-center py-3 cursor-pointer w-full"
           onClick={handleClose}
         >
-          <div className="w-12 h-1.5 rounded-full bg-muted-foreground/30" />
+          <div className="w-12 h-1.5 rounded-full bg-white/40" />
         </div>
         
-        {/* Content */}
+        {/* Content Card */}
         <div 
-          className="bg-card rounded-t-[30px] shadow-cloud-lg max-h-[85vh] overflow-y-auto"
+          className="bg-card w-full rounded-t-[30px] overflow-hidden flex flex-col"
           style={{
-            boxShadow: '0 -10px 40px -10px hsl(var(--cloud-shadow) / 0.3)'
+            boxShadow: '0 -10px 40px -10px hsl(var(--cloud-shadow) / 0.4)',
+            maxHeight: 'calc(90vh - 40px)'
           }}
         >
-          {/* Close Button */}
-          <button
-            onClick={handleClose}
-            className="absolute left-4 top-8 p-2 rounded-full bg-muted/50 hover:bg-muted transition-colors"
-          >
-            <X size={20} className="text-muted-foreground" />
-          </button>
-          
-          <div className="px-6 pb-8 pt-4">
+          {/* Scrollable Content */}
+          <div className="overflow-y-auto flex-1 px-4 sm:px-6 pb-6 sm:pb-8 pt-4 relative">
+            {/* Close Button */}
+            <button
+              onClick={handleClose}
+              className="absolute left-3 top-3 p-2 rounded-full bg-muted/50 hover:bg-muted transition-colors z-10"
+            >
+              <X size={18} className="text-muted-foreground" />
+            </button>
+            
             {/* Header */}
-            <div className="text-center mb-6">
+            <div className="text-center mb-4 sm:mb-6 pt-2">
               <div className="flex items-center justify-center gap-2 mb-3">
                 <Cloud size={40} className="text-primary fill-primary/20 floating-cloud" />
                 <span className="text-2xl font-bold">
@@ -235,9 +242,9 @@ const AuthSheet = ({ open, onOpenChange, onSuccess }: AuthSheetProps) => {
                   setIsTabSwitching(false);
                 }, 150);
               }}>
-                <TabsList className="grid grid-cols-2 w-full mb-6" style={{ borderRadius: '20px' }}>
-                  <TabsTrigger value="login" style={{ borderRadius: '15px' }}>تسجيل الدخول</TabsTrigger>
-                  <TabsTrigger value="signup" style={{ borderRadius: '15px' }}>حساب جديد</TabsTrigger>
+                <TabsList className="grid grid-cols-2 w-full mb-4 sm:mb-6" style={{ borderRadius: '20px' }}>
+                  <TabsTrigger value="login" className="text-sm sm:text-base" style={{ borderRadius: '15px' }}>تسجيل الدخول</TabsTrigger>
+                  <TabsTrigger value="signup" className="text-sm sm:text-base" style={{ borderRadius: '15px' }}>حساب جديد</TabsTrigger>
                 </TabsList>
                 
                 <div className="relative overflow-hidden">
@@ -252,7 +259,7 @@ const AuthSheet = ({ open, onOpenChange, onSuccess }: AuthSheetProps) => {
                     }`}
                     style={{ animationFillMode: 'forwards' }}
                   >
-                  <form onSubmit={handleLogin} className="space-y-4">
+                  <form onSubmit={handleLogin} className="space-y-3 sm:space-y-4">
                     <div>
                       <Label htmlFor="login-phone">رقم الهاتف</Label>
                       <div className="relative mt-1">
@@ -325,7 +332,7 @@ const AuthSheet = ({ open, onOpenChange, onSuccess }: AuthSheetProps) => {
                     }`}
                     style={{ animationFillMode: 'forwards' }}
                   >
-                  <form onSubmit={handleSignup} className="space-y-4">
+                  <form onSubmit={handleSignup} className="space-y-3 sm:space-y-4">
                     <div>
                       <Label htmlFor="signup-name">الاسم الكامل</Label>
                       <div className="relative mt-1">

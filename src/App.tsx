@@ -17,6 +17,7 @@ import Orders from "./pages/admin/Orders";
 import Reports from "./pages/admin/Reports";
 import Settings from "./pages/admin/Settings";
 import Categories from "./pages/admin/Categories";
+import Support from "./pages/admin/Support";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -47,6 +48,7 @@ const App = () => (
               }>
                 <Route index element={<Products />} />
                 <Route path="orders" element={<Orders />} />
+                <Route path="support" element={<Support />} />
                 <Route path="reports" element={<Reports />} />
                 <Route path="settings" element={<Settings />} />
                 <Route path="categories" element={<Categories />} />

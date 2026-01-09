@@ -1,15 +1,38 @@
 import { useState, useEffect, useCallback } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Copy } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useBanners } from '@/hooks/useBanners';
+import { useStore } from '@/context/StoreContext';
+import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 
 const BannerCarousel = () => {
   const { banners, loading } = useBanners();
+  const { products, setSelectedProduct } = useStore();
+  const { toast } = useToast();
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isAutoPlaying, setIsAutoPlaying] = useState(true);
 
   const activeBanners = banners.filter(b => b.isActive);
+
+  const handleBannerClick = (banner: typeof activeBanners[0]) => {
+    if (!banner.linkUrl) return;
+
+    if (banner.linkUrl.startsWith('product:')) {
+      const productId = banner.linkUrl.replace('product:', '');
+      const product = products.find(p => p.id === productId);
+      if (product) {
+        setSelectedProduct(product);
+      }
+    } else if (banner.linkUrl.startsWith('coupon:')) {
+      const couponCode = banner.linkUrl.replace('coupon:', '');
+      navigator.clipboard.writeText(couponCode);
+      toast({
+        title: 'تم نسخ الكوبون!',
+        description: `الكود: ${couponCode}`,
+      });
+    }
+  };
 
   const nextSlide = useCallback(() => {
     if (activeBanners.length === 0) return;
@@ -64,8 +87,9 @@ const BannerCarousel = () => {
         {activeBanners.map((banner, index) => (
           <div 
             key={banner.id}
-            className="min-w-full h-full relative shrink-0"
+            className={`min-w-full h-full relative shrink-0 ${banner.linkUrl ? 'cursor-pointer' : ''}`}
             style={{ transform: `translateX(-${index * 100}%)` }}
+            onClick={() => handleBannerClick(banner)}
           >
             <img 
               src={banner.imageUrl}
@@ -82,13 +106,21 @@ const BannerCarousel = () => {
                 <p className="text-sm md:text-base opacity-90">{banner.subtitle}</p>
               )}
               {banner.linkUrl && (
-                <a 
-                  href={banner.linkUrl}
-                  className="inline-block mt-3 px-4 py-2 bg-primary text-primary-foreground font-medium hover:bg-primary/90 transition-colors"
+                <div 
+                  className="inline-flex items-center gap-2 mt-3 px-4 py-2 bg-primary text-primary-foreground font-medium hover:bg-primary/90 transition-colors"
                   style={{ borderRadius: '15px' }}
                 >
-                  اكتشف المزيد
-                </a>
+                  {banner.linkUrl.startsWith('coupon:') ? (
+                    <>
+                      <Copy size={16} />
+                      نسخ الكوبون
+                    </>
+                  ) : banner.linkUrl.startsWith('product:') ? (
+                    'عرض المنتج'
+                  ) : (
+                    'اكتشف المزيد'
+                  )}
+                </div>
               )}
             </div>
           </div>

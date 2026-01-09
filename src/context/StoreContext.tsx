@@ -5,6 +5,8 @@ import { mockProducts, mockOrders } from '@/data/mockData';
 interface StoreContextType {
   products: Product[];
   setProducts: React.Dispatch<React.SetStateAction<Product[]>>;
+  selectedProduct: Product | null;
+  setSelectedProduct: (product: Product | null) => void;
   cart: CartItem[];
   addToCart: (product: Product, variant?: Product['variants'][0]) => void;
   removeFromCart: (productId: string, variantId?: string) => void;
@@ -47,6 +49,7 @@ const StoreContext = createContext<StoreContextType | undefined>(undefined);
 
 export const StoreProvider = ({ children }: { children: ReactNode }) => {
   const [products, setProducts] = useState<Product[]>(mockProducts);
+  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [orders, setOrders] = useState<Order[]>(mockOrders);
   const [addresses, setAddresses] = useState<DeliveryAddress[]>([]);
@@ -54,7 +57,7 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
     {
       id: '1',
       title: 'مرحباً بك!',
-      message: 'أهلاً بك في سحابة الألعاب، استمتع بالتسوق!',
+      message: 'أهلاً بك في Cute Smile، استمتع بالتسوق!',
       type: 'system',
       read: false,
       createdAt: new Date(),
@@ -209,6 +212,8 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
       value={{
         products,
         setProducts,
+        selectedProduct,
+        setSelectedProduct,
         cart,
         addToCart,
         removeFromCart,

@@ -75,6 +75,7 @@ const Products = () => {
     cost: '',
     category: '',
     stock: '',
+    barcode: '',
   });
 
   const [productImages, setProductImages] = useState<ProductImage[]>([]);
@@ -113,6 +114,7 @@ const Products = () => {
       cost: '',
       category: '',
       stock: '',
+      barcode: '',
     });
     setProductImages([]);
     setVariants([]);
@@ -137,6 +139,7 @@ const Products = () => {
       cost: product.cost.toString(),
       category: product.category,
       stock: product.stock.toString(),
+      barcode: (product as any).barcode || '',
     });
     if (product.image) {
       setProductImages([{ id: 'existing', url: product.image, isMain: true }]);
@@ -220,6 +223,7 @@ const Products = () => {
       category: formData.category,
       stock: parseInt(formData.stock) || 0,
       variants: variants.length > 0 ? variants : undefined,
+      barcode: formData.barcode || undefined,
     };
 
     if (editingProduct) {
@@ -404,6 +408,20 @@ const Products = () => {
                     style={{ borderRadius: '15px' }}
                   />
                 </div>
+              </div>
+
+              {/* Barcode - Admin only */}
+              <div>
+                <Label htmlFor="barcode">الباركود (اختياري)</Label>
+                <Input
+                  id="barcode"
+                  value={formData.barcode}
+                  onChange={(e) => setFormData({ ...formData, barcode: e.target.value })}
+                  placeholder="مثال: 123456789"
+                  className="mt-1"
+                  dir="ltr"
+                  style={{ borderRadius: '15px' }}
+                />
               </div>
 
               {/* Image Upload - No limit */}

@@ -83,65 +83,70 @@ const SmartSearch: React.FC<SmartSearchProps> = ({ onSelectProduct }) => {
       <button
         onClick={toggleSearch}
         className={`
-          flex items-center gap-3 transition-all duration-500 ease-out
+          flex items-center gap-2 sm:gap-3 transition-all duration-300 ease-out
           ${isExpanded 
             ? 'w-full max-w-2xl opacity-0 pointer-events-none absolute' 
-            : 'bg-card/90 backdrop-blur-sm border border-border/50 shadow-lg hover:shadow-xl hover:border-primary/30 hover:bg-card px-5 py-3 rounded-full cursor-pointer group'
+            : 'bg-card/90 backdrop-blur-sm border border-border/50 shadow-lg hover:shadow-xl hover:border-primary/30 hover:bg-card px-3 sm:px-5 py-2 sm:py-3 rounded-full cursor-pointer group'
           }
         `}
       >
-        <div className="bg-primary/10 p-2 rounded-full group-hover:bg-primary/20 transition-colors">
-          <Search className="text-primary" size={20} />
+        <div className="bg-primary/10 p-1.5 sm:p-2 rounded-full group-hover:bg-primary/20 transition-colors shrink-0">
+          <Search className="text-primary" size={16} />
         </div>
-        <span className="text-muted-foreground group-hover:text-foreground transition-colors text-sm font-medium">
-          ابحث عن منتج...
+        <span className="text-muted-foreground group-hover:text-foreground transition-colors text-xs sm:text-sm font-medium whitespace-nowrap">
+          بحث...
         </span>
       </button>
 
-      {/* Expanded Search Panel */}
+      {/* Expanded Search Panel - Slides down from header */}
       <div 
         className={`
-          fixed inset-x-0 top-0 z-50 transition-all duration-500 ease-out
+          fixed left-0 right-0 z-50 transition-all duration-400 ease-out
           ${isExpanded 
-            ? 'opacity-100 translate-y-0' 
-            : 'opacity-0 -translate-y-full pointer-events-none'
+            ? 'opacity-100' 
+            : 'opacity-0 pointer-events-none'
           }
         `}
+        style={{
+          top: '72px',
+        }}
       >
         {/* Backdrop */}
         <div 
           className={`
-            fixed inset-0 bg-background/80 backdrop-blur-sm transition-opacity duration-300
+            fixed inset-0 bg-background/60 backdrop-blur-sm transition-opacity duration-300
             ${isExpanded ? 'opacity-100' : 'opacity-0'}
           `}
+          style={{ top: '72px' }}
           onClick={() => setIsExpanded(false)}
         />
         
-        {/* Search Container */}
+        {/* Search Container - Expands from top */}
         <div 
           className={`
-            relative mx-auto mt-4 w-[95%] max-w-2xl bg-card rounded-3xl shadow-2xl border border-border/50 overflow-hidden
-            transition-all duration-500 ease-out transform
-            ${isExpanded ? 'scale-100 opacity-100' : 'scale-95 opacity-0'}
+            relative mx-auto w-full max-w-2xl bg-card shadow-2xl border-b border-border/50 overflow-hidden
+            transition-all duration-400 ease-out transform origin-top
+            ${isExpanded ? 'scale-y-100 opacity-100' : 'scale-y-0 opacity-0'}
           `}
+          style={{ borderRadius: '0 0 25px 25px' }}
         >
           {/* Search Header */}
           <div className="relative border-b border-border/30">
-            <div className="absolute right-4 top-1/2 -translate-y-1/2 bg-primary/10 p-2.5 rounded-full">
-              <Search className="text-primary" size={22} />
+            <div className="absolute right-4 top-1/2 -translate-y-1/2 bg-primary/10 p-2 rounded-full">
+              <Search className="text-primary" size={20} />
             </div>
             <Input
               ref={inputRef}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="ابحث عن لعبة، منتج، أو فئة..."
-              className="w-full pr-16 pl-14 h-16 border-0 bg-transparent focus-visible:ring-0 text-lg placeholder:text-muted-foreground/60"
+              placeholder="ابحث عن منتج..."
+              className="w-full pr-14 pl-12 h-14 border-0 bg-transparent focus-visible:ring-0 text-base placeholder:text-muted-foreground/60"
             />
             <button
               onClick={() => setIsExpanded(false)}
-              className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-all p-2 rounded-full hover:bg-muted"
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-all p-2 rounded-full hover:bg-muted"
             >
-              <X size={22} />
+              <X size={20} />
             </button>
           </div>
 

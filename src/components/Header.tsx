@@ -58,13 +58,6 @@ const Header = () => {
             {/* Notifications */}
             <NotificationDropdown />
             
-            {/* Favorites */}
-            <Link to="/favorites">
-              <Button variant="ghost" size="icon" className="p-0 h-auto w-auto">
-                <CloudIcon icon={Heart} size={18} badge={favoritesCount} />
-              </Button>
-            </Link>
-            
             {/* Cart */}
             <Link to="/cart">
               <Button variant="ghost" size="icon" className="p-0 h-auto w-auto">
@@ -97,6 +90,23 @@ const Header = () => {
                       <Link to="/profile?tab=orders" className="flex items-center gap-2 cursor-pointer">
                         <ShoppingCart size={16} className="text-primary" />
                         طلباتي
+                        {favoritesCount > 0 && (
+                          <span className="mr-auto text-xs text-muted-foreground flex items-center gap-1">
+                            <Heart size={12} className="text-destructive fill-destructive" />
+                            {favoritesCount}
+                          </span>
+                        )}
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link to="/favorites" className="flex items-center gap-2 cursor-pointer">
+                        <Heart size={16} className="text-destructive" />
+                        المفضلة
+                        {favoritesCount > 0 && (
+                          <span className="mr-auto bg-destructive/10 text-destructive text-xs px-2 py-0.5 rounded-full">
+                            {favoritesCount}
+                          </span>
+                        )}
                       </Link>
                     </DropdownMenuItem>
                     <DropdownMenuItem asChild>

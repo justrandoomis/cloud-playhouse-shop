@@ -79,44 +79,44 @@ const BannerCarousel = () => {
       onMouseEnter={() => setIsAutoPlaying(false)}
       onMouseLeave={() => setIsAutoPlaying(true)}
     >
-      {/* Slides */}
-      <div 
-        className="flex transition-transform duration-500 ease-out"
-        style={{ transform: `translateX(${currentIndex * 100}%)` }}
-      >
-        {activeBanners.map((banner, index) => (
-          <div 
-            key={banner.id}
-            className={`min-w-full relative shrink-0 ${banner.linkUrl ? 'cursor-pointer' : ''}`}
-            style={{ transform: `translateX(-${index * 100}%)` }}
-            onClick={() => handleBannerClick(banner)}
-          >
-            {/* Responsive aspect ratio container */}
-            <div className="relative w-full" style={{ paddingBottom: '40%', minHeight: '160px', maxHeight: '320px' }}>
+      {/* Fixed aspect ratio container 16:6 */}
+      <div className="relative w-full" style={{ aspectRatio: '16/6' }}>
+        {/* Slides */}
+        <div 
+          className="absolute inset-0 flex transition-transform duration-500 ease-out"
+          style={{ transform: `translateX(${currentIndex * 100}%)` }}
+        >
+          {activeBanners.map((banner, index) => (
+            <div 
+              key={banner.id}
+              className={`absolute inset-0 shrink-0 ${banner.linkUrl ? 'cursor-pointer' : ''}`}
+              style={{ transform: `translateX(-${index * 100}%)` }}
+              onClick={() => handleBannerClick(banner)}
+            >
               <img 
                 src={banner.imageUrl}
                 alt={banner.title}
-                className="absolute inset-0 w-full h-full object-cover"
+                className="w-full h-full object-cover"
+                style={{ objectPosition: 'center' }}
               />
               {/* Overlay */}
               <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
               
               {/* Content */}
               <div className="absolute bottom-0 right-0 left-0 p-3 sm:p-6 text-white text-right">
-                <h2 className="text-lg sm:text-2xl md:text-3xl font-bold mb-1 sm:mb-2 line-clamp-1">{banner.title}</h2>
+                <h2 className="text-base sm:text-xl md:text-2xl font-bold mb-1 line-clamp-1">{banner.title}</h2>
                 {banner.subtitle && (
-                  <p className="text-xs sm:text-sm md:text-base opacity-90 line-clamp-1">{banner.subtitle}</p>
+                  <p className="text-xs sm:text-sm opacity-90 line-clamp-1">{banner.subtitle}</p>
                 )}
                 {banner.linkUrl && (
                   <div 
-                    className="inline-flex items-center gap-1 sm:gap-2 mt-2 sm:mt-3 px-3 sm:px-4 py-1.5 sm:py-2 bg-primary text-primary-foreground text-xs sm:text-sm font-medium hover:bg-primary/90 transition-colors"
+                    className="inline-flex items-center gap-1 sm:gap-2 mt-2 px-3 py-1.5 bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90 transition-colors"
                     style={{ borderRadius: '15px' }}
                   >
                     {banner.linkUrl.startsWith('coupon:') ? (
                       <>
-                        <Copy size={14} />
-                        <span className="hidden xs:inline">نسخ الكوبون</span>
-                        <span className="xs:hidden">نسخ</span>
+                        <Copy size={12} />
+                        نسخ الكوبون
                       </>
                     ) : banner.linkUrl.startsWith('product:') ? (
                       'عرض المنتج'
@@ -127,8 +127,8 @@ const BannerCarousel = () => {
                 )}
               </div>
             </div>
-          </div>
-        ))}
+          ))}
+        </div>
       </div>
 
       {/* Navigation Arrows */}

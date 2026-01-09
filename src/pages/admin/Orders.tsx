@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Cloud, Search, Eye, Trash2, ShoppingBag, Loader2, Edit } from 'lucide-react';
+import { Cloud, Search, Eye, Trash2, ShoppingBag, Loader2, Edit, Plus, Minus, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
@@ -32,13 +32,25 @@ import {
 } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { useAdminOrders } from '@/hooks/useOrders';
-import { Order, OrderStatus, ORDER_STATUS_LABELS, ORDER_STATUS_COLORS, IRAQI_PROVINCES } from '@/types';
+import { useProducts } from '@/hooks/useProducts';
+import { useCustomers } from '@/hooks/useCustomers';
+import { useDeliveryPrices } from '@/hooks/useDeliveryPrices';
+import { supabase } from '@/integrations/supabase/client';
+import { Order, OrderStatus, ORDER_STATUS_LABELS, ORDER_STATUS_COLORS, IRAQI_PROVINCES, Product } from '@/types';
 import { format } from 'date-fns';
 import { ar } from 'date-fns/locale';
 
+interface ManualOrderItem {
+  product: Product;
+  quantity: number;
+}
+
 const Orders = () => {
   const { toast } = useToast();
-  const { orders, loading, updateOrderStatus, deleteOrder, updateOrderDetails } = useAdminOrders();
+  const { orders, loading, updateOrderStatus, deleteOrder, updateOrderDetails, refetch } = useAdminOrders();
+  const { products } = useProducts();
+  const { customers } = useCustomers();
+  const { deliveryPrices } = useDeliveryPrices();
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<OrderStatus | 'all'>('all');
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
@@ -50,6 +62,139 @@ const Orders = () => {
     province: '',
     notes: '',
   });
+
+  // Manual order state
+  const [showManualOrder, setShowManualOrder] = useState(false);
+  const [manualOrderItems, setManualOrderItems] = useState<ManualOrderItem[]>([]);
+  const [manualOrderForm, setManualOrderForm] = useState({
+    customerName: '',
+    customerPhone: '',
+    customerAddress: '',
+    province: '',
+    notes: '',
+  });
+  const [productSearch, setProductSearch] = useState('');
+  const [customerSearch, setCustomerSearch] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const filteredProducts = products.filter(p => 
+    p.name.includes(productSearch) || p.category.includes(productSearch)
+  ).slice(0, 5);
+
+  const filteredCustomers = customers.filter(c =>
+    c.name.includes(customerSearch) || c.phone.includes(customerSearch)
+  ).slice(0, 5);
+
+  const addProductToOrder = (product: Product) => {
+    const existing = manualOrderItems.find(item => item.product.id === product.id);
+    if (existing) {
+      setManualOrderItems(prev => prev.map(item =>
+        item.product.id === product.id ? { ...item, quantity: item.quantity + 1 } : item
+      ));
+    } else {
+      setManualOrderItems(prev => [...prev, { product, quantity: 1 }]);
+    }
+    setProductSearch('');
+  };
+
+  const updateItemQuantity = (productId: string, quantity: number) => {
+    if (quantity <= 0) {
+      setManualOrderItems(prev => prev.filter(item => item.product.id !== productId));
+    } else {
+      setManualOrderItems(prev => prev.map(item =>
+        item.product.id === productId ? { ...item, quantity } : item
+      ));
+    }
+  };
+
+  const selectCustomer = (customer: typeof customers[0]) => {
+    setManualOrderForm({
+      ...manualOrderForm,
+      customerName: customer.name,
+      customerPhone: customer.phone,
+      customerAddress: customer.address || '',
+      province: customer.province || '',
+    });
+    setCustomerSearch('');
+  };
+
+  const calculateSubtotal = () => {
+    return manualOrderItems.reduce((sum, item) => sum + (item.product.price * item.quantity), 0);
+  };
+
+  const calculateTotalCost = () => {
+    return manualOrderItems.reduce((sum, item) => sum + (item.product.cost * item.quantity), 0);
+  };
+
+  const getDeliveryPrice = () => {
+    const delivery = deliveryPrices.find(d => d.province === manualOrderForm.province);
+    return delivery?.price || 0;
+  };
+
+  const handleSubmitManualOrder = async () => {
+    if (!manualOrderForm.customerName || !manualOrderForm.customerPhone || !manualOrderForm.province) {
+      toast({ title: 'خطأ', description: 'يرجى ملء جميع الحقول المطلوبة', variant: 'destructive' });
+      return;
+    }
+
+    if (manualOrderItems.length === 0) {
+      toast({ title: 'خطأ', description: 'يرجى إضافة منتج واحد على الأقل', variant: 'destructive' });
+      return;
+    }
+
+    setIsSubmitting(true);
+
+    try {
+      const orderNumber = `ORD-${Date.now()}`;
+      const deliveryPrice = getDeliveryPrice();
+      const subtotal = calculateSubtotal();
+      const totalCost = calculateTotalCost();
+
+      const orderItems = manualOrderItems.map(item => ({
+        product: {
+          id: item.product.id,
+          name: item.product.name,
+          price: item.product.price,
+          cost: item.product.cost,
+          image: item.product.image,
+          category: item.product.category,
+        },
+        quantity: item.quantity,
+      }));
+
+      const { error } = await supabase.from('orders').insert({
+        order_number: orderNumber,
+        customer_name: manualOrderForm.customerName,
+        customer_phone: manualOrderForm.customerPhone,
+        customer_address: manualOrderForm.customerAddress,
+        province: manualOrderForm.province,
+        notes: manualOrderForm.notes,
+        items: orderItems,
+        total_price: subtotal + deliveryPrice,
+        total_cost: totalCost,
+        delivery_price: deliveryPrice,
+        status: 'pending',
+      });
+
+      if (error) throw error;
+
+      toast({ title: 'تم إنشاء الطلب بنجاح' });
+      setShowManualOrder(false);
+      setManualOrderItems([]);
+      setManualOrderForm({
+        customerName: '',
+        customerPhone: '',
+        customerAddress: '',
+        province: '',
+        notes: '',
+      });
+      refetch();
+    } catch (err: any) {
+      toast({ title: 'خطأ', description: err.message, variant: 'destructive' });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   const filteredOrders = orders.filter((order) => {
     const matchesSearch =
@@ -118,19 +263,28 @@ const Orders = () => {
   return (
     <div>
       {/* Header */}
-      <div className="flex items-center gap-3 mb-6">
-        <div 
-          className="p-2 bg-primary/10"
-          style={{
-            borderRadius: '60% 40% 60% 40% / 50% 60% 40% 50%',
-          }}
+      <div className="flex items-center justify-between gap-3 mb-6">
+        <div className="flex items-center gap-3">
+          <div 
+            className="p-2 bg-primary/10"
+            style={{
+              borderRadius: '60% 40% 60% 40% / 50% 60% 40% 50%',
+            }}
+          >
+            <ShoppingBag size={24} className="text-primary" />
+          </div>
+          <div>
+            <h1 className="text-2xl font-bold text-foreground">إدارة الطلبات</h1>
+            <p className="text-sm text-muted-foreground">{orders.length} طلب</p>
+          </div>
+        </div>
+        <Button 
+          onClick={() => setShowManualOrder(true)}
+          style={{ borderRadius: '20px' }}
         >
-          <ShoppingBag size={24} className="text-primary" />
-        </div>
-        <div>
-          <h1 className="text-2xl font-bold text-foreground">إدارة الطلبات</h1>
-          <p className="text-sm text-muted-foreground">{orders.length} طلب</p>
-        </div>
+          <Plus size={18} className="ml-2" />
+          طلب جديد
+        </Button>
       </div>
 
       {/* Filters */}
@@ -483,6 +637,237 @@ const Orders = () => {
               </Button>
             </div>
           )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Manual Order Dialog */}
+      <Dialog open={showManualOrder} onOpenChange={setShowManualOrder}>
+        <DialogContent 
+          className="max-w-2xl max-h-[90vh] overflow-y-auto"
+          style={{ borderRadius: '25px' }}
+        >
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Plus size={20} className="text-primary" />
+              إنشاء طلب يدوي
+            </DialogTitle>
+          </DialogHeader>
+
+          <div className="space-y-6">
+            {/* Customer Selection */}
+            <div className="space-y-3">
+              <Label>اختر زبون أو أدخل البيانات يدوياً</Label>
+              <div className="relative">
+                <Input
+                  value={customerSearch}
+                  onChange={(e) => setCustomerSearch(e.target.value)}
+                  placeholder="بحث عن زبون بالاسم أو الهاتف..."
+                  style={{ borderRadius: '15px' }}
+                />
+                {customerSearch && filteredCustomers.length > 0 && (
+                  <div 
+                    className="absolute z-10 w-full mt-1 bg-card border border-border shadow-lg max-h-48 overflow-y-auto"
+                    style={{ borderRadius: '15px' }}
+                  >
+                    {filteredCustomers.map(customer => (
+                      <button
+                        key={customer.id}
+                        onClick={() => selectCustomer(customer)}
+                        className="w-full text-right p-3 hover:bg-muted transition-colors border-b border-border/50 last:border-0"
+                      >
+                        <p className="font-medium">{customer.name}</p>
+                        <p className="text-sm text-muted-foreground">{customer.phone}</p>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Customer Info */}
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label>اسم الزبون *</Label>
+                <Input
+                  value={manualOrderForm.customerName}
+                  onChange={(e) => setManualOrderForm({ ...manualOrderForm, customerName: e.target.value })}
+                  placeholder="الاسم الكامل"
+                  className="mt-1"
+                  style={{ borderRadius: '15px' }}
+                />
+              </div>
+              <div>
+                <Label>رقم الهاتف *</Label>
+                <Input
+                  value={manualOrderForm.customerPhone}
+                  onChange={(e) => setManualOrderForm({ ...manualOrderForm, customerPhone: e.target.value })}
+                  placeholder="07xxxxxxxx"
+                  dir="ltr"
+                  className="mt-1"
+                  style={{ borderRadius: '15px' }}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label>المحافظة *</Label>
+                <Select
+                  value={manualOrderForm.province}
+                  onValueChange={(value) => setManualOrderForm({ ...manualOrderForm, province: value })}
+                >
+                  <SelectTrigger className="mt-1" style={{ borderRadius: '15px' }}>
+                    <SelectValue placeholder="اختر المحافظة" />
+                  </SelectTrigger>
+                  <SelectContent style={{ borderRadius: '15px' }}>
+                    {Object.keys(IRAQI_PROVINCES).map((province) => (
+                      <SelectItem key={province} value={province}>
+                        {province}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label>العنوان التفصيلي</Label>
+                <Input
+                  value={manualOrderForm.customerAddress}
+                  onChange={(e) => setManualOrderForm({ ...manualOrderForm, customerAddress: e.target.value })}
+                  placeholder="أقرب نقطة دالة"
+                  className="mt-1"
+                  style={{ borderRadius: '15px' }}
+                />
+              </div>
+            </div>
+
+            {/* Product Selection */}
+            <div className="space-y-3">
+              <Label>إضافة منتجات</Label>
+              <div className="relative">
+                <Input
+                  value={productSearch}
+                  onChange={(e) => setProductSearch(e.target.value)}
+                  placeholder="بحث عن منتج..."
+                  style={{ borderRadius: '15px' }}
+                />
+                {productSearch && filteredProducts.length > 0 && (
+                  <div 
+                    className="absolute z-10 w-full mt-1 bg-card border border-border shadow-lg max-h-48 overflow-y-auto"
+                    style={{ borderRadius: '15px' }}
+                  >
+                    {filteredProducts.map(product => (
+                      <button
+                        key={product.id}
+                        onClick={() => addProductToOrder(product)}
+                        className="w-full text-right p-3 hover:bg-muted transition-colors border-b border-border/50 last:border-0 flex items-center gap-3"
+                      >
+                        <img src={product.image} alt={product.name} className="w-10 h-10 object-cover rounded-lg" />
+                        <div className="flex-1">
+                          <p className="font-medium">{product.name}</p>
+                          <p className="text-sm text-primary">{product.price.toLocaleString()} د.ع</p>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Order Items */}
+              {manualOrderItems.length > 0 && (
+                <div className="space-y-2 mt-4">
+                  {manualOrderItems.map(item => (
+                    <div 
+                      key={item.product.id} 
+                      className="flex items-center gap-3 bg-secondary/30 p-3"
+                      style={{ borderRadius: '12px' }}
+                    >
+                      <img src={item.product.image} alt={item.product.name} className="w-12 h-12 object-cover rounded-lg" />
+                      <div className="flex-1">
+                        <p className="font-medium text-sm">{item.product.name}</p>
+                        <p className="text-xs text-muted-foreground">{item.product.price.toLocaleString()} د.ع</p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Button
+                          variant="outline"
+                          size="icon"
+                          className="h-8 w-8 rounded-full"
+                          onClick={() => updateItemQuantity(item.product.id, item.quantity - 1)}
+                        >
+                          <Minus size={14} />
+                        </Button>
+                        <span className="w-8 text-center font-bold">{item.quantity}</span>
+                        <Button
+                          variant="outline"
+                          size="icon"
+                          className="h-8 w-8 rounded-full"
+                          onClick={() => updateItemQuantity(item.product.id, item.quantity + 1)}
+                        >
+                          <Plus size={14} />
+                        </Button>
+                      </div>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8 text-destructive"
+                        onClick={() => updateItemQuantity(item.product.id, 0)}
+                      >
+                        <X size={16} />
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Notes */}
+            <div>
+              <Label>ملاحظات</Label>
+              <Textarea
+                value={manualOrderForm.notes}
+                onChange={(e) => setManualOrderForm({ ...manualOrderForm, notes: e.target.value })}
+                placeholder="ملاحظات إضافية..."
+                className="mt-1"
+                style={{ borderRadius: '15px' }}
+              />
+            </div>
+
+            {/* Order Summary */}
+            {manualOrderItems.length > 0 && (
+              <div 
+                className="bg-secondary/50 p-4 space-y-2"
+                style={{ borderRadius: '15px' }}
+              >
+                <div className="flex justify-between text-sm">
+                  <span>المجموع الفرعي:</span>
+                  <span>{calculateSubtotal().toLocaleString()} د.ع</span>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span>التوصيل ({manualOrderForm.province || '---'}):</span>
+                  <span>{getDeliveryPrice().toLocaleString()} د.ع</span>
+                </div>
+                <div className="flex justify-between font-bold border-t pt-2 mt-2">
+                  <span>الإجمالي:</span>
+                  <span className="text-primary">{(calculateSubtotal() + getDeliveryPrice()).toLocaleString()} د.ع</span>
+                </div>
+              </div>
+            )}
+
+            <Button
+              onClick={handleSubmitManualOrder}
+              disabled={isSubmitting || manualOrderItems.length === 0}
+              className="w-full"
+              style={{ borderRadius: '20px' }}
+            >
+              {isSubmitting ? (
+                <>
+                  <Loader2 size={18} className="ml-2 animate-spin" />
+                  جاري الإنشاء...
+                </>
+              ) : (
+                'إنشاء الطلب'
+              )}
+            </Button>
+          </div>
         </DialogContent>
       </Dialog>
     </div>

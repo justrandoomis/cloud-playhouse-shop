@@ -74,8 +74,8 @@ const BannerCarousel = () => {
 
   return (
     <div 
-      className="relative w-full h-48 md:h-64 lg:h-80 mb-8 overflow-hidden group"
-      style={{ borderRadius: '25px' }}
+      className="relative w-full h-40 sm:h-48 md:h-64 lg:h-80 mb-8 overflow-hidden group mx-auto"
+      style={{ borderRadius: '20px', maxWidth: '100%' }}
       onMouseEnter={() => setIsAutoPlaying(false)}
       onMouseLeave={() => setIsAutoPlaying(true)}
     >

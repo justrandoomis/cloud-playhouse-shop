@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { MessageCircle, X, Send, Cloud, User } from 'lucide-react';
+import { MessageCircle, X, Send, Cloud, User, ImagePlus, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
@@ -14,7 +14,9 @@ const SupportChat = () => {
   const [userPhone, setUserPhone] = useState('');
   const [showUserForm, setShowUserForm] = useState(true);
   const [userId, setUserId] = useState<string | undefined>(undefined);
+  const [uploading, setUploading] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   
   const { messages, sendMessage, loading } = useSupportMessages(userId);
 
@@ -42,12 +44,53 @@ const SupportChat = () => {
     setShowUserForm(false);
   };
 
-  const handleSend = async () => {
-    if (!message.trim()) return;
+  const handleSend = async (imageUrl?: string) => {
+    if (!message.trim() && !imageUrl) return;
 
-    const result = await sendMessage(message, userName, userPhone);
+    const result = await sendMessage(message || 'صورة', userName, userPhone, false, undefined, imageUrl);
     if (result.success) {
       setMessage('');
+    }
+  };
+
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      toast({ title: 'خطأ', description: 'يرجى اختيار صورة فقط', variant: 'destructive' });
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      toast({ title: 'خطأ', description: 'حجم الصورة يجب أن يكون أقل من 5 ميجابايت', variant: 'destructive' });
+      return;
+    }
+
+    setUploading(true);
+    try {
+      const fileExt = file.name.split('.').pop();
+      const fileName = `support/${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from('images')
+        .upload(fileName, file);
+
+      if (uploadError) throw uploadError;
+
+      const { data: { publicUrl } } = supabase.storage
+        .from('images')
+        .getPublicUrl(fileName);
+
+      await handleSend(publicUrl);
+    } catch (err: any) {
+      console.error('Error uploading image:', err);
+      toast({ title: 'خطأ', description: 'فشل في رفع الصورة', variant: 'destructive' });
+    } finally {
+      setUploading(false);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
     }
   };
 
@@ -170,7 +213,19 @@ const SupportChat = () => {
                           : '20px 20px 5px 20px',
                       }}
                     >
-                      <p className="text-sm">{msg.message}</p>
+                      {msg.imageUrl && (
+                        <a href={msg.imageUrl} target="_blank" rel="noopener noreferrer">
+                          <img 
+                            src={msg.imageUrl} 
+                            alt="صورة مرفقة" 
+                            className="max-w-full rounded-lg mb-2 cursor-pointer hover:opacity-90"
+                            style={{ maxHeight: 150 }}
+                          />
+                        </a>
+                      )}
+                      {msg.message && msg.message !== 'صورة' && (
+                        <p className="text-sm">{msg.message}</p>
+                      )}
                       <p className={`text-[10px] mt-1 ${msg.isFromAdmin ? 'text-muted-foreground' : 'opacity-70'}`}>
                         {msg.createdAt.toLocaleTimeString('ar-IQ', { hour: '2-digit', minute: '2-digit' })}
                       </p>
@@ -189,6 +244,24 @@ const SupportChat = () => {
                   }}
                   className="flex gap-2"
                 >
+                  <input
+                    type="file"
+                    accept="image/*"
+                    ref={fileInputRef}
+                    onChange={handleImageUpload}
+                    className="hidden"
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={uploading}
+                    className="shrink-0"
+                    style={{ borderRadius: '50%' }}
+                  >
+                    {uploading ? <Loader2 size={18} className="animate-spin" /> : <ImagePlus size={18} />}
+                  </Button>
                   <Input
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
@@ -199,7 +272,7 @@ const SupportChat = () => {
                   <Button 
                     type="submit" 
                     size="icon"
-                    disabled={!message.trim()}
+                    disabled={!message.trim() || uploading}
                     style={{ 
                       borderRadius: '50%',
                       width: 40,

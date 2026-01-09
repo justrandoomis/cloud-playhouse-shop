@@ -1,16 +1,15 @@
 import { useState, useMemo } from 'react';
-import { Cloud, TrendingUp, TrendingDown, DollarSign, Package, XCircle, RotateCcw, Calendar } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { BarChart3, TrendingUp, TrendingDown, DollarSign, Package, XCircle, RotateCcw, Calendar, Cloud } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { useStore } from '@/context/StoreContext';
+import { useAdminOrders } from '@/hooks/useOrders';
 import { format, startOfDay, startOfMonth, startOfYear, isAfter, isBefore, addDays, addMonths, addYears } from 'date-fns';
 import { ar } from 'date-fns/locale';
 
 type PeriodType = 'daily' | 'monthly' | 'yearly';
 
 const Reports = () => {
-  const { orders } = useStore();
+  const { orders, loading } = useAdminOrders();
   const [selectedPeriod, setSelectedPeriod] = useState<PeriodType>('monthly');
 
   const stats = useMemo(() => {
@@ -37,10 +36,11 @@ const Reports = () => {
         break;
     }
 
-    const periodOrders = orders.filter(order => 
-      isAfter(new Date(order.createdAt), startDate) || 
-      format(new Date(order.createdAt), 'yyyy-MM-dd') === format(startDate, 'yyyy-MM-dd')
-    );
+    const periodOrders = orders.filter(order => {
+      const orderDate = new Date(order.createdAt);
+      return isAfter(orderDate, startDate) || 
+        format(orderDate, 'yyyy-MM-dd') === format(startDate, 'yyyy-MM-dd');
+    });
 
     const deliveredOrders = periodOrders.filter(o => o.status === 'delivered');
     const cancelledOrders = periodOrders.filter(o => o.status === 'cancelled');
@@ -125,6 +125,14 @@ const Reports = () => {
   }, [orders, selectedPeriod]);
 
   const maxRevenue = Math.max(...getHistoricalData.map(d => d.revenue), 1);
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+      </div>
+    );
+  }
 
   return (
     <div>
@@ -219,14 +227,14 @@ const Reports = () => {
           <CardContent className="p-6">
             <div className="flex items-center gap-4">
               <div 
-                className="p-3 bg-success/10"
+                className="p-3 bg-green-500/10"
                 style={{ borderRadius: '50%' }}
               >
-                <TrendingUp size={24} className="text-success" />
+                <TrendingUp size={24} className="text-green-500" />
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">صافي الربح</p>
-                <p className="text-2xl font-bold text-success">{stats.profit.toLocaleString()} د.ع</p>
+                <p className="text-2xl font-bold text-green-500">{stats.profit.toLocaleString()} د.ع</p>
                 <p className="text-xs text-muted-foreground">هامش الربح: {stats.profitMargin}%</p>
               </div>
             </div>
@@ -289,18 +297,18 @@ const Reports = () => {
           </CardContent>
         </Card>
 
-        <Card className="border-warning/20" style={{ borderRadius: '25px' }}>
+        <Card className="border-orange-500/20" style={{ borderRadius: '25px' }}>
           <CardContent className="p-6">
             <div className="flex items-center gap-4">
               <div 
-                className="p-3 bg-warning/10"
+                className="p-3 bg-orange-500/10"
                 style={{ borderRadius: '50%' }}
               >
-                <RotateCcw size={24} className="text-warning" />
+                <RotateCcw size={24} className="text-orange-500" />
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">المرتجعات</p>
-                <p className="text-2xl font-bold text-warning">{stats.returnedCount}</p>
+                <p className="text-2xl font-bold text-orange-500">{stats.returnedCount}</p>
                 <p className="text-sm text-muted-foreground">قيمة: {stats.returnedRevenue.toLocaleString()} د.ع</p>
               </div>
             </div>
@@ -327,7 +335,7 @@ const Reports = () => {
                   </div>
                   <div className="flex gap-4 text-muted-foreground">
                     <span>طلبات: {data.orders}</span>
-                    <span className="text-success">ربح: {data.profit.toLocaleString()} د.ع</span>
+                    <span className="text-green-500">ربح: {data.profit.toLocaleString()} د.ع</span>
                   </div>
                 </div>
                 <div 
@@ -360,8 +368,5 @@ const Reports = () => {
     </div>
   );
 };
-
-// Import for BarChart3 icon
-import { BarChart3 } from 'lucide-react';
 
 export default Reports;

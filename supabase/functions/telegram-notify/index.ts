@@ -6,7 +6,7 @@ const corsHeaders = {
 };
 
 interface OrderNotification {
-  type?: 'order' | 'support_message' | 'special_order';
+  type?: 'order' | 'support_message' | 'special_order' | 'admin_reply';
   orderId?: string;
   customerName?: string;
   customerPhone?: string;
@@ -23,6 +23,7 @@ interface OrderNotification {
   userName?: string;
   userPhone?: string;
   message?: string;
+  imageUrl?: string;
   // For special orders
   orderNumber?: string;
   description?: string;
@@ -62,6 +63,21 @@ const handler = async (req: Request): Promise<Response> => {
 
 💬 *الرسالة:*
 ${data.message}
+${data.imageUrl ? `\n🖼️ *صورة مرفقة:* ${data.imageUrl}` : ''}
+
+⏰ *الوقت:* ${new Date().toLocaleString('ar-IQ')}
+      `.trim();
+    } else if (data.type === 'admin_reply') {
+      // Admin reply notification (optional - for logging)
+      message = `
+📤 *رد من الإدارة*
+
+👤 *إلى:* ${data.userName || 'غير محدد'}
+📞 *الهاتف:* ${data.userPhone || 'غير محدد'}
+
+💬 *الرد:*
+${data.message}
+${data.imageUrl ? `\n🖼️ *صورة مرفقة:* ${data.imageUrl}` : ''}
 
 ⏰ *الوقت:* ${new Date().toLocaleString('ar-IQ')}
       `.trim();

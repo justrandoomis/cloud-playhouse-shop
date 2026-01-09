@@ -84,7 +84,7 @@ export const useSupportMessages = (userId?: string) => {
       if (insertError) throw insertError;
 
       const newMessage = mapDbMessageToMessage(data);
-      setMessages(prev => [...prev, newMessage]);
+      // Don't add to local state here - let realtime handle it to avoid duplicates
 
       // Send Telegram notification for user messages
       if (!isAdmin) {
@@ -142,8 +142,13 @@ export const useSupportMessages = (userId?: string) => {
         },
         (payload) => {
           const newMessage = mapDbMessageToMessage(payload.new);
+          // Avoid duplicates by checking if message already exists
           if (!userId || newMessage.userId === userId) {
-            setMessages(prev => [...prev, newMessage]);
+            setMessages(prev => {
+              const exists = prev.some(m => m.id === newMessage.id);
+              if (exists) return prev;
+              return [...prev, newMessage];
+            });
           }
         }
       )

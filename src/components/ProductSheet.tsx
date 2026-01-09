@@ -1,8 +1,10 @@
 import { useState, useEffect, useRef } from 'react';
 import { Product, ProductVariant } from '@/types';
 import { Button } from '@/components/ui/button';
-import { ShoppingCart, Minus, Plus, ChevronDown, Check, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ShoppingCart, Minus, Plus, ChevronDown, Check, ChevronLeft, ChevronRight, Heart, Loader2, ChevronUp } from 'lucide-react';
 import { useStore } from '@/context/StoreContext';
+import { useFavorites } from '@/hooks/useFavorites';
+import { useToast } from '@/hooks/use-toast';
 
 interface ProductSheetProps {
   product: Product | null;
@@ -12,6 +14,8 @@ interface ProductSheetProps {
 
 const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
   const { addToCart, cart, updateCartQuantity } = useStore();
+  const { isFavorite, toggleFavorite } = useFavorites();
+  const { toast } = useToast();
   const [isClosing, setIsClosing] = useState(false);
   const [isVisible, setIsVisible] = useState(false);
   const [dragY, setDragY] = useState(0);
@@ -19,6 +23,9 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
   const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(null);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [canDrag, setCanDrag] = useState(true);
+  const [quantity, setQuantity] = useState(1);
+  const [isAddingToCart, setIsAddingToCart] = useState(false);
+  const [showFullDescription, setShowFullDescription] = useState(false);
   const sheetRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const closeTimeoutRef = useRef<number | null>(null);
@@ -56,9 +63,9 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
       item.product.id === product.id && 
       item.selectedVariant?.id === selectedVariant?.id
   ) : null;
-  const quantity = cartItem?.quantity || 0;
+  const cartQuantity = cartItem?.quantity || 0;
 
-  // Set default variant and reset image index when product changes
+  // Set default variant and reset state when product changes
   useEffect(() => {
     if (product?.variants && product.variants.length > 0) {
       setSelectedVariant(product.variants[0]);
@@ -66,6 +73,8 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
       setSelectedVariant(null);
     }
     setCurrentImageIndex(0);
+    setQuantity(1);
+    setShowFullDescription(false);
   }, [product]);
 
   // Get all images for the product
@@ -160,15 +169,47 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
     setCurrentImageIndex((prev) => (prev - 1 + productImages.length) % productImages.length);
   };
 
-  const handleAddToCart = () => {
-    if (product) {
+  const handleAddToCart = async () => {
+    if (!product) return;
+    
+    // Check if variant selection is required
+    if (product.variants && product.variants.length > 1 && !selectedVariant) {
+      toast({
+        title: 'اختر اللون أو الخيار',
+        description: 'يرجى اختيار اللون أو الخيار قبل الإضافة للسلة',
+        variant: 'destructive',
+      });
+      return;
+    }
+    
+    setIsAddingToCart(true);
+    
+    // Add multiple times based on quantity
+    for (let i = 0; i < quantity; i++) {
       addToCart(product, selectedVariant || undefined);
     }
+    
+    // Small delay for visual feedback
+    await new Promise(resolve => setTimeout(resolve, 500));
+    
+    toast({
+      title: 'تم الإضافة إلى السلة',
+      description: `${product.name} × ${quantity}`,
+    });
+    
+    setIsAddingToCart(false);
+    setQuantity(1);
   };
 
   const handleUpdateQuantity = (newQuantity: number) => {
     if (product) {
       updateCartQuantity(product.id, newQuantity, selectedVariant?.id);
+    }
+  };
+  
+  const handleToggleFavorite = () => {
+    if (product) {
+      toggleFavorite(product.id);
     }
   };
 
@@ -302,9 +343,30 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
               {product.name}
             </h2>
 
-            <p className="text-muted-foreground leading-relaxed mb-6">
-              {product.description}
-            </p>
+            {/* Description with show more */}
+            <div className="mb-6">
+              <p className={`text-muted-foreground leading-relaxed ${!showFullDescription && product.description.length > 150 ? 'line-clamp-3' : ''}`}>
+                {product.description}
+              </p>
+              {product.description.length > 150 && (
+                <button
+                  onClick={() => setShowFullDescription(!showFullDescription)}
+                  className="text-primary text-sm mt-2 flex items-center gap-1 hover:underline"
+                >
+                  {showFullDescription ? (
+                    <>
+                      <ChevronUp size={14} />
+                      عرض أقل
+                    </>
+                  ) : (
+                    <>
+                      <ChevronDown size={14} />
+                      عرض المزيد
+                    </>
+                  )}
+                </button>
+              )}
+            </div>
 
             {/* Variants Selection */}
             {product.variants && product.variants.length > 0 && (
@@ -362,56 +424,111 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
 
             {/* Price and add to cart */}
             <div 
-              className="flex items-center justify-between bg-secondary/50 p-4"
+              className="flex flex-col gap-4 bg-secondary/50 p-4"
               style={{
-                borderRadius: '40% 60% 40% 60% / 30px 30px 30px 30px',
+                borderRadius: '20px',
               }}
             >
-              <div>
-                <span className="text-sm text-muted-foreground">السعر</span>
-                <p className="text-3xl font-bold text-primary">
-                  {currentPrice.toLocaleString()} <span className="text-lg">د.ع</span>
-                </p>
+              <div className="flex items-center justify-between">
+                <div>
+                  <span className="text-sm text-muted-foreground">السعر</span>
+                  <p className="text-3xl font-bold text-primary">
+                    {currentPrice.toLocaleString()} <span className="text-lg">د.ع</span>
+                  </p>
+                </div>
+                
+                {/* Favorite button */}
+                <Button
+                  variant="outline"
+                  size="icon"
+                  onClick={handleToggleFavorite}
+                  className={`h-12 w-12 rounded-full ${isFavorite(product.id) ? 'bg-destructive/10 border-destructive' : ''}`}
+                >
+                  <Heart 
+                    size={24} 
+                    className={isFavorite(product.id) ? 'text-destructive fill-destructive' : 'text-muted-foreground'} 
+                  />
+                </Button>
               </div>
 
-              {quantity === 0 ? (
+              {/* Quantity selector - separate from add button */}
+              {cartQuantity === 0 && (
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-muted-foreground">الكمية:</span>
+                  <div 
+                    className="flex items-center gap-3 bg-card p-2"
+                    style={{ borderRadius: '20px' }}
+                  >
+                    <Button
+                      size="icon"
+                      variant="outline"
+                      onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                      className="h-9 w-9 rounded-full"
+                      disabled={quantity <= 1}
+                    >
+                      <Minus size={16} />
+                    </Button>
+                    <span className="text-lg font-bold w-8 text-center">{quantity}</span>
+                    <Button
+                      size="icon"
+                      variant="outline"
+                      onClick={() => setQuantity(Math.min(currentStock, quantity + 1))}
+                      disabled={quantity >= currentStock}
+                      className="h-9 w-9 rounded-full"
+                    >
+                      <Plus size={16} />
+                    </Button>
+                  </div>
+                </div>
+              )}
+
+              {/* Add to cart or update quantity */}
+              {cartQuantity === 0 ? (
                 <Button
                   size="lg"
                   onClick={handleAddToCart}
-                  disabled={currentStock === 0}
-                  className="gap-2 px-8"
-                  style={{
-                    borderRadius: '50% 50% 50% 50% / 40% 40% 40% 40%',
-                  }}
+                  disabled={currentStock === 0 || isAddingToCart}
+                  className="w-full gap-2"
+                  style={{ borderRadius: '20px' }}
                 >
-                  <ShoppingCart size={20} />
-                  أضف للسلة
+                  {isAddingToCart ? (
+                    <>
+                      <Loader2 size={20} className="animate-spin" />
+                      جاري الإضافة...
+                    </>
+                  ) : (
+                    <>
+                      <ShoppingCart size={20} />
+                      أضف للسلة
+                    </>
+                  )}
                 </Button>
               ) : (
-                <div 
-                  className="flex items-center gap-3 bg-card p-2"
-                  style={{
-                    borderRadius: '30px',
-                  }}
-                >
-                  <Button
-                    size="icon"
-                    variant="outline"
-                    onClick={() => handleUpdateQuantity(quantity - 1)}
-                    className="h-10 w-10 rounded-full"
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-success">في السلة ({cartQuantity})</span>
+                  <div 
+                    className="flex items-center gap-3 bg-card p-2"
+                    style={{ borderRadius: '20px' }}
                   >
-                    <Minus size={18} />
-                  </Button>
-                  <span className="text-xl font-bold w-8 text-center">{quantity}</span>
-                  <Button
-                    size="icon"
-                    variant="outline"
-                    onClick={() => handleUpdateQuantity(quantity + 1)}
-                    disabled={quantity >= currentStock}
-                    className="h-10 w-10 rounded-full"
-                  >
-                    <Plus size={18} />
-                  </Button>
+                    <Button
+                      size="icon"
+                      variant="outline"
+                      onClick={() => handleUpdateQuantity(cartQuantity - 1)}
+                      className="h-9 w-9 rounded-full"
+                    >
+                      <Minus size={16} />
+                    </Button>
+                    <span className="text-lg font-bold w-8 text-center">{cartQuantity}</span>
+                    <Button
+                      size="icon"
+                      variant="outline"
+                      onClick={() => handleUpdateQuantity(cartQuantity + 1)}
+                      disabled={cartQuantity >= currentStock}
+                      className="h-9 w-9 rounded-full"
+                    >
+                      <Plus size={16} />
+                    </Button>
+                  </div>
                 </div>
               )}
             </div>

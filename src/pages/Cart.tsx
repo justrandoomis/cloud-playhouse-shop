@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ShoppingCart, Trash2, Minus, Plus, Cloud, ArrowRight, MapPin, StickyNote, ChevronDown } from 'lucide-react';
+import { ShoppingCart, Trash2, Minus, Plus, Cloud, ArrowRight, MapPin, StickyNote, ChevronDown, Loader2, CheckCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -9,6 +9,16 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from '@/components/ui/collapsible';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { useToast } from '@/hooks/use-toast';
 import CloudBackground from '@/components/CloudBackground';
 import Header from '@/components/Header';
@@ -16,6 +26,8 @@ import AddressManager from '@/components/AddressManager';
 import SupportChat from '@/components/SupportChat';
 import { useStore } from '@/context/StoreContext';
 import { useAuth } from '@/hooks/useAuth';
+import { useAddresses } from '@/hooks/useAddresses';
+import { useDeliveryPrices } from '@/hooks/useDeliveryPrices';
 import { supabase } from '@/integrations/supabase/client';
 import { Order, DeliveryAddress, CartItem } from '@/types';
 

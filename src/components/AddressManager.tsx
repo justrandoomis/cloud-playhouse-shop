@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { MapPin, Plus, Pencil, Trash2, Check, Cloud } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { MapPin, Plus, Pencil, Trash2, Check, Cloud, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -18,7 +18,9 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
-import { useStore } from '@/context/StoreContext';
+import { useAddresses } from '@/hooks/useAddresses';
+import { useDeliveryPrices } from '@/hooks/useDeliveryPrices';
+import { useAuth } from '@/hooks/useAuth';
 import { DeliveryAddress, IRAQI_PROVINCES } from '@/types';
 import { useToast } from '@/hooks/use-toast';
 
@@ -34,9 +36,21 @@ const AddressManager: React.FC<AddressManagerProps> = ({
   onSelect,
 }) => {
   const { toast } = useToast();
-  const { addresses, addAddress, updateAddress, deleteAddress, setDefaultAddress, getDeliveryPrice } = useStore();
+  const { user } = useAuth();
+  const { 
+    addresses, 
+    loading, 
+    addAddress, 
+    updateAddress, 
+    deleteAddress, 
+    setDefaultAddress, 
+    getDefaultAddress 
+  } = useAddresses();
+  const { getDeliveryPrice } = useDeliveryPrices();
+  
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingAddress, setEditingAddress] = useState<DeliveryAddress | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
   
   const [formData, setFormData] = useState({
     name: '',
@@ -46,6 +60,16 @@ const AddressManager: React.FC<AddressManagerProps> = ({
     fullAddress: '',
     isDefault: false,
   });
+
+  // Auto-select default address when addresses load
+  useEffect(() => {
+    if (selectable && addresses.length > 0 && !selectedId) {
+      const defaultAddr = getDefaultAddress();
+      if (defaultAddr && onSelect) {
+        onSelect(defaultAddr);
+      }
+    }
+  }, [addresses, selectable, selectedId]);
 
   const resetForm = () => {
     setFormData({
@@ -77,7 +101,7 @@ const AddressManager: React.FC<AddressManagerProps> = ({
     setIsDialogOpen(true);
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (!formData.name || !formData.phone || !formData.province) {
       toast({
         title: 'خطأ',
@@ -87,27 +111,76 @@ const AddressManager: React.FC<AddressManagerProps> = ({
       return;
     }
 
-    const addressData: DeliveryAddress = {
-      id: editingAddress?.id || `addr_${Date.now()}`,
-      ...formData,
-    };
-
-    if (editingAddress) {
-      updateAddress(addressData);
-      toast({ title: 'تم تحديث العنوان بنجاح' });
-    } else {
-      addAddress(addressData);
-      toast({ title: 'تم إضافة العنوان بنجاح' });
+    if (!user) {
+      toast({
+        title: 'تنبيه',
+        description: 'يرجى تسجيل الدخول لحفظ العنوان',
+        variant: 'destructive',
+      });
+      return;
     }
 
-    setIsDialogOpen(false);
-    resetForm();
+    setIsSaving(true);
+
+    try {
+      if (editingAddress) {
+        const success = await updateAddress({
+          id: editingAddress.id,
+          ...formData,
+        });
+        if (success) {
+          toast({ title: 'تم تحديث العنوان بنجاح' });
+        }
+      } else {
+        const newAddress = await addAddress(formData);
+        if (newAddress) {
+          toast({ title: 'تم إضافة العنوان بنجاح' });
+          // Auto-select the new address if selectable
+          if (selectable && onSelect) {
+            onSelect(newAddress);
+          }
+        }
+      }
+
+      setIsDialogOpen(false);
+      resetForm();
+    } finally {
+      setIsSaving(false);
+    }
   };
 
-  const handleDelete = (addressId: string) => {
-    deleteAddress(addressId);
-    toast({ title: 'تم حذف العنوان' });
+  const handleDelete = async (addressId: string) => {
+    const success = await deleteAddress(addressId);
+    if (success) {
+      toast({ title: 'تم حذف العنوان' });
+    }
   };
+
+  const handleSetDefault = async (addressId: string) => {
+    const success = await setDefaultAddress(addressId);
+    if (success) {
+      toast({ title: 'تم تعيين العنوان كافتراضي' });
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-8">
+        <Loader2 className="animate-spin text-primary" size={32} />
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <Card style={{ borderRadius: '20px' }}>
+        <CardContent className="py-8 text-center">
+          <MapPin size={40} className="text-muted-foreground mx-auto mb-3 opacity-50" />
+          <p className="text-muted-foreground">يرجى تسجيل الدخول لإدارة العناوين</p>
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
     <div className="space-y-4">
@@ -189,9 +262,9 @@ const AddressManager: React.FC<AddressManagerProps> = ({
                         className="h-8 w-8"
                         onClick={(e) => {
                           e.stopPropagation();
-                          setDefaultAddress(address.id);
-                          toast({ title: 'تم تعيين العنوان كافتراضي' });
+                          handleSetDefault(address.id);
                         }}
+                        title="تعيين كافتراضي"
                       >
                         <Check size={16} className="text-muted-foreground" />
                       </Button>
@@ -322,8 +395,16 @@ const AddressManager: React.FC<AddressManagerProps> = ({
               onClick={handleSubmit} 
               className="w-full"
               style={{ borderRadius: '20px' }}
+              disabled={isSaving}
             >
-              {editingAddress ? 'حفظ التعديلات' : 'إضافة العنوان'}
+              {isSaving ? (
+                <>
+                  <Loader2 size={16} className="animate-spin ml-2" />
+                  جاري الحفظ...
+                </>
+              ) : (
+                editingAddress ? 'حفظ التعديلات' : 'إضافة العنوان'
+              )}
             </Button>
           </div>
         </DialogContent>

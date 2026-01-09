@@ -105,6 +105,45 @@ export const useAdminOrders = () => {
 
       if (updateError) throw updateError;
 
+      // When order is confirmed (delivered), decrease stock
+      if (newStatus === 'delivered' && order.status !== 'delivered') {
+        for (const item of order.items) {
+          const productId = item.product.id;
+          const quantity = item.quantity;
+          const variantId = item.selectedVariant?.id;
+
+          // Get current product data
+          const { data: productData } = await supabase
+            .from('products')
+            .select('stock, variants')
+            .eq('id', productId)
+            .single();
+
+          if (productData) {
+            if (variantId && productData.variants) {
+              // Update variant stock
+              const variants = productData.variants as any[];
+              const updatedVariants = variants.map(v => 
+                v.id === variantId 
+                  ? { ...v, stock: Math.max(0, (v.stock || 0) - quantity) }
+                  : v
+              );
+              await supabase
+                .from('products')
+                .update({ variants: updatedVariants })
+                .eq('id', productId);
+            } else {
+              // Update main product stock
+              const newStock = Math.max(0, (productData.stock || 0) - quantity);
+              await supabase
+                .from('products')
+                .update({ stock: newStock })
+                .eq('id', productId);
+            }
+          }
+        }
+      }
+
       // Update local state
       setOrders(prev => prev.map(o => 
         o.id === orderId ? { ...o, status: newStatus, updatedAt: new Date() } : o

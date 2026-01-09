@@ -8,6 +8,7 @@ export interface SupportMessage {
   userName: string | null;
   userPhone: string | null;
   message: string;
+  imageUrl: string | null;
   isFromAdmin: boolean;
   isRead: boolean;
   createdAt: Date;
@@ -19,6 +20,7 @@ const mapDbMessageToMessage = (dbMessage: any): SupportMessage => ({
   userName: dbMessage.user_name,
   userPhone: dbMessage.user_phone,
   message: dbMessage.message,
+  imageUrl: dbMessage.image_url,
   isFromAdmin: dbMessage.is_from_admin,
   isRead: dbMessage.is_read,
   createdAt: new Date(dbMessage.created_at),
@@ -56,7 +58,7 @@ export const useSupportMessages = (userId?: string) => {
     }
   };
 
-  const sendMessage = async (message: string, userName?: string, userPhone?: string, isAdmin = false, targetUserId?: string) => {
+  const sendMessage = async (message: string, userName?: string, userPhone?: string, isAdmin = false, targetUserId?: string, imageUrl?: string) => {
     try {
       const { data: { user } } = await supabase.auth.getUser();
       
@@ -74,6 +76,7 @@ export const useSupportMessages = (userId?: string) => {
 
       if (userName) insertData.user_name = userName;
       if (userPhone) insertData.user_phone = userPhone;
+      if (imageUrl) insertData.image_url = imageUrl;
 
       const { data, error: insertError } = await supabase
         .from('support_messages')
@@ -84,7 +87,6 @@ export const useSupportMessages = (userId?: string) => {
       if (insertError) throw insertError;
 
       const newMessage = mapDbMessageToMessage(data);
-      // Don't add to local state here - let realtime handle it to avoid duplicates
 
       // Send Telegram notification for user messages
       if (!isAdmin) {
@@ -95,6 +97,7 @@ export const useSupportMessages = (userId?: string) => {
               userName: userName || 'مستخدم',
               userPhone: userPhone || 'غير محدد',
               message,
+              imageUrl,
             },
           });
         } catch (e) {

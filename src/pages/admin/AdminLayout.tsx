@@ -1,5 +1,5 @@
 import { Link, useLocation, Outlet } from 'react-router-dom';
-import { Cloud, Package, ShoppingBag, BarChart3, Home, Grid3X3, Settings } from 'lucide-react';
+import { Cloud, Package, ShoppingBag, BarChart3, Home, Grid3X3, Settings, MessageSquare } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
@@ -10,6 +10,7 @@ const AdminLayout = () => {
     { path: '/cloud-admin-panel', label: 'المنتجات', icon: Package, exact: true },
     { path: '/cloud-admin-panel/orders', label: 'الطلبات', icon: ShoppingBag },
     { path: '/cloud-admin-panel/categories', label: 'الأقسام', icon: Grid3X3 },
+    { path: '/cloud-admin-panel/support', label: 'الدعم', icon: MessageSquare },
     { path: '/cloud-admin-panel/reports', label: 'التقارير', icon: BarChart3 },
     { path: '/cloud-admin-panel/settings', label: 'الإعدادات', icon: Settings },
   ];
@@ -112,17 +113,17 @@ const AdminLayout = () => {
               </div>
               
               {/* Mobile Nav */}
-              <div className="flex gap-2 overflow-x-auto pb-1 -mx-4 px-4 scrollbar-hide">
+              <div className="flex gap-1 overflow-x-auto pb-1 -mx-4 px-4 scrollbar-hide">
                 {navItems.map((item) => (
                   <Link key={item.path} to={item.path}>
                     <Button
                       variant={isActive(item.path, item.exact) ? 'default' : 'outline'}
                       size="sm"
-                      className="gap-2 whitespace-nowrap shrink-0"
+                      className="gap-1 whitespace-nowrap shrink-0 text-xs px-2"
                       style={{ borderRadius: '20px' }}
                     >
-                      <item.icon size={16} />
-                      {item.label}
+                      <item.icon size={14} />
+                      <span className="hidden xs:inline">{item.label}</span>
                     </Button>
                   </Link>
                 ))}

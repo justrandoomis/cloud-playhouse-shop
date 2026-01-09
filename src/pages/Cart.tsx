@@ -51,6 +51,9 @@ const Cart = () => {
   const [itemNotes, setItemNotes] = useState<Record<string, string>>({});
   const [openNoteItems, setOpenNoteItems] = useState<Record<string, boolean>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showConfirmDialog, setShowConfirmDialog] = useState(false);
+  const [orderSuccess, setOrderSuccess] = useState(false);
+  const [successOrderId, setSuccessOrderId] = useState('');
 
   const subtotal = getCartTotal();
   const deliveryPrice = selectedAddress ? getDeliveryPrice(selectedAddress.province) : 0;
@@ -68,7 +71,7 @@ const Cart = () => {
     setOpenNoteItems(prev => ({ ...prev, [itemKey]: !prev[itemKey] }));
   };
 
-  const handleSubmitOrder = async () => {
+  const handleConfirmOrder = () => {
     if (!selectedAddress) {
       toast({
         title: 'خطأ',
@@ -87,6 +90,11 @@ const Cart = () => {
       return;
     }
 
+    setShowConfirmDialog(true);
+  };
+
+  const handleSubmitOrder = async () => {
+    setShowConfirmDialog(false);
     setIsSubmitting(true);
 
     try {
@@ -169,12 +177,8 @@ const Cart = () => {
       setOrderNotes('');
       setItemNotes({});
       
-      toast({
-        title: 'تم إرسال الطلب بنجاح!',
-        description: `رقم الطلب: ${orderId}`,
-      });
-      
-      navigate('/');
+      setSuccessOrderId(orderId);
+      setOrderSuccess(true);
     } catch (error: any) {
       console.error('Order submission error:', error);
       toast({
@@ -186,6 +190,38 @@ const Cart = () => {
       setIsSubmitting(false);
     }
   };
+
+  // Success screen
+  if (orderSuccess) {
+    return (
+      <div className="min-h-screen relative">
+        <CloudBackground />
+        <Header />
+        <main className="relative z-10 container mx-auto px-4 py-8">
+          <Card className="max-w-md mx-auto text-center py-12" style={{ borderRadius: '25px' }}>
+            <CardContent className="space-y-6">
+              <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto">
+                <CheckCircle size={48} className="text-green-600" />
+              </div>
+              <div>
+                <h2 className="text-2xl font-bold text-foreground mb-2">تم إرسال طلبك بنجاح!</h2>
+                <p className="text-muted-foreground">رقم الطلب: {successOrderId}</p>
+              </div>
+              <p className="text-sm text-muted-foreground">
+                سنتواصل معك قريباً لتأكيد الطلب والتوصيل
+              </p>
+              <Link to="/">
+                <Button size="lg" style={{ borderRadius: '20px' }}>
+                  العودة للتسوق
+                </Button>
+              </Link>
+            </CardContent>
+          </Card>
+        </main>
+        <SupportChat />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen relative">
@@ -378,17 +414,59 @@ const Cart = () => {
                   <Button
                     className="w-full mt-4"
                     size="lg"
-                    onClick={handleSubmitOrder}
+                    onClick={handleConfirmOrder}
                     disabled={isSubmitting || !selectedAddress}
                     style={{ borderRadius: '20px' }}
                   >
-                    {isSubmitting ? 'جاري الإرسال...' : 'تأكيد الطلب'}
+                    {isSubmitting ? (
+                      <>
+                        <Loader2 className="ml-2 h-4 w-4 animate-spin" />
+                        جاري الإرسال...
+                      </>
+                    ) : (
+                      'تأكيد الطلب'
+                    )}
                   </Button>
                 </CardContent>
               </Card>
             </div>
           </div>
         )}
+
+        {/* Confirm Order Dialog */}
+        <AlertDialog open={showConfirmDialog} onOpenChange={setShowConfirmDialog}>
+          <AlertDialogContent style={{ borderRadius: '25px' }}>
+            <AlertDialogHeader>
+              <AlertDialogTitle>تأكيد الطلب</AlertDialogTitle>
+              <AlertDialogDescription className="space-y-2">
+                <p>هل أنت متأكد من إتمام الطلب؟</p>
+                <div className="bg-muted p-3 mt-3" style={{ borderRadius: '12px' }}>
+                  <div className="flex justify-between text-sm">
+                    <span>عدد المنتجات:</span>
+                    <span className="font-medium">{cart.reduce((sum, item) => sum + item.quantity, 0)}</span>
+                  </div>
+                  <div className="flex justify-between text-sm mt-1">
+                    <span>الإجمالي:</span>
+                    <span className="font-bold text-primary">{total.toLocaleString()} د.ع</span>
+                  </div>
+                  <div className="flex justify-between text-sm mt-1">
+                    <span>التوصيل إلى:</span>
+                    <span className="font-medium">{selectedAddress?.province}</span>
+                  </div>
+                </div>
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter className="gap-2">
+              <AlertDialogCancel style={{ borderRadius: '12px' }}>إلغاء</AlertDialogCancel>
+              <AlertDialogAction 
+                onClick={handleSubmitOrder}
+                style={{ borderRadius: '12px' }}
+              >
+                تأكيد وإرسال الطلب
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </main>
       
       <SupportChat />

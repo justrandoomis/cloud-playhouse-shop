@@ -6,7 +6,7 @@ const corsHeaders = {
 };
 
 interface OrderNotification {
-  type?: 'order' | 'support_message';
+  type?: 'order' | 'support_message' | 'special_order';
   orderId?: string;
   customerName?: string;
   customerPhone?: string;
@@ -23,6 +23,10 @@ interface OrderNotification {
   userName?: string;
   userPhone?: string;
   message?: string;
+  // For special orders
+  orderNumber?: string;
+  description?: string;
+  referenceLink?: string;
 }
 
 const handler = async (req: Request): Promise<Response> => {
@@ -58,6 +62,24 @@ const handler = async (req: Request): Promise<Response> => {
 
 💬 *الرسالة:*
 ${data.message}
+
+⏰ *الوقت:* ${new Date().toLocaleString('ar-IQ')}
+      `.trim();
+    } else if (data.type === 'special_order') {
+      // Special order notification
+      message = `
+📋 *طلب خاص جديد*
+
+📌 *رقم الطلب:* \`${data.orderNumber}\`
+
+👤 *معلومات العميل:*
+• الاسم: ${data.customerName}
+• الهاتف: ${data.customerPhone}
+
+📝 *الوصف:*
+${data.description || 'لا يوجد وصف'}
+
+🔗 *رابط المنتج:* ${data.referenceLink || 'لا يوجد'}
 
 ⏰ *الوقت:* ${new Date().toLocaleString('ar-IQ')}
       `.trim();

@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ShoppingCart, Cloud, User, MapPin, LogIn, LogOut } from 'lucide-react';
+import { ShoppingCart, Cloud, User, MapPin, LogIn, LogOut, Heart } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useStore } from '@/context/StoreContext';
 import { useAuth } from '@/hooks/useAuth';
+import { useFavorites } from '@/hooks/useFavorites';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -21,6 +22,7 @@ const Header = () => {
   const navigate = useNavigate();
   const { getCartItemsCount } = useStore();
   const { user, isAdmin, signOut } = useAuth();
+  const { favoritesCount } = useFavorites();
   const itemsCount = getCartItemsCount();
   const [showAuthSheet, setShowAuthSheet] = useState(false);
 
@@ -55,6 +57,13 @@ const Header = () => {
           <nav className="flex items-center gap-1 sm:gap-2 shrink-0">
             {/* Notifications */}
             <NotificationDropdown />
+            
+            {/* Favorites */}
+            <Link to="/favorites">
+              <Button variant="ghost" size="icon" className="p-0 h-auto w-auto">
+                <CloudIcon icon={Heart} size={18} badge={favoritesCount} />
+              </Button>
+            </Link>
             
             {/* Cart */}
             <Link to="/cart">

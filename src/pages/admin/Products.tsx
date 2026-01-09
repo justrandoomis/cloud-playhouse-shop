@@ -406,14 +406,13 @@ const Products = () => {
                 </div>
               </div>
 
-              {/* Image Upload */}
+              {/* Image Upload - No limit */}
               <div>
-                <Label>صور المنتج</Label>
+                <Label>صور المنتج (بدون حد)</Label>
                 <div className="mt-2">
                   <ImageUploader
                     images={productImages}
                     onImagesChange={setProductImages}
-                    maxImages={5}
                   />
                 </div>
               </div>

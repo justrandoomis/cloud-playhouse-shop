@@ -1,6 +1,7 @@
-import React, { createContext, useContext, useState, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { Product, CartItem, Order, DeliveryAddress, Notification, IRAQI_PROVINCES } from '@/types';
-import { mockProducts, mockOrders } from '@/data/mockData';
+import { mockOrders } from '@/data/mockData';
+import { supabase } from '@/integrations/supabase/client';
 
 interface StoreContextType {
   products: Product[];
@@ -48,8 +49,35 @@ interface StoreContextType {
 const StoreContext = createContext<StoreContextType | undefined>(undefined);
 
 export const StoreProvider = ({ children }: { children: ReactNode }) => {
-  const [products, setProducts] = useState<Product[]>(mockProducts);
+  const [products, setProducts] = useState<Product[]>([]);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+
+  // Fetch products from database
+  useEffect(() => {
+    const fetchProducts = async () => {
+      const { data, error } = await supabase
+        .from('products')
+        .select('*')
+        .order('created_at', { ascending: false });
+      
+      if (!error && data) {
+        setProducts(data.map((p: any) => ({
+          id: p.id,
+          name: p.name,
+          description: p.description || '',
+          price: Number(p.price),
+          cost: Number(p.cost),
+          image: p.image || '/placeholder.svg',
+          images: p.images || [],
+          category: p.category,
+          stock: p.stock || 0,
+          createdAt: new Date(p.created_at),
+          variants: p.variants || [],
+        })));
+      }
+    };
+    fetchProducts();
+  }, []);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [orders, setOrders] = useState<Order[]>(mockOrders);
   const [addresses, setAddresses] = useState<DeliveryAddress[]>([]);

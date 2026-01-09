@@ -74,54 +74,58 @@ const BannerCarousel = () => {
 
   return (
     <div 
-      className="relative w-full h-40 sm:h-48 md:h-64 lg:h-80 mb-8 overflow-hidden group mx-auto"
-      style={{ borderRadius: '20px', maxWidth: '100%' }}
+      className="relative w-full mb-8 overflow-hidden group mx-auto"
+      style={{ borderRadius: '20px' }}
       onMouseEnter={() => setIsAutoPlaying(false)}
       onMouseLeave={() => setIsAutoPlaying(true)}
     >
       {/* Slides */}
       <div 
-        className="flex h-full transition-transform duration-500 ease-out"
+        className="flex transition-transform duration-500 ease-out"
         style={{ transform: `translateX(${currentIndex * 100}%)` }}
       >
         {activeBanners.map((banner, index) => (
           <div 
             key={banner.id}
-            className={`min-w-full h-full relative shrink-0 ${banner.linkUrl ? 'cursor-pointer' : ''}`}
+            className={`min-w-full relative shrink-0 ${banner.linkUrl ? 'cursor-pointer' : ''}`}
             style={{ transform: `translateX(-${index * 100}%)` }}
             onClick={() => handleBannerClick(banner)}
           >
-            <img 
-              src={banner.imageUrl}
-              alt={banner.title}
-              className="w-full h-full object-cover"
-            />
-            {/* Overlay */}
-            <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
-            
-            {/* Content */}
-            <div className="absolute bottom-0 right-0 left-0 p-6 text-white text-right">
-              <h2 className="text-2xl md:text-3xl font-bold mb-2">{banner.title}</h2>
-              {banner.subtitle && (
-                <p className="text-sm md:text-base opacity-90">{banner.subtitle}</p>
-              )}
-              {banner.linkUrl && (
-                <div 
-                  className="inline-flex items-center gap-2 mt-3 px-4 py-2 bg-primary text-primary-foreground font-medium hover:bg-primary/90 transition-colors"
-                  style={{ borderRadius: '15px' }}
-                >
-                  {banner.linkUrl.startsWith('coupon:') ? (
-                    <>
-                      <Copy size={16} />
-                      نسخ الكوبون
-                    </>
-                  ) : banner.linkUrl.startsWith('product:') ? (
-                    'عرض المنتج'
-                  ) : (
-                    'اكتشف المزيد'
-                  )}
-                </div>
-              )}
+            {/* Responsive aspect ratio container */}
+            <div className="relative w-full" style={{ paddingBottom: '40%', minHeight: '160px', maxHeight: '320px' }}>
+              <img 
+                src={banner.imageUrl}
+                alt={banner.title}
+                className="absolute inset-0 w-full h-full object-cover"
+              />
+              {/* Overlay */}
+              <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
+              
+              {/* Content */}
+              <div className="absolute bottom-0 right-0 left-0 p-3 sm:p-6 text-white text-right">
+                <h2 className="text-lg sm:text-2xl md:text-3xl font-bold mb-1 sm:mb-2 line-clamp-1">{banner.title}</h2>
+                {banner.subtitle && (
+                  <p className="text-xs sm:text-sm md:text-base opacity-90 line-clamp-1">{banner.subtitle}</p>
+                )}
+                {banner.linkUrl && (
+                  <div 
+                    className="inline-flex items-center gap-1 sm:gap-2 mt-2 sm:mt-3 px-3 sm:px-4 py-1.5 sm:py-2 bg-primary text-primary-foreground text-xs sm:text-sm font-medium hover:bg-primary/90 transition-colors"
+                    style={{ borderRadius: '15px' }}
+                  >
+                    {banner.linkUrl.startsWith('coupon:') ? (
+                      <>
+                        <Copy size={14} />
+                        <span className="hidden xs:inline">نسخ الكوبون</span>
+                        <span className="xs:hidden">نسخ</span>
+                      </>
+                    ) : banner.linkUrl.startsWith('product:') ? (
+                      'عرض المنتج'
+                    ) : (
+                      'اكتشف المزيد'
+                    )}
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         ))}

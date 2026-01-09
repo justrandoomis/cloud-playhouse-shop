@@ -41,18 +41,7 @@ const ProductCard = ({ product, onViewDetails }: ProductCardProps) => {
           }}
         />
         
-        {/* Stock badge */}
-        {product.stock < 10 && product.stock > 0 && (
-          <div 
-            className="absolute top-3 left-3 bg-warning/90 text-warning-foreground text-xs px-3 py-1"
-            style={{
-              borderRadius: '50% 50% 50% 50% / 40% 40% 40% 40%',
-            }}
-          >
-            متبقي {product.stock} فقط
-          </div>
-        )}
-        
+        {/* Out of stock badge only */}
         {product.stock === 0 && (
           <div 
             className="absolute top-3 left-3 bg-destructive/90 text-destructive-foreground text-xs px-3 py-1"
@@ -81,9 +70,16 @@ const ProductCard = ({ product, onViewDetails }: ProductCardProps) => {
           {product.name}
         </h3>
         
-        <p className="text-muted-foreground text-xs sm:text-sm mb-2 sm:mb-4 line-clamp-2 hidden sm:block">
+        <p className="text-muted-foreground text-xs sm:text-sm mb-2 sm:mb-3 line-clamp-2 hidden sm:block">
           {product.description}
         </p>
+
+        {/* Stock info at bottom */}
+        {product.stock > 0 && product.stock < 10 && (
+          <div className="mb-2 text-xs text-warning font-medium">
+            متبقي {product.stock} فقط
+          </div>
+        )}
         
         <div className="flex items-center justify-between gap-1">
           <span className="text-sm sm:text-xl font-bold text-primary">

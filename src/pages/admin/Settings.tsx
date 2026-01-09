@@ -15,7 +15,8 @@ import {
   Upload,
   Loader2,
   Package,
-  Copy
+  Copy,
+  Pencil
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -101,6 +102,7 @@ const Settings = () => {
 
   // Banners State
   const [bannerDialogOpen, setBannerDialogOpen] = useState(false);
+  const [editingBanner, setEditingBanner] = useState<typeof banners[0] | null>(null);
   const [newBanner, setNewBanner] = useState({
     title: '',
     subtitle: '',
@@ -187,18 +189,63 @@ const Settings = () => {
       linkUrl = `coupon:${newBanner.couponCode}`;
     }
     
-    const result = await addBanner({
-      title: newBanner.title,
-      subtitle: newBanner.subtitle || undefined,
-      imageUrl: newBanner.imageUrl,
-      linkUrl: linkUrl || undefined,
-      isActive: true,
-    });
-    if (result.success) {
-      setNewBanner({ title: '', subtitle: '', imageUrl: '', linkType: 'none', linkProductId: '', couponCode: '' });
-      setBannerDialogOpen(false);
-      toast({ title: 'تم إضافة الإعلان بنجاح' });
+    if (editingBanner) {
+      // Update existing banner
+      const result = await updateBanner(editingBanner.id, {
+        title: newBanner.title,
+        subtitle: newBanner.subtitle || undefined,
+        imageUrl: newBanner.imageUrl,
+        linkUrl: linkUrl || undefined,
+      });
+      if (result.success) {
+        resetBannerForm();
+        toast({ title: 'تم تحديث الإعلان بنجاح' });
+      }
+    } else {
+      // Add new banner
+      const result = await addBanner({
+        title: newBanner.title,
+        subtitle: newBanner.subtitle || undefined,
+        imageUrl: newBanner.imageUrl,
+        linkUrl: linkUrl || undefined,
+        isActive: true,
+      });
+      if (result.success) {
+        resetBannerForm();
+        toast({ title: 'تم إضافة الإعلان بنجاح' });
+      }
     }
+  };
+
+  const resetBannerForm = () => {
+    setNewBanner({ title: '', subtitle: '', imageUrl: '', linkType: 'none', linkProductId: '', couponCode: '' });
+    setEditingBanner(null);
+    setBannerDialogOpen(false);
+  };
+
+  const openEditBanner = (banner: typeof banners[0]) => {
+    setEditingBanner(banner);
+    let linkType: 'none' | 'product' | 'coupon' = 'none';
+    let linkProductId = '';
+    let couponCode = '';
+    
+    if (banner.linkUrl?.startsWith('product:')) {
+      linkType = 'product';
+      linkProductId = banner.linkUrl.replace('product:', '');
+    } else if (banner.linkUrl?.startsWith('coupon:')) {
+      linkType = 'coupon';
+      couponCode = banner.linkUrl.replace('coupon:', '');
+    }
+    
+    setNewBanner({
+      title: banner.title,
+      subtitle: banner.subtitle || '',
+      imageUrl: banner.imageUrl,
+      linkType,
+      linkProductId,
+      couponCode,
+    });
+    setBannerDialogOpen(true);
   };
 
   const toggleBannerStatus = async (id: string) => {
@@ -446,16 +493,19 @@ const Settings = () => {
                 </CardTitle>
                 <CardDescription>إدارة البانرات الإعلانية</CardDescription>
               </div>
-              <Dialog open={bannerDialogOpen} onOpenChange={setBannerDialogOpen}>
+              <Dialog open={bannerDialogOpen} onOpenChange={(open) => {
+                if (!open) resetBannerForm();
+                setBannerDialogOpen(open);
+              }}>
                 <DialogTrigger asChild>
-                  <Button className="gap-2" style={{ borderRadius: '15px' }}>
+                  <Button className="gap-2" style={{ borderRadius: '15px' }} onClick={() => { setEditingBanner(null); setNewBanner({ title: '', subtitle: '', imageUrl: '', linkType: 'none', linkProductId: '', couponCode: '' }); }}>
                     <Plus size={18} />
                     إضافة إعلان
                   </Button>
                 </DialogTrigger>
                 <DialogContent style={{ borderRadius: '25px' }} className="max-w-md">
                   <DialogHeader>
-                    <DialogTitle>إضافة إعلان جديد</DialogTitle>
+                    <DialogTitle>{editingBanner ? 'تعديل الإعلان' : 'إضافة إعلان جديد'}</DialogTitle>
                   </DialogHeader>
                   <div className="space-y-4 py-4">
                     <div>
@@ -508,7 +558,7 @@ const Settings = () => {
                         <Input value={newBanner.couponCode} onChange={(e) => setNewBanner({ ...newBanner, couponCode: e.target.value.toUpperCase() })} placeholder="SUMMER20" className="mt-1" style={{ borderRadius: '12px' }} />
                       </div>
                     )}
-                    <Button onClick={handleAddBannerSubmit} className="w-full" style={{ borderRadius: '15px' }} disabled={uploading}>إضافة الإعلان</Button>
+                    <Button onClick={handleAddBannerSubmit} className="w-full" style={{ borderRadius: '15px' }} disabled={uploading}>{editingBanner ? 'تحديث الإعلان' : 'إضافة الإعلان'}</Button>
                   </div>
                 </DialogContent>
               </Dialog>
@@ -540,21 +590,26 @@ const Settings = () => {
                             <Switch checked={banner.isActive} onCheckedChange={() => toggleBannerStatus(banner.id)} />
                             <span className="text-sm text-muted-foreground">{banner.isActive ? 'فعال' : 'معطل'}</span>
                           </div>
-                          <AlertDialog>
-                            <AlertDialogTrigger asChild>
-                              <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive"><Trash2 size={18} /></Button>
-                            </AlertDialogTrigger>
-                            <AlertDialogContent style={{ borderRadius: '25px' }}>
-                              <AlertDialogHeader>
-                                <AlertDialogTitle>حذف الإعلان</AlertDialogTitle>
-                                <AlertDialogDescription>هل أنت متأكد من حذف إعلان "{banner.title}"؟</AlertDialogDescription>
-                              </AlertDialogHeader>
-                              <AlertDialogFooter>
-                                <AlertDialogCancel style={{ borderRadius: '12px' }}>إلغاء</AlertDialogCancel>
-                                <AlertDialogAction onClick={() => handleDeleteBanner(banner.id)} className="bg-destructive hover:bg-destructive/90" style={{ borderRadius: '12px' }}>حذف</AlertDialogAction>
-                              </AlertDialogFooter>
-                            </AlertDialogContent>
-                          </AlertDialog>
+                          <div className="flex items-center gap-1">
+                            <Button variant="ghost" size="icon" onClick={() => openEditBanner(banner)}>
+                              <Pencil size={16} />
+                            </Button>
+                            <AlertDialog>
+                              <AlertDialogTrigger asChild>
+                                <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive"><Trash2 size={18} /></Button>
+                              </AlertDialogTrigger>
+                              <AlertDialogContent style={{ borderRadius: '25px' }}>
+                                <AlertDialogHeader>
+                                  <AlertDialogTitle>حذف الإعلان</AlertDialogTitle>
+                                  <AlertDialogDescription>هل أنت متأكد من حذف إعلان "{banner.title}"؟</AlertDialogDescription>
+                                </AlertDialogHeader>
+                                <AlertDialogFooter>
+                                  <AlertDialogCancel style={{ borderRadius: '12px' }}>إلغاء</AlertDialogCancel>
+                                  <AlertDialogAction onClick={() => handleDeleteBanner(banner.id)} className="bg-destructive hover:bg-destructive/90" style={{ borderRadius: '12px' }}>حذف</AlertDialogAction>
+                                </AlertDialogFooter>
+                              </AlertDialogContent>
+                            </AlertDialog>
+                          </div>
                         </div>
                       </CardContent>
                     </Card>

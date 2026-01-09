@@ -256,9 +256,7 @@ const Customers = () => {
 
       {/* Customers List */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {filteredCustomers.map((customer) => {
-          const customerOrders = getCustomerOrders(customer.phone);
-          return (
+        {filteredCustomers.map((customer) => (
             <Card key={customer.id} style={{ borderRadius: '20px' }}>
               <CardContent className="p-4">
                 <div className="flex justify-between items-start mb-3">
@@ -328,8 +326,7 @@ const Customers = () => {
                 </div>
               </CardContent>
             </Card>
-          );
-        })}
+        ))}
       </div>
 
       {filteredCustomers.length === 0 && (

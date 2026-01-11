@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ShoppingCart, Cloud, User, MapPin, LogIn, LogOut, Heart } from 'lucide-react';
+import { ShoppingCart, Cloud, User, LogIn, LogOut, Heart, MapPin } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useStore } from '@/context/StoreContext';
 import { useAuth } from '@/hooks/useAuth';
@@ -14,7 +14,6 @@ import {
   DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
 import SmartSearch from './SmartSearch';
-import NotificationDropdown from './NotificationDropdown';
 import CloudIcon from './CloudIcon';
 import AuthSheet from './AuthSheet';
 import LanguageSwitcher from './LanguageSwitcher';
@@ -58,13 +57,8 @@ const Header = () => {
 
           {/* Navigation */}
           <nav className="flex items-center gap-0.5 sm:gap-1 shrink-0">
-            {/* Language Switcher - smaller on mobile */}
-            <div className="hidden sm:block">
-              <LanguageSwitcher />
-            </div>
-            
-            {/* Notifications */}
-            <NotificationDropdown />
+            {/* Language Switcher */}
+            <LanguageSwitcher />
             
             {/* Cart */}
             <Link to="/cart">
@@ -72,11 +66,6 @@ const Header = () => {
                 <CloudIcon icon={ShoppingCart} size={16} badge={itemsCount} />
               </Button>
             </Link>
-            
-            {/* Language Switcher - mobile only inside menu */}
-            <div className="sm:hidden">
-              <LanguageSwitcher />
-            </div>
             
             {/* Account Settings - With Favorites inside */}
             <DropdownMenu>

@@ -7,7 +7,6 @@ import { StoreProvider } from "@/context/StoreContext";
 import { LanguageProvider } from "@/context/LanguageContext";
 import { AuthProvider } from "@/hooks/useAuth";
 import ProtectedRoute from "@/components/ProtectedRoute";
-import MusicPlayer from "@/components/MusicPlayer";
 import Index from "./pages/Index";
 import Cart from "./pages/Cart";
 import Profile from "./pages/Profile";
@@ -66,7 +65,6 @@ const App = () => (
                 </Route>
                 <Route path="*" element={<NotFound />} />
               </Routes>
-              <MusicPlayer />
             </BrowserRouter>
           </TooltipProvider>
         </StoreProvider>

@@ -8,6 +8,7 @@ import CategoryFilter from '@/components/CategoryFilter';
 import SupportChat from '@/components/SupportChat';
 import SpecialOrderButton from '@/components/SpecialOrderButton';
 import BannerCarousel from '@/components/BannerCarousel';
+import FloatingButtons from '@/components/FloatingButtons';
 import { useProducts } from '@/hooks/useProducts';
 import { Product } from '@/types';
 import { useStore } from '@/context/StoreContext';
@@ -86,6 +87,7 @@ const Index = () => {
       </main>
 
       <ProductSheet product={selectedProduct} isOpen={isSheetOpen} onClose={handleCloseSheet} />
+      <FloatingButtons />
       <SupportChat />
       <SpecialOrderButton />
     </div>

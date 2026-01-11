@@ -9,10 +9,10 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { useLanguage, Language } from '@/context/LanguageContext';
 
-const languages: { code: Language; name: string; flag: string }[] = [
-  { code: 'ar', name: 'العربية', flag: '🇮🇶' },
-  { code: 'ku', name: 'کوردی', flag: '🟢' },
-  { code: 'en', name: 'English', flag: '🇬🇧' },
+const languages: { code: Language; name: string; short: string }[] = [
+  { code: 'ar', name: 'العربية', short: 'ع' },
+  { code: 'ku', name: 'کوردی', short: 'ک' },
+  { code: 'en', name: 'English', short: 'En' },
 ];
 
 const LanguageSwitcher = () => {
@@ -25,17 +25,16 @@ const LanguageSwitcher = () => {
       <DropdownMenuTrigger asChild>
         <Button 
           variant="ghost" 
-          size="sm" 
-          className="gap-2 h-8 px-2"
-          style={{ borderRadius: '20px' }}
+          size="icon"
+          className="h-8 w-8 text-xs font-bold"
+          style={{ borderRadius: '50%' }}
         >
-          <span className="text-base">{currentLang?.flag}</span>
-          <Globe size={14} />
+          {currentLang?.short}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent 
         align="end" 
-        className="bg-card min-w-[120px]"
+        className="bg-card min-w-[100px]"
         style={{ borderRadius: '15px' }}
       >
         {languages.map((lang) => (
@@ -44,7 +43,7 @@ const LanguageSwitcher = () => {
             onClick={() => setLanguage(lang.code)}
             className={`gap-2 cursor-pointer ${language === lang.code ? 'bg-primary/10' : ''}`}
           >
-            <span className="text-base">{lang.flag}</span>
+            <span className="font-bold text-xs">{lang.short}</span>
             <span>{lang.name}</span>
           </DropdownMenuItem>
         ))}

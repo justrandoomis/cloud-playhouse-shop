@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { useStore } from '@/context/StoreContext';
 import { useAuth } from '@/hooks/useAuth';
 import { useFavorites } from '@/hooks/useFavorites';
+import { useLanguage } from '@/context/LanguageContext';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -16,6 +17,7 @@ import SmartSearch from './SmartSearch';
 import NotificationDropdown from './NotificationDropdown';
 import CloudIcon from './CloudIcon';
 import AuthSheet from './AuthSheet';
+import LanguageSwitcher from './LanguageSwitcher';
 import { Product } from '@/types';
 
 const Header = () => {
@@ -23,6 +25,7 @@ const Header = () => {
   const { getCartItemsCount } = useStore();
   const { user, isAdmin, signOut } = useAuth();
   const { favoritesCount } = useFavorites();
+  const { t } = useLanguage();
   const itemsCount = getCartItemsCount();
   const [showAuthSheet, setShowAuthSheet] = useState(false);
 
@@ -55,6 +58,9 @@ const Header = () => {
 
           {/* Navigation */}
           <nav className="flex items-center gap-1 sm:gap-2 shrink-0">
+            {/* Language Switcher */}
+            <LanguageSwitcher />
+            
             {/* Notifications */}
             <NotificationDropdown />
             
@@ -82,26 +88,20 @@ const Header = () => {
                     <DropdownMenuItem asChild>
                       <Link to="/profile?tab=profile" className="flex items-center gap-2 cursor-pointer">
                         <User size={16} className="text-primary" />
-                        حسابي
+                        {t('myAccount')}
                       </Link>
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem asChild>
                       <Link to="/profile?tab=orders" className="flex items-center gap-2 cursor-pointer">
                         <ShoppingCart size={16} className="text-primary" />
-                        طلباتي
-                        {favoritesCount > 0 && (
-                          <span className="mr-auto text-xs text-muted-foreground flex items-center gap-1">
-                            <Heart size={12} className="text-destructive fill-destructive" />
-                            {favoritesCount}
-                          </span>
-                        )}
+                        {t('myOrders')}
                       </Link>
                     </DropdownMenuItem>
                     <DropdownMenuItem asChild>
                       <Link to="/favorites" className="flex items-center gap-2 cursor-pointer">
                         <Heart size={16} className="text-destructive" />
-                        المفضلة
+                        {t('favorites')}
                         {favoritesCount > 0 && (
                           <span className="mr-auto bg-destructive/10 text-destructive text-xs px-2 py-0.5 rounded-full">
                             {favoritesCount}
@@ -112,7 +112,7 @@ const Header = () => {
                     <DropdownMenuItem asChild>
                       <Link to="/profile?tab=addresses" className="flex items-center gap-2 cursor-pointer">
                         <MapPin size={16} className="text-primary" />
-                        العناوين
+                        {t('addresses')}
                       </Link>
                     </DropdownMenuItem>
                     {isAdmin && (
@@ -121,7 +121,7 @@ const Header = () => {
                         <DropdownMenuItem asChild>
                           <Link to="/cloud-admin-panel" className="flex items-center gap-2 cursor-pointer">
                             <Cloud size={16} className="text-primary fill-primary/20" />
-                            لوحة التحكم
+                            {t('controlPanel')}
                           </Link>
                         </DropdownMenuItem>
                       </>
@@ -132,7 +132,7 @@ const Header = () => {
                       className="flex items-center gap-2 cursor-pointer text-destructive"
                     >
                       <LogOut size={16} />
-                      تسجيل الخروج
+                      {t('logout')}
                     </DropdownMenuItem>
                   </>
                 ) : (
@@ -141,7 +141,7 @@ const Header = () => {
                     className="flex items-center gap-2 cursor-pointer"
                   >
                     <LogIn size={16} className="text-primary" />
-                    تسجيل الدخول
+                    {t('login')}
                   </DropdownMenuItem>
                 )}
               </DropdownMenuContent>

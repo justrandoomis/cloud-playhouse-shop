@@ -101,16 +101,8 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
     }
   }, [cart]);
   const [addresses, setAddresses] = useState<DeliveryAddress[]>([]);
-  const [notifications, setNotifications] = useState<Notification[]>([
-    {
-      id: '1',
-      title: 'مرحباً بك!',
-      message: 'أهلاً بك في Cute Smile، استمتع بالتسوق!',
-      type: 'system',
-      read: false,
-      createdAt: new Date(),
-    },
-  ]);
+  // Start with no default notifications - only real ones should appear
+  const [notifications, setNotifications] = useState<Notification[]>([]);
   const [deliveryPrices, setDeliveryPrices] = useState<Record<string, number>>(IRAQI_PROVINCES);
   const [searchQuery, setSearchQuery] = useState('');
 

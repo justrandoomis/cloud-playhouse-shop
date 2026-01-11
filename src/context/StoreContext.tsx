@@ -78,8 +78,28 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
     };
     fetchProducts();
   }, []);
-  const [cart, setCart] = useState<CartItem[]>([]);
+  // Load cart from localStorage for non-logged-in users
+  const [cart, setCart] = useState<CartItem[]>(() => {
+    try {
+      const savedCart = localStorage.getItem('cute_smile_cart');
+      if (savedCart) {
+        return JSON.parse(savedCart);
+      }
+    } catch (error) {
+      console.error('Error loading cart from localStorage:', error);
+    }
+    return [];
+  });
   const [orders, setOrders] = useState<Order[]>(mockOrders);
+
+  // Save cart to localStorage whenever it changes
+  useEffect(() => {
+    try {
+      localStorage.setItem('cute_smile_cart', JSON.stringify(cart));
+    } catch (error) {
+      console.error('Error saving cart to localStorage:', error);
+    }
+  }, [cart]);
   const [addresses, setAddresses] = useState<DeliveryAddress[]>([]);
   const [notifications, setNotifications] = useState<Notification[]>([
     {

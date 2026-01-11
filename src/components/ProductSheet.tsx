@@ -17,25 +17,44 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
   const { addToCart, cart, updateCartQuantity } = useStore();
   const { isFavorite, toggleFavorite } = useFavorites();
   const { toast } = useToast();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [isClosing, setIsClosing] = useState(false);
   const [isVisible, setIsVisible] = useState(false);
   const [dragY, setDragY] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
   const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(null);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
-  const [canDrag, setCanDrag] = useState(true);
   const [quantity, setQuantity] = useState(1);
   const [isAddingToCart, setIsAddingToCart] = useState(false);
   const [showFullDescription, setShowFullDescription] = useState(false);
   const sheetRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const closeTimeoutRef = useRef<number | null>(null);
+  const startYRef = useRef<number>(0);
+  const scrollTopRef = useRef<number>(0);
+
+  // Get translated product name based on language
+  const getProductName = () => {
+    if (!product) return '';
+    if (language === 'ku' && product.nameKu) return product.nameKu;
+    if (language === 'en' && product.nameEn) return product.nameEn;
+    return product.name;
+  };
+
+  // Get translated product description based on language
+  const getProductDescription = () => {
+    if (!product) return '';
+    if (language === 'ku' && product.descriptionKu) return product.descriptionKu;
+    if (language === 'en' && product.descriptionEn) return product.descriptionEn;
+    return product.description;
+  };
+
+  const productName = getProductName();
+  const productDescription = getProductDescription();
 
   // Handle visibility for animation
   useEffect(() => {
     if (isOpen) {
-      // Cancel any pending close timeout
       if (closeTimeoutRef.current) {
         clearTimeout(closeTimeoutRef.current);
         closeTimeoutRef.current = null;
@@ -44,7 +63,6 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
       setDragY(0);
       setIsDragging(false);
       
-      // Trigger animation after mount
       const timer = setTimeout(() => setIsVisible(true), 10);
       return () => clearTimeout(timer);
     }
@@ -122,7 +140,6 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
     
     closeTimeoutRef.current = window.setTimeout(() => {
       onClose();
-      // Reset after parent updates isOpen
       setTimeout(() => {
         setIsClosing(false);
         setDragY(0);
@@ -132,14 +149,12 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
     }, 300);
   };
 
-  // Handle browser back button - close sheet instead of navigating away
+  // Handle browser back button
   useEffect(() => {
     if (isOpen) {
-      // Push a dummy state to handle back button
       window.history.pushState({ productSheet: true }, '');
       
       const handlePopState = (e: PopStateEvent) => {
-        // If sheet is open and user pressed back, close the sheet
         if (isOpen && !isClosing) {
           e.preventDefault();
           handleClose();
@@ -160,33 +175,36 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
     }
   };
 
-  const startYRef = useRef<number>(0);
-
-  // Handle drag from the drag handle only
-  const handleDragStart = (e: React.TouchEvent) => {
+  // Handle drag from ANYWHERE on the sheet
+  const handleTouchStart = (e: React.TouchEvent) => {
     startYRef.current = e.touches[0].clientY;
-    setIsDragging(true);
+    scrollTopRef.current = contentRef.current?.scrollTop || 0;
   };
 
-  const handleDragMove = (e: React.TouchEvent) => {
-    if (!isDragging) return;
+  const handleTouchMove = (e: React.TouchEvent) => {
     const currentY = e.touches[0].clientY;
     const deltaY = currentY - startYRef.current;
+    const scrollTop = contentRef.current?.scrollTop || 0;
     
-    if (deltaY > 0) {
+    // Only start dragging if scrolled to top and dragging down
+    if (scrollTop <= 0 && deltaY > 0) {
+      if (!isDragging) {
+        setIsDragging(true);
+      }
       e.preventDefault();
-      const resistance = 0.6;
+      const resistance = 0.5;
       setDragY(deltaY * resistance);
     }
   };
 
-  const handleDragEnd = () => {
-    if (!isDragging) return;
-    setIsDragging(false);
-    if (dragY > 100) {
-      handleClose();
-    } else {
-      setDragY(0);
+  const handleTouchEnd = () => {
+    if (isDragging) {
+      if (dragY > 80) {
+        handleClose();
+      } else {
+        setDragY(0);
+      }
+      setIsDragging(false);
     }
     startYRef.current = 0;
   };
@@ -202,11 +220,10 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
   const handleAddToCart = async () => {
     if (!product) return;
     
-    // Check if variant selection is required
     if (product.variants && product.variants.length > 1 && !selectedVariant) {
       toast({
-        title: 'اختر اللون أو الخيار',
-        description: 'يرجى اختيار اللون أو الخيار قبل الإضافة للسلة',
+        title: t('selectColor'),
+        description: t('selectColor'),
         variant: 'destructive',
       });
       return;
@@ -214,17 +231,15 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
     
     setIsAddingToCart(true);
     
-    // Add multiple times based on quantity
     for (let i = 0; i < quantity; i++) {
       addToCart(product, selectedVariant || undefined);
     }
     
-    // Small delay for visual feedback
     await new Promise(resolve => setTimeout(resolve, 500));
     
     toast({
-      title: 'تم الإضافة إلى السلة',
-      description: `${product.name} × ${quantity}`,
+      title: t('addedToCart'),
+      description: `${productName} × ${quantity}`,
     });
     
     setIsAddingToCart(false);
@@ -274,7 +289,7 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
           className="text-card/80 animate-bounce group-hover:text-card transition-colors" 
         />
         <span className="text-card/60 text-sm mt-1 group-hover:text-card/80 transition-colors">
-          اسحب للأسفل للإغلاق
+          {t('dragToClose')}
         </span>
       </div>
 
@@ -291,16 +306,14 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
           borderRadius: '60% 60% 0 0 / 30px 30px 0 0',
           willChange: 'transform',
         }}
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={handleTouchEnd}
       >
-        {/* Drag handle - cloud shaped - ONLY this handles drag */}
-        <div 
-          className="drag-handle flex-shrink-0 bg-card z-10 pt-4 pb-2 cursor-grab active:cursor-grabbing"
-          onTouchStart={handleDragStart}
-          onTouchMove={handleDragMove}
-          onTouchEnd={handleDragEnd}
-        >
+        {/* Drag handle indicator */}
+        <div className="flex-shrink-0 bg-card z-10 pt-4 pb-2">
           <div 
-            className="w-16 h-2 bg-border mx-auto"
+            className="w-16 h-2 bg-border mx-auto cursor-grab active:cursor-grabbing"
             style={{
               borderRadius: '50% 50% 50% 50% / 100% 100% 0 0',
             }}
@@ -314,21 +327,19 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
           className="flex-1 overflow-y-auto overscroll-y-contain pb-8 px-4"
           style={{
             WebkitOverflowScrolling: 'touch',
-            touchAction: 'pan-y',
           }}
         >
-          {/* Product image carousel - square aspect ratio with padding */}
+          {/* Product image carousel */}
           <div className="relative w-full max-w-md mx-auto">
             <div 
               className="aspect-square w-full overflow-hidden relative rounded-2xl border border-border/50 bg-secondary/20"
             >
               <img
                 src={selectedVariant?.image || productImages[currentImageIndex]}
-                alt={product.name}
+                alt={productName}
                 className="w-full h-full object-contain p-2 transition-opacity duration-300"
               />
               
-              {/* Image navigation arrows */}
               {productImages.length > 1 && (
                 <>
                   <button
@@ -347,7 +358,6 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
               )}
             </div>
             
-            {/* Image thumbnails for multiple images */}
             {productImages.length > 1 && (
               <div className="flex justify-center gap-3 mt-4">
                 {productImages.map((img, index) => (
@@ -362,7 +372,7 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
                   >
                     <img 
                       src={img} 
-                      alt={`${product.name} - ${index + 1}`}
+                      alt={`${productName} - ${index + 1}`}
                       className="w-full h-full object-contain bg-secondary/30 p-1"
                     />
                   </button>
@@ -380,15 +390,15 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
             </div>
 
             <h2 className="text-2xl font-bold text-foreground mb-3">
-              {product.name}
+              {productName}
             </h2>
 
             {/* Description with show more */}
             <div className="mb-6">
-              <p className={`text-muted-foreground leading-relaxed ${!showFullDescription && product.description.length > 150 ? 'line-clamp-3' : ''}`}>
-                {product.description}
+              <p className={`text-muted-foreground leading-relaxed ${!showFullDescription && productDescription.length > 150 ? 'line-clamp-3' : ''}`}>
+                {productDescription}
               </p>
-              {product.description.length > 150 && (
+              {productDescription.length > 150 && (
                 <button
                   onClick={() => setShowFullDescription(!showFullDescription)}
                   className="text-primary text-sm mt-2 flex items-center gap-1 hover:underline"
@@ -396,12 +406,12 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
                   {showFullDescription ? (
                     <>
                       <ChevronUp size={14} />
-                      عرض أقل
+                      {t('showLess')}
                     </>
                   ) : (
                     <>
                       <ChevronDown size={14} />
-                      عرض المزيد
+                      {t('showMore')}
                     </>
                   )}
                 </button>
@@ -411,7 +421,7 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
             {/* Variants Selection */}
             {product.variants && product.variants.length > 0 && (
               <div className="mb-6">
-                <h3 className="text-sm font-medium text-foreground mb-3">اختر اللون:</h3>
+                <h3 className="text-sm font-medium text-foreground mb-3">{t('selectColor')}:</h3>
                 <div className="flex flex-wrap gap-3">
                   {product.variants.map((variant) => (
                     <button
@@ -441,14 +451,14 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
                         <Check size={14} className="text-primary" />
                       )}
                       {variant.stock === 0 && (
-                        <span className="text-xs text-destructive">(نفد)</span>
+                        <span className="text-xs text-destructive">({t('soldOut')})</span>
                       )}
                     </button>
                   ))}
                 </div>
                 {selectedVariant && (
                   <p className="text-xs text-muted-foreground mt-2">
-                    المتوفر: {selectedVariant.stock} قطعة | السعر: {selectedVariant.price.toLocaleString()} د.ع
+                    {t('available')}: {selectedVariant.stock} {t('pieces')} | {t('price')}: {selectedVariant.price.toLocaleString()} {t('currency')}
                   </p>
                 )}
               </div>
@@ -458,7 +468,7 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
             <div className="flex items-center gap-2 mb-6">
               <div className={`w-2 h-2 rounded-full ${currentStock > 10 ? 'bg-success' : currentStock > 0 ? 'bg-warning' : 'bg-destructive'}`} />
               <span className="text-sm text-muted-foreground">
-                {currentStock > 10 ? 'متوفر في المخزون' : currentStock > 0 ? `متبقي ${currentStock} فقط` : 'نفد المخزون'}
+                {currentStock > 10 ? t('available') : currentStock > 0 ? `${t('onlyLeft')} ${currentStock}` : t('outOfStock')}
               </span>
             </div>
 
@@ -471,9 +481,9 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
             >
               <div className="flex items-center justify-between">
                 <div>
-                  <span className="text-sm text-muted-foreground">السعر</span>
+                  <span className="text-sm text-muted-foreground">{t('price')}</span>
                   <p className="text-3xl font-bold text-primary">
-                    {currentPrice.toLocaleString()} <span className="text-lg">د.ع</span>
+                    {currentPrice.toLocaleString()} <span className="text-lg">{t('currency')}</span>
                   </p>
                 </div>
                 
@@ -491,10 +501,10 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
                 </Button>
               </div>
 
-              {/* Quantity selector - separate from add button */}
+              {/* Quantity selector */}
               {cartQuantity === 0 && (
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-muted-foreground">الكمية:</span>
+                  <span className="text-sm text-muted-foreground">{t('quantity')}:</span>
                   <div 
                     className="flex items-center gap-3 bg-card p-2"
                     style={{ borderRadius: '20px' }}
@@ -534,18 +544,18 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
                   {isAddingToCart ? (
                     <>
                       <Loader2 size={20} className="animate-spin" />
-                      جاري الإضافة...
+                      {t('adding')}
                     </>
                   ) : (
                     <>
                       <ShoppingCart size={20} />
-                      أضف للسلة
+                      {t('addToCart')}
                     </>
                   )}
                 </Button>
               ) : (
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-success">في السلة ({cartQuantity})</span>
+                  <span className="text-sm text-success">{t('inCart')} ({cartQuantity})</span>
                   <div 
                     className="flex items-center gap-3 bg-card p-2"
                     style={{ borderRadius: '20px' }}

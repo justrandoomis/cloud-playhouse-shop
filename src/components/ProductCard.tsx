@@ -26,16 +26,16 @@ const ProductCard = ({ product, onViewDetails }: ProductCardProps) => {
         borderRadius: '30px 30px 60% 60% / 30px 30px 40px 40px',
       }}
     >
-      <div className="relative overflow-hidden aspect-square">
+      <div className="relative overflow-hidden aspect-square bg-secondary/20">
         <img
           src={product.image}
           alt={product.name}
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
         />
         
-        {/* Cloud-shaped bottom transition */}
+        {/* Cloud-shaped bottom transition - seamless */}
         <div 
-          className="absolute -bottom-1 left-0 right-0 h-8 bg-card"
+          className="absolute -bottom-px left-0 right-0 h-8 bg-card"
           style={{
             borderRadius: '100% 100% 0 0 / 100% 100% 0 0',
           }}

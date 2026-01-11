@@ -107,6 +107,26 @@ export const usePurchases = () => {
           );
 
         if (itemsError) throw itemsError;
+
+        // Update product stock for each item that has a product ID
+        for (const item of items) {
+          if (item.productId) {
+            // Get current stock
+            const { data: productData } = await supabase
+              .from('products')
+              .select('stock')
+              .eq('id', item.productId)
+              .single();
+
+            if (productData) {
+              const newStock = (productData.stock || 0) + item.quantity;
+              await supabase
+                .from('products')
+                .update({ stock: newStock })
+                .eq('id', item.productId);
+            }
+          }
+        }
       }
 
       await fetchPurchases();

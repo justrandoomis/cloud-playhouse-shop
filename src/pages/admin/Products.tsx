@@ -46,7 +46,8 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { useProducts } from '@/hooks/useProducts';
-import { Product, ProductVariant, CATEGORIES } from '@/types';
+import { useCategories } from '@/hooks/useCategories';
+import { Product, ProductVariant } from '@/types';
 import ImageUploader from '@/components/ImageUploader';
 
 interface ProductImage {
@@ -58,6 +59,7 @@ interface ProductImage {
 const Products = () => {
   const { toast } = useToast();
   const { products, loading, addProduct, updateProduct, deleteProduct } = useProducts();
+  const { categories } = useCategories();
   const [searchQuery, setSearchQuery] = useState('');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
@@ -66,6 +68,9 @@ const Products = () => {
   // Filters
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [stockFilter, setStockFilter] = useState<'all' | 'available' | 'out'>('all');
+
+  // Category names from database
+  const categoryNames = categories.map(c => c.name);
 
   // Form state
   const [formData, setFormData] = useState({
@@ -88,6 +93,7 @@ const Products = () => {
     price: '',
     cost: '',
     stock: '',
+    image: '',
   });
   const [newOption, setNewOption] = useState({
     name: '',
@@ -120,7 +126,7 @@ const Products = () => {
     setVariants([]);
     setShowVariants(false);
     setShowOptions(false);
-    setNewVariant({ name: '', color: '#3B82F6', price: '', cost: '', stock: '' });
+    setNewVariant({ name: '', color: '#3B82F6', price: '', cost: '', stock: '', image: '' });
     setNewOption({ name: '', size: '', price: '', cost: '', stock: '' });
     setEditingProduct(null);
   };
@@ -163,13 +169,14 @@ const Products = () => {
       id: `var_${Date.now()}`,
       name: newVariant.name,
       color: newVariant.color,
+      image: newVariant.image || undefined,
       price: newVariant.price ? parseFloat(newVariant.price) : parseFloat(formData.price) || 0,
       cost: newVariant.cost ? parseFloat(newVariant.cost) : parseFloat(formData.cost) || 0,
       stock: newVariant.stock ? parseInt(newVariant.stock) : parseInt(formData.stock) || 0,
     };
 
     setVariants((prev) => [...prev, variant]);
-    setNewVariant({ name: '', color: '#3B82F6', price: '', cost: '', stock: '' });
+    setNewVariant({ name: '', color: '#3B82F6', price: '', cost: '', stock: '', image: '' });
   };
 
   const handleAddOption = () => {
@@ -386,7 +393,7 @@ const Products = () => {
                       <SelectValue placeholder="اختر القسم" />
                     </SelectTrigger>
                     <SelectContent style={{ borderRadius: '15px' }}>
-                      {CATEGORIES.map((cat) => (
+                      {categoryNames.map((cat) => (
                         <SelectItem key={cat} value={cat}>
                           {cat}
                         </SelectItem>
@@ -460,10 +467,18 @@ const Products = () => {
                               style={{ borderRadius: '12px' }}
                             >
                               <div className="flex items-center gap-3">
-                                <div 
-                                  className="w-6 h-6 border border-border"
-                                  style={{ backgroundColor: variant.color, borderRadius: '50%' }}
-                                />
+                                {variant.image ? (
+                                  <img 
+                                    src={variant.image} 
+                                    alt={variant.name}
+                                    className="w-8 h-8 rounded-lg object-cover border border-border"
+                                  />
+                                ) : (
+                                  <div 
+                                    className="w-6 h-6 border border-border"
+                                    style={{ backgroundColor: variant.color, borderRadius: '50%' }}
+                                  />
+                                )}
                                 <span className="font-medium">{variant.name}</span>
                                 <span className="text-sm text-muted-foreground">
                                   {variant.price.toLocaleString()} د.ع | {variant.stock} قطعة
@@ -540,6 +555,20 @@ const Products = () => {
                           />
                         </div>
                       </div>
+                      
+                      {/* Image URL input for variant */}
+                      <div>
+                        <Label className="text-xs">رابط صورة اللون (اختياري)</Label>
+                        <Input
+                          value={newVariant.image}
+                          onChange={(e) => setNewVariant({ ...newVariant, image: e.target.value })}
+                          placeholder="https://..."
+                          className="mt-1 h-9"
+                          dir="ltr"
+                          style={{ borderRadius: '10px' }}
+                        />
+                      </div>
+                      
                       <Button 
                         type="button"
                         variant="outline" 
@@ -729,7 +758,7 @@ const Products = () => {
                     </div>
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
-                  {CATEGORIES.map((cat) => (
+                  {categoryNames.map((cat) => (
                     <DropdownMenuCheckboxItem
                       key={cat}
                       checked={selectedCategories.includes(cat)}

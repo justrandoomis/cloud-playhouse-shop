@@ -280,7 +280,7 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
 
       <div
         ref={sheetRef}
-        className="absolute bottom-0 left-0 right-0 bg-card shadow-cloud-lg max-h-[85vh] overflow-hidden"
+        className="absolute bottom-0 left-0 right-0 bg-card shadow-cloud-lg max-h-[85vh] flex flex-col"
         style={{
           transform: isVisible && !isClosing 
             ? `translateY(${dragY}px)` 
@@ -294,7 +294,7 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
       >
         {/* Drag handle - cloud shaped - ONLY this handles drag */}
         <div 
-          className="drag-handle sticky top-0 bg-card z-10 pt-4 pb-2 cursor-grab active:cursor-grabbing"
+          className="drag-handle flex-shrink-0 bg-card z-10 pt-4 pb-2 cursor-grab active:cursor-grabbing"
           onTouchStart={handleDragStart}
           onTouchMove={handleDragMove}
           onTouchEnd={handleDragEnd}
@@ -305,15 +305,16 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
               borderRadius: '50% 50% 50% 50% / 100% 100% 0 0',
             }}
           />
+          <p className="text-center text-xs text-muted-foreground mt-2">{t('dragToClose')}</p>
         </div>
 
         {/* Content - scrollable */}
         <div 
           ref={contentRef} 
-          className="overflow-y-auto overscroll-contain pb-8 px-4"
+          className="flex-1 overflow-y-auto overscroll-y-contain pb-8 px-4"
           style={{
-            maxHeight: 'calc(85vh - 60px)',
             WebkitOverflowScrolling: 'touch',
+            touchAction: 'pan-y',
           }}
         >
           {/* Product image carousel - square aspect ratio with padding */}

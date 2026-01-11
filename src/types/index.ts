@@ -12,13 +12,18 @@ export interface ProductVariant {
 export interface Product {
   id: string;
   name: string;
+  nameKu?: string;
+  nameEn?: string;
   description: string;
+  descriptionKu?: string;
+  descriptionEn?: string;
   price: number;
   cost: number;
   image: string;
   images?: string[];
   category: string;
   stock: number;
+  barcode?: string;
   createdAt: Date;
   variants?: ProductVariant[];
 }

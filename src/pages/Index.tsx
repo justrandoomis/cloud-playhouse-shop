@@ -11,10 +11,12 @@ import BannerCarousel from '@/components/BannerCarousel';
 import { useProducts } from '@/hooks/useProducts';
 import { Product } from '@/types';
 import { useStore } from '@/context/StoreContext';
+import { useLanguage } from '@/context/LanguageContext';
 
 const Index = () => {
   const { products } = useProducts();
   const { searchQuery } = useStore();
+  const { t } = useLanguage();
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
@@ -64,8 +66,8 @@ const Index = () => {
         <section>
           <div className="flex items-center gap-2 mb-6">
             <Cloud size={24} className="text-primary fill-primary/20" />
-            <h2 className="text-xl font-bold text-foreground">{selectedCategory || 'جميع المنتجات'}</h2>
-            <span className="text-muted-foreground text-sm">({filteredProducts.length} منتج)</span>
+            <h2 className="text-xl font-bold text-foreground">{selectedCategory || t('allProducts')}</h2>
+            <span className="text-muted-foreground text-sm">({filteredProducts.length} {t('products')})</span>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4 md:gap-6">
@@ -77,7 +79,7 @@ const Index = () => {
           {filteredProducts.length === 0 && (
             <div className="text-center py-12">
               <Cloud size={64} className="text-muted-foreground mx-auto mb-4 opacity-50" />
-              <p className="text-muted-foreground">لا توجد منتجات</p>
+              <p className="text-muted-foreground">{t('noProducts')}</p>
             </div>
           )}
         </section>

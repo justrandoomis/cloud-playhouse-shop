@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { useCategories } from '@/hooks/useCategories';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useLanguage } from '@/context/LanguageContext';
 
 interface CategoryFilterProps {
   selectedCategory: string | null;
@@ -11,6 +12,7 @@ interface CategoryFilterProps {
 
 const CategoryFilter = ({ selectedCategory, onSelectCategory }: CategoryFilterProps) => {
   const { categories, loading } = useCategories();
+  const { t } = useLanguage();
 
   if (loading) {
     return (
@@ -42,7 +44,7 @@ const CategoryFilter = ({ selectedCategory, onSelectCategory }: CategoryFilterPr
             }}
           >
             <Sparkles size={18} className={selectedCategory === null ? "fill-primary-foreground/30" : "fill-primary/30 text-primary"} />
-            <span>الكل</span>
+            <span>{t('allCategories')}</span>
           </Button>
           
           {categories.map((category) => (

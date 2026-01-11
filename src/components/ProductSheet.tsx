@@ -5,6 +5,7 @@ import { ShoppingCart, Minus, Plus, ChevronDown, Check, ChevronLeft, ChevronRigh
 import { useStore } from '@/context/StoreContext';
 import { useFavorites } from '@/hooks/useFavorites';
 import { useToast } from '@/hooks/use-toast';
+import { useLanguage } from '@/context/LanguageContext';
 
 interface ProductSheetProps {
   product: Product | null;
@@ -16,6 +17,7 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
   const { addToCart, cart, updateCartQuantity } = useStore();
   const { isFavorite, toggleFavorite } = useFavorites();
   const { toast } = useToast();
+  const { t } = useLanguage();
   const [isClosing, setIsClosing] = useState(false);
   const [isVisible, setIsVisible] = useState(false);
   const [dragY, setDragY] = useState(0);
@@ -159,46 +161,26 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
   };
 
   const startYRef = useRef<number>(0);
-  const lastScrollTopRef = useRef<number>(0);
 
-  const handleTouchStart = (e: React.TouchEvent) => {
-    const contentEl = contentRef.current;
-    // Allow drag when content is at top OR from handle
-    const target = e.target as HTMLElement;
-    const isFromHandle = target.closest('.drag-handle');
-    const isAtTop = contentEl ? contentEl.scrollTop <= 0 : true;
-    
-    if (isFromHandle || isAtTop) {
-      startYRef.current = e.touches[0].clientY;
-      lastScrollTopRef.current = contentEl?.scrollTop || 0;
-    }
+  // Handle drag from the drag handle only
+  const handleDragStart = (e: React.TouchEvent) => {
+    startYRef.current = e.touches[0].clientY;
+    setIsDragging(true);
   };
 
-  const handleTouchMove = (e: React.TouchEvent) => {
-    const contentEl = contentRef.current;
+  const handleDragMove = (e: React.TouchEvent) => {
+    if (!isDragging) return;
     const currentY = e.touches[0].clientY;
     const deltaY = currentY - startYRef.current;
     
-    // Only start dragging if:
-    // 1. We're pulling down (deltaY > 0)
-    // 2. Content is at top (scrollTop <= 0)
-    // 3. We started the touch when content was at top OR from handle
-    const isAtTop = contentEl ? contentEl.scrollTop <= 0 : true;
-    
-    if (deltaY > 0 && isAtTop && lastScrollTopRef.current <= 0) {
-      if (!isDragging && deltaY > 10) {
-        setIsDragging(true);
-      }
-      if (isDragging) {
-        e.preventDefault();
-        // Apply resistance for smooth feel
-        const resistance = 0.6;
-        setDragY(deltaY * resistance);
-      }
+    if (deltaY > 0) {
+      e.preventDefault();
+      const resistance = 0.6;
+      setDragY(deltaY * resistance);
     }
   };
 
-  const handleTouchEnd = () => {
+  const handleDragEnd = () => {
     if (!isDragging) return;
     setIsDragging(false);
     if (dragY > 100) {
@@ -309,12 +291,14 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
           borderRadius: '60% 60% 0 0 / 30px 30px 0 0',
           willChange: 'transform',
         }}
-        onTouchStart={handleTouchStart}
-        onTouchMove={handleTouchMove}
-        onTouchEnd={handleTouchEnd}
       >
-        {/* Drag handle - cloud shaped */}
-        <div className="drag-handle sticky top-0 bg-card z-10 pt-4 pb-2 cursor-grab active:cursor-grabbing">
+        {/* Drag handle - cloud shaped - ONLY this handles drag */}
+        <div 
+          className="drag-handle sticky top-0 bg-card z-10 pt-4 pb-2 cursor-grab active:cursor-grabbing"
+          onTouchStart={handleDragStart}
+          onTouchMove={handleDragMove}
+          onTouchEnd={handleDragEnd}
+        >
           <div 
             className="w-16 h-2 bg-border mx-auto"
             style={{
@@ -323,17 +307,14 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
           />
         </div>
 
-        {/* Content - with improved scrolling */}
+        {/* Content - scrollable */}
         <div 
           ref={contentRef} 
           className="overflow-y-auto overscroll-contain pb-8 px-4"
           style={{
-            maxHeight: 'calc(85vh - 40px)',
+            maxHeight: 'calc(85vh - 60px)',
             WebkitOverflowScrolling: 'touch',
-            scrollBehavior: 'smooth',
           }}
-          onTouchStart={(e) => e.stopPropagation()}
-          onTouchMove={(e) => e.stopPropagation()}
         >
           {/* Product image carousel - square aspect ratio with padding */}
           <div className="relative w-full max-w-md mx-auto">

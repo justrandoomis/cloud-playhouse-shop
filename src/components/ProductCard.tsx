@@ -52,7 +52,7 @@ const ProductCard = ({ product, onViewDetails }: ProductCardProps) => {
               borderRadius: '50% 50% 50% 50% / 40% 40% 40% 40%',
             }}
           >
-            نفد المخزون
+            {t('outOfStock')}
           </div>
         )}
       </div>
@@ -80,13 +80,13 @@ const ProductCard = ({ product, onViewDetails }: ProductCardProps) => {
         {/* Stock info at bottom */}
         {product.stock > 0 && product.stock < 10 && (
           <div className="mb-2 text-xs text-warning font-medium">
-            متبقي {product.stock} فقط
+            {t('onlyLeft')} {product.stock}
           </div>
         )}
         
         <div className="flex items-center justify-between gap-1">
           <span className="text-sm sm:text-xl font-bold text-primary">
-            {product.price.toLocaleString()} <span className="text-[10px] sm:text-sm">د.ع</span>
+            {product.price.toLocaleString()} <span className="text-[10px] sm:text-sm">{t('currency')}</span>
           </span>
           
           <Button 
@@ -102,7 +102,7 @@ const ProductCard = ({ product, onViewDetails }: ProductCardProps) => {
               size={14} 
               className={`sm:w-4 sm:h-4 ${isFav ? 'fill-current' : ''}`} 
             />
-            <span className="hidden sm:inline">{isFav ? 'مفضل' : 'المفضلة'}</span>
+            <span className="hidden sm:inline">{isFav ? t('favorite') : t('addFavorite')}</span>
           </Button>
         </div>
       </CardContent>

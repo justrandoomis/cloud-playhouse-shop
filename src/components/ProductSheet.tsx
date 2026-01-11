@@ -123,6 +123,28 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
     }, 300);
   };
 
+  // Handle browser back button - close sheet instead of navigating away
+  useEffect(() => {
+    if (isOpen) {
+      // Push a dummy state to handle back button
+      window.history.pushState({ productSheet: true }, '');
+      
+      const handlePopState = (e: PopStateEvent) => {
+        // If sheet is open and user pressed back, close the sheet
+        if (isOpen && !isClosing) {
+          e.preventDefault();
+          handleClose();
+        }
+      };
+      
+      window.addEventListener('popstate', handlePopState);
+      
+      return () => {
+        window.removeEventListener('popstate', handlePopState);
+      };
+    }
+  }, [isOpen, isClosing]);
+
   const handleBackdropClick = (e: React.MouseEvent) => {
     if (e.target === e.currentTarget) {
       handleClose();
@@ -275,8 +297,18 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
           />
         </div>
 
-        {/* Content */}
-        <div ref={contentRef} className="overflow-y-auto max-h-[calc(85vh-40px)] pb-8 px-4">
+        {/* Content - with improved scrolling */}
+        <div 
+          ref={contentRef} 
+          className="overflow-y-auto overscroll-contain pb-8 px-4"
+          style={{
+            maxHeight: 'calc(85vh - 40px)',
+            WebkitOverflowScrolling: 'touch',
+            scrollBehavior: 'smooth',
+          }}
+          onTouchStart={(e) => e.stopPropagation()}
+          onTouchMove={(e) => e.stopPropagation()}
+        >
           {/* Product image carousel - square aspect ratio with padding */}
           <div className="relative w-full max-w-md mx-auto">
             <div 

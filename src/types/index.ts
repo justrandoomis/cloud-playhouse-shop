@@ -3,6 +3,7 @@ export interface ProductVariant {
   name: string;
   color?: string;
   size?: string;
+  image?: string;
   price: number;
   cost: number;
   stock: number;

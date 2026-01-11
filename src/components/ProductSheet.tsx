@@ -77,7 +77,7 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
     setShowFullDescription(false);
   }, [product]);
 
-  // Get all images for the product
+  // Get all images for the product including variant images
   const getProductImages = (): string[] => {
     if (!product) return [];
     const images: string[] = [];
@@ -89,6 +89,13 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
   };
 
   const productImages = getProductImages();
+
+  // Update image index when variant with image is selected
+  useEffect(() => {
+    if (selectedVariant?.image) {
+      setCurrentImageIndex(0);
+    }
+  }, [selectedVariant]);
 
   useEffect(() => {
     if (isOpen) {
@@ -151,36 +158,55 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
     }
   };
 
+  const startYRef = useRef<number>(0);
+  const lastScrollTopRef = useRef<number>(0);
+
   const handleTouchStart = (e: React.TouchEvent) => {
-    // Only allow drag from the handle area, not from content
+    const contentEl = contentRef.current;
+    // Allow drag when content is at top OR from handle
     const target = e.target as HTMLElement;
-    if (target.closest('.drag-handle')) {
-      setIsDragging(true);
-      setDragY(0);
+    const isFromHandle = target.closest('.drag-handle');
+    const isAtTop = contentEl ? contentEl.scrollTop <= 0 : true;
+    
+    if (isFromHandle || isAtTop) {
+      startYRef.current = e.touches[0].clientY;
+      lastScrollTopRef.current = contentEl?.scrollTop || 0;
     }
   };
 
   const handleTouchMove = (e: React.TouchEvent) => {
-    if (!isDragging) return;
-    const touch = e.touches[0];
-    const sheetElement = sheetRef.current;
-    if (!sheetElement) return;
+    const contentEl = contentRef.current;
+    const currentY = e.touches[0].clientY;
+    const deltaY = currentY - startYRef.current;
     
-    const rect = sheetElement.getBoundingClientRect();
-    const diff = touch.clientY - rect.top - 20; // 20px is drag handle offset
-    if (diff > 0) {
-      setDragY(diff);
+    // Only start dragging if:
+    // 1. We're pulling down (deltaY > 0)
+    // 2. Content is at top (scrollTop <= 0)
+    // 3. We started the touch when content was at top OR from handle
+    const isAtTop = contentEl ? contentEl.scrollTop <= 0 : true;
+    
+    if (deltaY > 0 && isAtTop && lastScrollTopRef.current <= 0) {
+      if (!isDragging && deltaY > 10) {
+        setIsDragging(true);
+      }
+      if (isDragging) {
+        e.preventDefault();
+        // Apply resistance for smooth feel
+        const resistance = 0.6;
+        setDragY(deltaY * resistance);
+      }
     }
   };
 
   const handleTouchEnd = () => {
     if (!isDragging) return;
     setIsDragging(false);
-    if (dragY > 150) {
+    if (dragY > 100) {
       handleClose();
     } else {
       setDragY(0);
     }
+    startYRef.current = 0;
   };
 
   const nextImage = () => {
@@ -315,7 +341,7 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
               className="aspect-square w-full overflow-hidden relative rounded-2xl border border-border/50 bg-secondary/20"
             >
               <img
-                src={productImages[currentImageIndex]}
+                src={selectedVariant?.image || productImages[currentImageIndex]}
                 alt={product.name}
                 className="w-full h-full object-contain p-2 transition-opacity duration-300"
               />

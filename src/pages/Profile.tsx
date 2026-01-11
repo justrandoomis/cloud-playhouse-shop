@@ -50,7 +50,6 @@ const Profile = () => {
   
   const [profileData, setProfileData] = useState({
     name: 'مستخدم Cute Smile',
-    email: 'user@example.com',
     phone: '07xxxxxxxxx',
     avatar: '',
   });
@@ -200,19 +199,6 @@ const Profile = () => {
                   </div>
 
                   <div>
-                    <Label htmlFor="email">البريد الإلكتروني</Label>
-                    <Input
-                      id="email"
-                      type="email"
-                      value={profileData.email}
-                      onChange={(e) => setProfileData({ ...profileData, email: e.target.value })}
-                      className="mt-1"
-                      dir="ltr"
-                      style={{ borderRadius: '15px' }}
-                    />
-                  </div>
-
-                  <div>
                     <Label htmlFor="phone">رقم الهاتف</Label>
                     <Input
                       id="phone"
@@ -221,7 +207,11 @@ const Profile = () => {
                       className="mt-1"
                       dir="ltr"
                       style={{ borderRadius: '15px' }}
+                      placeholder="07xxxxxxxxx"
                     />
+                    <p className="text-xs text-muted-foreground mt-1">
+                      يُستخدم لتسجيل الدخول والتواصل معك
+                    </p>
                   </div>
 
                   <Button 

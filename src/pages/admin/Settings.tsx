@@ -16,7 +16,8 @@ import {
   Loader2,
   Package,
   Copy,
-  Pencil
+  Pencil,
+  Music
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -57,6 +58,7 @@ import { useCoupons } from '@/hooks/useCoupons';
 import { useDeliveryPrices } from '@/hooks/useDeliveryPrices';
 import { useProducts } from '@/hooks/useProducts';
 import { useImageUpload } from '@/hooks/useImageUpload';
+import { useMusic } from '@/hooks/useMusic';
 
 interface Notification {
   id: string;
@@ -75,7 +77,9 @@ const Settings = () => {
   const { deliveryPrices, loading: deliveryLoading, updateDeliveryPrice } = useDeliveryPrices();
   const { products } = useProducts();
   const { uploadImage, uploading } = useImageUpload();
+  const { tracks, addTrack, deleteTrack, fetchTracks } = useMusic();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const musicFileInputRef = useRef<HTMLInputElement>(null);
   
   // Delivery State
   const [baghdadPrice, setBaghdadPrice] = useState('5000');
@@ -121,6 +125,33 @@ const Settings = () => {
     target: 'all' as 'all' | 'specific',
     targetUserId: '',
   });
+
+  // Music state
+  const [newMusicTitle, setNewMusicTitle] = useState('');
+  const [musicUploading, setMusicUploading] = useState(false);
+
+  const handleMusicUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    
+    setMusicUploading(true);
+    const url = await uploadImage(file, 'music');
+    if (url) {
+      const result = await addTrack(newMusicTitle || file.name.replace('.mp3', ''), url);
+      if (result.success) {
+        toast({ title: 'تم إضافة المقطع الموسيقي بنجاح' });
+        setNewMusicTitle('');
+      }
+    }
+    setMusicUploading(false);
+  };
+
+  const handleDeleteMusic = async (id: string) => {
+    const result = await deleteTrack(id);
+    if (result.success) {
+      toast({ title: 'تم حذف المقطع الموسيقي' });
+    }
+  };
 
   const handleSaveDelivery = () => {
     updateDeliveryPrice('بغداد', parseInt(baghdadPrice) || 0);
@@ -308,7 +339,7 @@ const Settings = () => {
       </div>
 
       <Tabs defaultValue="delivery" className="space-y-6">
-        <TabsList className="grid grid-cols-4 w-full" style={{ borderRadius: '20px' }}>
+        <TabsList className="grid grid-cols-5 w-full" style={{ borderRadius: '20px' }}>
           <TabsTrigger value="delivery" className="gap-2" style={{ borderRadius: '15px' }}>
             <Truck size={16} />
             <span className="hidden sm:inline">التوصيل</span>
@@ -320,6 +351,10 @@ const Settings = () => {
           <TabsTrigger value="banners" className="gap-2" style={{ borderRadius: '15px' }}>
             <Megaphone size={16} />
             <span className="hidden sm:inline">الإعلانات</span>
+          </TabsTrigger>
+          <TabsTrigger value="music" className="gap-2" style={{ borderRadius: '15px' }}>
+            <Music size={16} />
+            <span className="hidden sm:inline">الموسيقى</span>
           </TabsTrigger>
           <TabsTrigger value="notifications" className="gap-2" style={{ borderRadius: '15px' }}>
             <Bell size={16} />
@@ -705,7 +740,79 @@ const Settings = () => {
             </CardContent>
           </Card>
         </TabsContent>
-      </Tabs>
+
+        {/* Music Tab */}
+        <TabsContent value="music">
+          <Card style={{ borderRadius: '25px' }}>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Music size={20} className="text-primary" />
+                إدارة الموسيقى
+              </CardTitle>
+              <CardDescription>رفع مقاطع موسيقية mp3 ليستمتع بها الزوار</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex gap-2 items-end">
+                <div className="flex-1">
+                  <Label>اسم المقطع</Label>
+                  <Input
+                    value={newMusicTitle}
+                    onChange={(e) => setNewMusicTitle(e.target.value)}
+                    placeholder="أدخل اسم المقطع"
+                    className="mt-1"
+                    style={{ borderRadius: '12px' }}
+                  />
+                </div>
+                <input
+                  ref={musicFileInputRef}
+                  type="file"
+                  accept="audio/mp3,audio/mpeg"
+                  className="hidden"
+                  onChange={handleMusicUpload}
+                />
+                <Button
+                  onClick={() => musicFileInputRef.current?.click()}
+                  disabled={musicUploading}
+                  className="gap-2"
+                  style={{ borderRadius: '12px' }}
+                >
+                  {musicUploading ? <Loader2 size={16} className="animate-spin" /> : <Upload size={16} />}
+                  رفع MP3
+                </Button>
+              </div>
+
+              <div className="space-y-2">
+                {tracks.map((track) => (
+                  <div
+                    key={track.id}
+                    className="flex items-center justify-between p-3 bg-muted/50 border"
+                    style={{ borderRadius: '12px' }}
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 bg-primary/10" style={{ borderRadius: '50%' }}>
+                        <Music size={18} className="text-primary" />
+                      </div>
+                      <span className="font-medium">{track.title}</span>
+                    </div>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="text-destructive"
+                      onClick={() => handleDeleteMusic(track.id)}
+                    >
+                      <Trash2 size={16} />
+                    </Button>
+                  </div>
+                ))}
+                {tracks.length === 0 && (
+                  <div className="text-center py-8 text-muted-foreground">
+                    لا توجد مقاطع موسيقية. قم برفع ملف MP3 لإضافته.
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
     </div>
   );
 };

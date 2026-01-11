@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Plus, Trash2, Search, ShoppingCart, Calendar, Package, ChevronDown, ChevronUp } from 'lucide-react';
+import { Plus, Trash2, Search, ShoppingCart, Calendar, Package, ChevronDown, ChevronUp, Barcode } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -64,9 +64,18 @@ const Purchases = () => {
     quantity: '1',
     unitCost: '',
   });
+  const [barcodeSearch, setBarcodeSearch] = useState('');
+  const [productSearch, setProductSearch] = useState('');
 
   const filteredPurchases = purchases.filter((p) =>
     p.supplierName.includes(searchQuery)
+  );
+
+  // Filter products for search
+  const filteredProducts = products.filter((p) =>
+    productSearch === '' || 
+    p.name.includes(productSearch) ||
+    (p as any).barcode?.includes(productSearch)
   );
 
   const resetForm = () => {
@@ -77,6 +86,23 @@ const Purchases = () => {
     });
     setItems([]);
     setNewItem({ productId: '', productName: '', quantity: '1', unitCost: '' });
+    setBarcodeSearch('');
+    setProductSearch('');
+  };
+
+  const handleBarcodeSearch = () => {
+    if (!barcodeSearch) return;
+    const product = products.find((p: any) => p.barcode === barcodeSearch);
+    if (product) {
+      handleProductSelect(product.id);
+      setBarcodeSearch('');
+    } else {
+      toast({
+        title: 'لم يتم العثور على المنتج',
+        description: `لا يوجد منتج بالباركود: ${barcodeSearch}`,
+        variant: 'destructive',
+      });
+    }
   };
 
   const handleAddItem = () => {
@@ -298,6 +324,46 @@ const Purchases = () => {
                   )}
 
                   {/* Add New Item */}
+                  {/* Barcode Search */}
+                  <div className="flex gap-2 items-end mb-2">
+                    <div className="flex-1">
+                      <Label className="text-xs flex items-center gap-1">
+                        <Barcode size={14} />
+                        البحث بالباركود
+                      </Label>
+                      <Input
+                        value={barcodeSearch}
+                        onChange={(e) => setBarcodeSearch(e.target.value)}
+                        onKeyDown={(e) => e.key === 'Enter' && handleBarcodeSearch()}
+                        placeholder="امسح الباركود أو أدخله"
+                        className="mt-1 h-9"
+                        dir="ltr"
+                        style={{ borderRadius: '10px' }}
+                      />
+                    </div>
+                    <Button
+                      onClick={handleBarcodeSearch}
+                      size="sm"
+                      variant="secondary"
+                      className="h-9"
+                      style={{ borderRadius: '10px' }}
+                    >
+                      <Search size={16} />
+                    </Button>
+                  </div>
+
+                  {/* Product Search */}
+                  <div className="mb-2">
+                    <Label className="text-xs">البحث عن المنتج</Label>
+                    <Input
+                      value={productSearch}
+                      onChange={(e) => setProductSearch(e.target.value)}
+                      placeholder="ابحث باسم المنتج..."
+                      className="mt-1 h-9"
+                      style={{ borderRadius: '10px' }}
+                    />
+                  </div>
+
                   <div className="grid grid-cols-5 gap-2 items-end">
                     <div className="col-span-2">
                       <Label className="text-xs">المنتج</Label>
@@ -308,8 +374,8 @@ const Purchases = () => {
                         <SelectTrigger className="mt-1 h-9" style={{ borderRadius: '10px' }}>
                           <SelectValue placeholder="اختر منتج" />
                         </SelectTrigger>
-                        <SelectContent style={{ borderRadius: '15px' }}>
-                          {products.map((p) => (
+                        <SelectContent style={{ borderRadius: '15px' }} className="max-h-60">
+                          {filteredProducts.map((p) => (
                             <SelectItem key={p.id} value={p.id}>
                               {p.name}
                             </SelectItem>

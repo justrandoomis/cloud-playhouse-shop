@@ -235,6 +235,33 @@ export type Database = {
           },
         ]
       }
+      music_tracks: {
+        Row: {
+          created_at: string
+          file_url: string
+          id: string
+          is_active: boolean | null
+          sort_order: number | null
+          title: string
+        }
+        Insert: {
+          created_at?: string
+          file_url: string
+          id?: string
+          is_active?: boolean | null
+          sort_order?: number | null
+          title: string
+        }
+        Update: {
+          created_at?: string
+          file_url?: string
+          id?: string
+          is_active?: boolean | null
+          sort_order?: number | null
+          title?: string
+        }
+        Relationships: []
+      }
       orders: {
         Row: {
           created_at: string

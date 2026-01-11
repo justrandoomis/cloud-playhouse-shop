@@ -33,14 +33,6 @@ const ProductCard = ({ product, onViewDetails }: ProductCardProps) => {
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
         />
         
-        {/* Cloud-shaped bottom transition - seamless */}
-        <div 
-          className="absolute -bottom-px left-0 right-0 h-8 bg-card"
-          style={{
-            borderRadius: '100% 100% 0 0 / 100% 100% 0 0',
-          }}
-        />
-        
         {/* Out of stock badge only */}
         {product.stock === 0 && (
           <div 

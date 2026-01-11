@@ -57,25 +57,32 @@ const Header = () => {
           </div>
 
           {/* Navigation */}
-          <nav className="flex items-center gap-1 sm:gap-2 shrink-0">
-            {/* Language Switcher */}
-            <LanguageSwitcher />
+          <nav className="flex items-center gap-0.5 sm:gap-1 shrink-0">
+            {/* Language Switcher - smaller on mobile */}
+            <div className="hidden sm:block">
+              <LanguageSwitcher />
+            </div>
             
             {/* Notifications */}
             <NotificationDropdown />
             
             {/* Cart */}
             <Link to="/cart">
-              <Button variant="ghost" size="icon" className="p-0 h-auto w-auto">
-                <CloudIcon icon={ShoppingCart} size={18} badge={itemsCount} />
+              <Button variant="ghost" size="icon" className="p-0 h-auto w-auto min-w-0">
+                <CloudIcon icon={ShoppingCart} size={16} badge={itemsCount} />
               </Button>
             </Link>
+            
+            {/* Language Switcher - mobile only inside menu */}
+            <div className="sm:hidden">
+              <LanguageSwitcher />
+            </div>
             
             {/* Account Settings - With Favorites inside */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" className="p-0 h-auto w-auto">
-                  <CloudIcon icon={User} size={18} />
+                <Button variant="ghost" size="icon" className="p-0 h-auto w-auto min-w-0">
+                  <CloudIcon icon={User} size={16} />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent 

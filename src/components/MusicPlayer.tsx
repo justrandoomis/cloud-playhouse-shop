@@ -23,7 +23,7 @@ const MusicPlayer = () => {
           variant="ghost"
           size="icon"
           onClick={toggle}
-          className={`fixed bottom-24 left-4 z-50 h-12 w-12 shadow-lg transition-all duration-300 ${
+          className={`fixed bottom-36 left-4 z-50 h-12 w-12 shadow-lg transition-all duration-300 ${
             isPlaying 
               ? 'bg-primary text-primary-foreground animate-pulse' 
               : 'bg-card/80 backdrop-blur-md hover:bg-primary/20'

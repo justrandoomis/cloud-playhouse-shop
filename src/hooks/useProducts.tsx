@@ -3,17 +3,30 @@ import { supabase } from '@/integrations/supabase/client';
 import { Product, ProductVariant } from '@/types';
 import { useToast } from './use-toast';
 
+// Generate a unique barcode
+const generateBarcode = () => {
+  const prefix = '200'; // Custom prefix for internal products
+  const timestamp = Date.now().toString().slice(-9);
+  const random = Math.floor(Math.random() * 10);
+  return `${prefix}${timestamp}${random}`;
+};
+
 // Convert database row to Product type
 const mapDbProductToProduct = (dbProduct: any): Product => ({
   id: dbProduct.id,
   name: dbProduct.name,
+  nameKu: dbProduct.name_ku || dbProduct.name,
+  nameEn: dbProduct.name_en || dbProduct.name,
   description: dbProduct.description || '',
+  descriptionKu: dbProduct.description_ku || dbProduct.description || '',
+  descriptionEn: dbProduct.description_en || dbProduct.description || '',
   price: Number(dbProduct.price),
   cost: Number(dbProduct.cost),
   image: dbProduct.image || '/placeholder.svg',
   images: (dbProduct.images as string[]) || [],
   category: dbProduct.category,
   stock: dbProduct.stock || 0,
+  barcode: dbProduct.barcode || '',
   createdAt: new Date(dbProduct.created_at),
   variants: (dbProduct.variants as ProductVariant[]) || [],
 });
@@ -44,11 +57,18 @@ export const useProducts = () => {
     }
   };
 
-  const addProduct = async (product: Omit<Product, 'id' | 'createdAt'>) => {
+  const addProduct = async (product: Omit<Product, 'id' | 'createdAt'> & { barcode?: string }) => {
     try {
+      // Generate barcode automatically if not provided
+      const barcode = product.barcode || generateBarcode();
+      
       const insertData = {
         name: product.name,
+        name_ku: (product as any).nameKu || product.name,
+        name_en: (product as any).nameEn || product.name,
         description: product.description,
+        description_ku: (product as any).descriptionKu || product.description,
+        description_en: (product as any).descriptionEn || product.description,
         price: product.price,
         cost: product.cost,
         image: product.image,
@@ -56,6 +76,7 @@ export const useProducts = () => {
         category: product.category,
         stock: product.stock,
         variants: product.variants || [],
+        barcode: barcode,
       };
 
       const { data, error: insertError } = await supabase
@@ -80,7 +101,11 @@ export const useProducts = () => {
     try {
       const updateData: any = {};
       if (updates.name !== undefined) updateData.name = updates.name;
+      if ((updates as any).nameKu !== undefined) updateData.name_ku = (updates as any).nameKu;
+      if ((updates as any).nameEn !== undefined) updateData.name_en = (updates as any).nameEn;
       if (updates.description !== undefined) updateData.description = updates.description;
+      if ((updates as any).descriptionKu !== undefined) updateData.description_ku = (updates as any).descriptionKu;
+      if ((updates as any).descriptionEn !== undefined) updateData.description_en = (updates as any).descriptionEn;
       if (updates.price !== undefined) updateData.price = updates.price;
       if (updates.cost !== undefined) updateData.cost = updates.cost;
       if (updates.image !== undefined) updateData.image = updates.image;
@@ -88,6 +113,7 @@ export const useProducts = () => {
       if (updates.category !== undefined) updateData.category = updates.category;
       if (updates.stock !== undefined) updateData.stock = updates.stock;
       if (updates.variants !== undefined) updateData.variants = updates.variants;
+      if ((updates as any).barcode !== undefined) updateData.barcode = (updates as any).barcode;
 
       const { error: updateError } = await supabase
         .from('products')

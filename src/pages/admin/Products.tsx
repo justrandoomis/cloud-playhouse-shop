@@ -47,8 +47,10 @@ import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { useProducts } from '@/hooks/useProducts';
 import { useCategories } from '@/hooks/useCategories';
+import { useTranslation } from '@/hooks/useTranslation';
 import { Product, ProductVariant } from '@/types';
 import ImageUploader from '@/components/ImageUploader';
+import VariantImageUploader from '@/components/VariantImageUploader';
 
 interface ProductImage {
   id: string;
@@ -60,6 +62,7 @@ const Products = () => {
   const { toast } = useToast();
   const { products, loading, addProduct, updateProduct, deleteProduct } = useProducts();
   const { categories } = useCategories();
+  const { translateProductFields, translating } = useTranslation();
   const [searchQuery, setSearchQuery] = useState('');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
@@ -220,9 +223,17 @@ const Products = () => {
                       productImages[0]?.url || 
                       'https://images.unsplash.com/photo-1558060370-d644479cb6f7?w=400&h=400&fit=crop';
 
+    // Auto-translate name and description
+    toast({ title: 'جاري ترجمة النصوص...' });
+    const translations = await translateProductFields(formData.name, formData.description);
+
     const productData = {
       name: formData.name,
+      nameKu: translations?.nameKu || formData.name,
+      nameEn: translations?.nameEn || formData.name,
       description: formData.description,
+      descriptionKu: translations?.descriptionKu || formData.description,
+      descriptionEn: translations?.descriptionEn || formData.description,
       price: parseFloat(formData.price),
       cost: parseFloat(formData.cost),
       image: mainImage,
@@ -417,19 +428,20 @@ const Products = () => {
                 </div>
               </div>
 
-              {/* Barcode - Admin only */}
-              <div>
-                <Label htmlFor="barcode">الباركود (اختياري)</Label>
-                <Input
-                  id="barcode"
-                  value={formData.barcode}
-                  onChange={(e) => setFormData({ ...formData, barcode: e.target.value })}
-                  placeholder="مثال: 123456789"
-                  className="mt-1"
-                  dir="ltr"
-                  style={{ borderRadius: '15px' }}
-                />
-              </div>
+              {/* Barcode - Readonly generated */}
+              {editingProduct && (editingProduct as any).barcode && (
+                <div>
+                  <Label htmlFor="barcode">الباركود (تلقائي)</Label>
+                  <Input
+                    id="barcode"
+                    value={formData.barcode}
+                    readOnly
+                    className="mt-1 bg-muted"
+                    dir="ltr"
+                    style={{ borderRadius: '15px' }}
+                  />
+                </div>
+              )}
 
               {/* Image Upload - No limit */}
               <div>
@@ -556,16 +568,12 @@ const Products = () => {
                         </div>
                       </div>
                       
-                      {/* Image URL input for variant */}
-                      <div>
-                        <Label className="text-xs">رابط صورة اللون (اختياري)</Label>
-                        <Input
-                          value={newVariant.image}
-                          onChange={(e) => setNewVariant({ ...newVariant, image: e.target.value })}
-                          placeholder="https://..."
-                          className="mt-1 h-9"
-                          dir="ltr"
-                          style={{ borderRadius: '10px' }}
+                      {/* Image uploader for variant */}
+                      <div className="flex items-center gap-3">
+                        <Label className="text-xs">صورة اللون:</Label>
+                        <VariantImageUploader
+                          imageUrl={newVariant.image}
+                          onImageChange={(url) => setNewVariant({ ...newVariant, image: url })}
                         />
                       </div>
                       

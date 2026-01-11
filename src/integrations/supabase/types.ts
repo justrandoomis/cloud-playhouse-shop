@@ -65,6 +65,8 @@ export type Database = {
           icon: string | null
           id: string
           name: string
+          name_en: string | null
+          name_ku: string | null
           sort_order: number | null
         }
         Insert: {
@@ -72,6 +74,8 @@ export type Database = {
           icon?: string | null
           id?: string
           name: string
+          name_en?: string | null
+          name_ku?: string | null
           sort_order?: number | null
         }
         Update: {
@@ -79,6 +83,8 @@ export type Database = {
           icon?: string | null
           id?: string
           name?: string
+          name_en?: string | null
+          name_ku?: string | null
           sort_order?: number | null
         }
         Relationships: []
@@ -323,10 +329,14 @@ export type Database = {
           cost: number
           created_at: string
           description: string | null
+          description_en: string | null
+          description_ku: string | null
           id: string
           image: string | null
           images: Json | null
           name: string
+          name_en: string | null
+          name_ku: string | null
           price: number
           stock: number | null
           updated_at: string
@@ -338,10 +348,14 @@ export type Database = {
           cost: number
           created_at?: string
           description?: string | null
+          description_en?: string | null
+          description_ku?: string | null
           id?: string
           image?: string | null
           images?: Json | null
           name: string
+          name_en?: string | null
+          name_ku?: string | null
           price: number
           stock?: number | null
           updated_at?: string
@@ -353,10 +367,14 @@ export type Database = {
           cost?: number
           created_at?: string
           description?: string | null
+          description_en?: string | null
+          description_ku?: string | null
           id?: string
           image?: string | null
           images?: Json | null
           name?: string
+          name_en?: string | null
+          name_ku?: string | null
           price?: number
           stock?: number | null
           updated_at?: string

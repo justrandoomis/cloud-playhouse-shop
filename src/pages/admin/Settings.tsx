@@ -813,6 +813,7 @@ const Settings = () => {
             </CardContent>
           </Card>
         </TabsContent>
+      </Tabs>
     </div>
   );
 };

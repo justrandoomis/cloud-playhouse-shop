@@ -413,41 +413,84 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
             {/* Variants Selection */}
             {product.variants && product.variants.length > 0 && (
               <div className="mb-6">
-                <h3 className="text-sm font-medium text-foreground mb-3">{t('selectColor')}:</h3>
-                <div className="flex flex-wrap gap-3">
-                  {product.variants.map((variant) => (
-                    <button
-                      key={variant.id}
-                      onClick={() => setSelectedVariant(variant)}
-                      className={`relative flex items-center gap-2 px-4 py-2 border-2 transition-all ${
-                        selectedVariant?.id === variant.id
-                          ? 'border-primary bg-primary/5'
-                          : 'border-border hover:border-primary/50'
-                      }`}
-                      style={{ borderRadius: '20px' }}
-                      disabled={variant.stock === 0}
-                    >
-                      {variant.color && (
-                        <div 
-                          className="w-5 h-5 border border-border shadow-sm"
-                          style={{ 
-                            backgroundColor: variant.color,
-                            borderRadius: '50%',
-                          }}
-                        />
-                      )}
-                      <span className={`text-sm ${variant.stock === 0 ? 'line-through text-muted-foreground' : ''}`}>
-                        {getTranslatedVariantName(variant)}
-                      </span>
-                      {selectedVariant?.id === variant.id && (
-                        <Check size={14} className="text-primary" />
-                      )}
-                      {variant.stock === 0 && (
-                        <span className="text-xs text-destructive">({t('soldOut')})</span>
-                      )}
-                    </button>
-                  ))}
-                </div>
+                {/* Colors - variants with color property */}
+                {product.variants.some(v => v.color) && (
+                  <div className="mb-4">
+                    <h3 className="text-sm font-medium text-foreground mb-3">{t('selectColor')}:</h3>
+                    <div className="flex flex-wrap gap-3">
+                      {product.variants.filter(v => v.color).map((variant) => (
+                        <button
+                          key={variant.id}
+                          onClick={() => setSelectedVariant(variant)}
+                          className={`relative flex items-center gap-2 px-4 py-2 border-2 transition-all ${
+                            selectedVariant?.id === variant.id
+                              ? 'border-primary bg-primary/5'
+                              : 'border-border hover:border-primary/50'
+                          }`}
+                          style={{ borderRadius: '20px' }}
+                          disabled={variant.stock === 0}
+                        >
+                          <div 
+                            className="w-5 h-5 border border-border shadow-sm"
+                            style={{ 
+                              backgroundColor: variant.color,
+                              borderRadius: '50%',
+                            }}
+                          />
+                          <span className={`text-sm ${variant.stock === 0 ? 'line-through text-muted-foreground' : ''}`}>
+                            {getTranslatedVariantName(variant)}
+                          </span>
+                          {selectedVariant?.id === variant.id && (
+                            <Check size={14} className="text-primary" />
+                          )}
+                          {variant.stock === 0 && (
+                            <span className="text-xs text-destructive">({t('soldOut')})</span>
+                          )}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Options - variants without color property */}
+                {product.variants.some(v => !v.color) && (
+                  <div className="mb-4">
+                    <h3 className="text-sm font-medium text-foreground mb-3">{t('selectOption')}:</h3>
+                    <div className="flex flex-wrap gap-3">
+                      {product.variants.filter(v => !v.color).map((variant) => (
+                        <button
+                          key={variant.id}
+                          onClick={() => setSelectedVariant(variant)}
+                          className={`relative flex items-center gap-2 px-4 py-2 border-2 transition-all ${
+                            selectedVariant?.id === variant.id
+                              ? 'border-primary bg-primary/5'
+                              : 'border-border hover:border-primary/50'
+                          }`}
+                          style={{ borderRadius: '20px' }}
+                          disabled={variant.stock === 0}
+                        >
+                          {variant.image && (
+                            <img 
+                              src={variant.image} 
+                              alt={variant.name}
+                              className="w-6 h-6 rounded object-cover"
+                            />
+                          )}
+                          <span className={`text-sm ${variant.stock === 0 ? 'line-through text-muted-foreground' : ''}`}>
+                            {getTranslatedVariantName(variant)}
+                          </span>
+                          {selectedVariant?.id === variant.id && (
+                            <Check size={14} className="text-primary" />
+                          )}
+                          {variant.stock === 0 && (
+                            <span className="text-xs text-destructive">({t('soldOut')})</span>
+                          )}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
                 {selectedVariant && (
                   <p className="text-xs text-muted-foreground mt-2">
                     {t('available')}: {selectedVariant.stock} {t('pieces')} | {t('price')}: {selectedVariant.price.toLocaleString()} {t('currency')}

@@ -3,9 +3,14 @@ import { supabase } from '@/integrations/supabase/client';
 import { Category } from './useCategories';
 import { Language } from '@/context/LanguageContext';
 
-// Global cache for category translations
-const categoryTranslationCache = new Map<string, string>();
+// Global cache for category translations - can be cleared for fresh translations
+export const categoryTranslationCache = new Map<string, string>();
 const translatingCategories = new Set<string>();
+
+// Function to clear cache (useful when language changes or for debugging)
+export const clearCategoryTranslationCache = () => {
+  categoryTranslationCache.clear();
+};
 
 export const useCategoryTranslation = (categories: Category[], language: Language) => {
   const [translatedMap, setTranslatedMap] = useState<Map<string, string>>(new Map());

@@ -3,8 +3,13 @@ import { ProductVariant } from '@/types';
 import { Language } from '@/context/LanguageContext';
 import { supabase } from '@/integrations/supabase/client';
 
-// Cache for variant translations
-const variantTranslationCache: Record<string, Record<string, string>> = {};
+// Cache for variant translations - can be cleared for fresh translations
+export const variantTranslationCache: Record<string, Record<string, string>> = {};
+
+// Function to clear cache
+export const clearVariantTranslationCache = () => {
+  Object.keys(variantTranslationCache).forEach(key => delete variantTranslationCache[key]);
+};
 
 export const useVariantTranslation = (language: Language) => {
   const [translatedVariants, setTranslatedVariants] = useState<Record<string, string>>({});

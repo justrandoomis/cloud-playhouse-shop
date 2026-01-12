@@ -1,4 +1,7 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
+import { clearProductTranslationCache } from '@/hooks/useProductTranslation';
+import { clearCategoryTranslationCache } from '@/hooks/useCategoryTranslation';
+import { clearVariantTranslationCache } from '@/hooks/useVariantTranslation';
 
 export type Language = 'ar' | 'ku' | 'en';
 
@@ -134,10 +137,21 @@ interface LanguageContextType {
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
 
 export const LanguageProvider = ({ children }: { children: ReactNode }) => {
-  const [language, setLanguage] = useState<Language>(() => {
+  const [language, setLanguageState] = useState<Language>(() => {
     const saved = localStorage.getItem('app_language');
     return (saved as Language) || 'ar';
   });
+
+  // Wrap setLanguage to clear caches when language changes
+  const setLanguage = useCallback((newLang: Language) => {
+    if (newLang !== language) {
+      // Clear all translation caches for fresh translations
+      clearProductTranslationCache();
+      clearCategoryTranslationCache();
+      clearVariantTranslationCache();
+    }
+    setLanguageState(newLang);
+  }, [language]);
 
   useEffect(() => {
     localStorage.setItem('app_language', language);

@@ -3,10 +3,15 @@ import { Product } from '@/types';
 import { Language } from '@/context/LanguageContext';
 import { supabase } from '@/integrations/supabase/client';
 
-// Cache for translations to avoid repeated API calls
-const translationCache = new Map<string, { name: string; description: string }>();
+// Cache for translations to avoid repeated API calls - can be cleared for fresh translations
+export const translationCache = new Map<string, { name: string; description: string }>();
 // Track which products are currently being translated
 const translatingProducts = new Set<string>();
+
+// Function to clear cache (useful when language changes or for debugging)
+export const clearProductTranslationCache = () => {
+  translationCache.clear();
+};
 
 export const useProductTranslation = (product: Product, language: Language) => {
   const [translatedName, setTranslatedName] = useState(product.name);

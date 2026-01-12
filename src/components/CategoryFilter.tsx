@@ -47,20 +47,24 @@ const CategoryFilter = ({ selectedCategory, onSelectCategory }: CategoryFilterPr
             <span>{t('allCategories')}</span>
           </Button>
           
-          {categories.map((category) => (
-            <Button
-              key={category.id}
-              variant={selectedCategory === category.name ? "default" : "outline"}
-              onClick={() => onSelectCategory(category.name)}
-              className="relative flex items-center gap-2 px-6 py-6 min-w-[120px] transition-all duration-300 hover:scale-105"
-              style={{
-                borderRadius: '40% 60% 40% 60% / 50% 40% 60% 50%',
-              }}
-            >
-              <Cloud size={18} className={selectedCategory === category.name ? "fill-primary-foreground/30" : "fill-primary/30 text-primary"} />
-              <span>{category.name}</span>
-            </Button>
-          ))}
+          {categories.map((category) => {
+            // Use originalName for selection logic (Arabic name for database consistency)
+            const categoryKey = (category as any).originalName || category.name;
+            return (
+              <Button
+                key={category.id}
+                variant={selectedCategory === categoryKey ? "default" : "outline"}
+                onClick={() => onSelectCategory(categoryKey)}
+                className="relative flex items-center gap-2 px-6 py-6 min-w-[120px] transition-all duration-300 hover:scale-105"
+                style={{
+                  borderRadius: '40% 60% 40% 60% / 50% 40% 60% 50%',
+                }}
+              >
+                <Cloud size={18} className={selectedCategory === categoryKey ? "fill-primary-foreground/30" : "fill-primary/30 text-primary"} />
+                <span>{category.name}</span>
+              </Button>
+            );
+          })}
         </div>
         <ScrollBar orientation="horizontal" className="invisible" />
       </ScrollArea>

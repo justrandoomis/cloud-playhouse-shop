@@ -1,7 +1,7 @@
 import { Cloud, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
-import { useCategories } from '@/hooks/useCategories';
+import { useTranslatedCategories } from '@/hooks/useCategories';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useLanguage } from '@/context/LanguageContext';
 
@@ -11,8 +11,8 @@ interface CategoryFilterProps {
 }
 
 const CategoryFilter = ({ selectedCategory, onSelectCategory }: CategoryFilterProps) => {
-  const { categories, loading } = useCategories();
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
+  const { categories, loading } = useTranslatedCategories(language);
 
   if (loading) {
     return (
@@ -49,7 +49,7 @@ const CategoryFilter = ({ selectedCategory, onSelectCategory }: CategoryFilterPr
           
           {categories.map((category) => {
             // Use originalName for selection logic (Arabic name for database consistency)
-            const categoryKey = (category as any).originalName || category.name;
+            const categoryKey = category.originalName;
             return (
               <Button
                 key={category.id}
@@ -61,7 +61,7 @@ const CategoryFilter = ({ selectedCategory, onSelectCategory }: CategoryFilterPr
                 }}
               >
                 <Cloud size={18} className={selectedCategory === categoryKey ? "fill-primary-foreground/30" : "fill-primary/30 text-primary"} />
-                <span>{category.name}</span>
+                <span>{category.displayName}</span>
               </Button>
             );
           })}

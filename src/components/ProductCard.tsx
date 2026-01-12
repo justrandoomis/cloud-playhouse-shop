@@ -1,9 +1,10 @@
 import { Product } from '@/types';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Heart } from 'lucide-react';
+import { Heart, Loader2 } from 'lucide-react';
 import { useFavorites } from '@/hooks/useFavorites';
 import { useLanguage } from '@/context/LanguageContext';
+import { useProductTranslation } from '@/hooks/useProductTranslation';
 
 interface ProductCardProps {
   product: Product;
@@ -14,15 +15,9 @@ const ProductCard = ({ product, onViewDetails }: ProductCardProps) => {
   const { isFavorite, toggleFavorite } = useFavorites();
   const { language, t } = useLanguage();
   const isFav = isFavorite(product.id);
-
-  // Get translated name and description based on current language
-  const productName = language === 'ku' ? (product.nameKu || product.name) 
-    : language === 'en' ? (product.nameEn || product.name) 
-    : product.name;
   
-  const productDescription = language === 'ku' ? (product.descriptionKu || product.description) 
-    : language === 'en' ? (product.descriptionEn || product.description) 
-    : product.description;
+  // Use auto-translation hook
+  const { translatedName, translatedDescription, isTranslating } = useProductTranslation(product, language);
 
   const handleFavoriteClick = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -69,12 +64,13 @@ const ProductCard = ({ product, onViewDetails }: ProductCardProps) => {
           </span>
         </div>
         
-        <h3 className="font-bold text-sm sm:text-lg text-foreground mb-1 sm:mb-2 line-clamp-1 group-hover:text-primary transition-colors">
-          {productName}
+        <h3 className="font-bold text-sm sm:text-lg text-foreground mb-1 sm:mb-2 line-clamp-1 group-hover:text-primary transition-colors flex items-center gap-1">
+          {isTranslating && <Loader2 className="w-3 h-3 animate-spin" />}
+          {translatedName}
         </h3>
         
         <p className="text-muted-foreground text-xs sm:text-sm mb-2 sm:mb-3 line-clamp-2 hidden sm:block">
-          {productDescription}
+          {translatedDescription}
         </p>
 
         {/* Stock info at bottom */}

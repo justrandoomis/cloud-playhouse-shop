@@ -6,6 +6,7 @@ import { useStore } from '@/context/StoreContext';
 import { useFavorites } from '@/hooks/useFavorites';
 import { useToast } from '@/hooks/use-toast';
 import { useLanguage } from '@/context/LanguageContext';
+import { useProductTranslation } from '@/hooks/useProductTranslation';
 
 interface ProductSheetProps {
   product: Product | null;
@@ -33,24 +34,12 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
   const startYRef = useRef<number>(0);
   const scrollTopRef = useRef<number>(0);
 
-  // Get translated product name based on language
-  const getProductName = () => {
-    if (!product) return '';
-    if (language === 'ku' && product.nameKu) return product.nameKu;
-    if (language === 'en' && product.nameEn) return product.nameEn;
-    return product.name;
-  };
-
-  // Get translated product description based on language
-  const getProductDescription = () => {
-    if (!product) return '';
-    if (language === 'ku' && product.descriptionKu) return product.descriptionKu;
-    if (language === 'en' && product.descriptionEn) return product.descriptionEn;
-    return product.description;
-  };
-
-  const productName = getProductName();
-  const productDescription = getProductDescription();
+  // Use auto-translation hook - pass a default product if null to avoid errors
+  const dummyProduct: Product = { id: '', name: '', description: '', price: 0, cost: 0, stock: 0, category: '', image: '', createdAt: new Date() };
+  const { translatedName: productName, translatedDescription: productDescription, isTranslating } = useProductTranslation(
+    product || dummyProduct, 
+    language
+  );
 
   // Handle visibility for animation
   useEffect(() => {
@@ -389,7 +378,8 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
               </span>
             </div>
 
-            <h2 className="text-2xl font-bold text-foreground mb-3">
+            <h2 className="text-2xl font-bold text-foreground mb-3 flex items-center gap-2">
+              {isTranslating && <Loader2 className="w-5 h-5 animate-spin text-primary" />}
               {productName}
             </h2>
 

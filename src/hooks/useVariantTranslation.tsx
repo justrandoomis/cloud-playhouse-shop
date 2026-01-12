@@ -11,8 +11,9 @@ export const useVariantTranslation = (language: Language) => {
   const translatingVariants = useRef<Set<string>>(new Set());
 
   const translateVariant = useCallback(async (variant: ProductVariant) => {
-    // Skip if already has translation
+    // Skip if already has translation or no name
     if (language === 'ar') return;
+    if (!variant.name || !variant.name.trim()) return;
     if (language === 'ku' && variant.nameKu) return;
     if (language === 'en' && variant.nameEn) return;
 

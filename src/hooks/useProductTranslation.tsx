@@ -23,6 +23,13 @@ export const useProductTranslation = (product: Product, language: Language) => {
         return;
       }
 
+      // Skip if product has no name
+      if (!product.name || !product.name.trim()) {
+        setTranslatedName(product.name || '');
+        setTranslatedDescription(product.description || '');
+        return;
+      }
+
       // Check if translation exists in database
       const dbName = language === 'ku' ? product.nameKu : product.nameEn;
       const dbDescription = language === 'ku' ? product.descriptionKu : product.descriptionEn;
@@ -47,14 +54,14 @@ export const useProductTranslation = (product: Product, language: Language) => {
 
       // Translate via edge function
       setIsTranslating(true);
-      console.log(`Translating product ${product.id} to ${language}...`);
+      console.log(`Translating product "${product.name}" to ${language}...`);
       
       try {
         const [nameResult, descResult] = await Promise.all([
           supabase.functions.invoke('translate-text', {
             body: { text: product.name, targetLanguage: language }
           }),
-          product.description ? supabase.functions.invoke('translate-text', {
+          product.description && product.description.trim() ? supabase.functions.invoke('translate-text', {
             body: { text: product.description, targetLanguage: language }
           }) : Promise.resolve({ data: { translatedText: '' } })
         ]);
@@ -135,12 +142,12 @@ export const useBatchProductTranslation = (products: Product[], language: Langua
           const batch = needsTranslation.slice(i, i + batchSize);
           
           const results = await Promise.all(
-            batch.map(async (product) => {
+            batch.filter(p => p.name && p.name.trim()).map(async (product) => {
               const [nameResult, descResult] = await Promise.all([
                 supabase.functions.invoke('translate-text', {
                   body: { text: product.name, targetLanguage: language }
                 }),
-                product.description ? supabase.functions.invoke('translate-text', {
+                product.description && product.description.trim() ? supabase.functions.invoke('translate-text', {
                   body: { text: product.description, targetLanguage: language }
                 }) : Promise.resolve({ data: { translatedText: '' } })
               ]);

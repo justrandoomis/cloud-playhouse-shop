@@ -5,12 +5,14 @@ import { supabase } from '@/integrations/supabase/client';
 
 // Cache for translations to avoid repeated API calls
 const translationCache = new Map<string, { name: string; description: string }>();
+// Track which products are currently being translated
+const translatingProducts = new Set<string>();
 
 export const useProductTranslation = (product: Product, language: Language) => {
   const [translatedName, setTranslatedName] = useState(product.name);
   const [translatedDescription, setTranslatedDescription] = useState(product.description || '');
   const [isTranslating, setIsTranslating] = useState(false);
-  const translationInProgress = useRef(false);
+  const productKey = `${product.id}-${language}`;
 
   useEffect(() => {
     const translateContent = async () => {
@@ -32,20 +34,21 @@ export const useProductTranslation = (product: Product, language: Language) => {
       }
 
       // Check cache
-      const cacheKey = `${product.id}-${language}`;
-      const cached = translationCache.get(cacheKey);
+      const cached = translationCache.get(productKey);
       if (cached) {
         setTranslatedName(cached.name);
         setTranslatedDescription(cached.description);
         return;
       }
 
-      // Prevent multiple simultaneous translations
-      if (translationInProgress.current) return;
-      translationInProgress.current = true;
+      // Prevent multiple simultaneous translations for same product
+      if (translatingProducts.has(productKey)) return;
+      translatingProducts.add(productKey);
 
       // Translate via edge function
       setIsTranslating(true);
+      console.log(`Translating product ${product.id} to ${language}...`);
+      
       try {
         const [nameResult, descResult] = await Promise.all([
           supabase.functions.invoke('translate-text', {
@@ -56,11 +59,17 @@ export const useProductTranslation = (product: Product, language: Language) => {
           }) : Promise.resolve({ data: { translatedText: '' } })
         ]);
 
+        console.log('Translation result:', { nameResult, descResult });
+
+        if (nameResult.error) {
+          console.error('Name translation error:', nameResult.error);
+        }
+
         const newName = nameResult.data?.translatedText || product.name;
         const newDescription = descResult.data?.translatedText || product.description || '';
 
         // Cache the result
-        translationCache.set(cacheKey, { name: newName, description: newDescription });
+        translationCache.set(productKey, { name: newName, description: newDescription });
 
         setTranslatedName(newName);
         setTranslatedDescription(newDescription);
@@ -70,12 +79,12 @@ export const useProductTranslation = (product: Product, language: Language) => {
         setTranslatedDescription(product.description || '');
       } finally {
         setIsTranslating(false);
-        translationInProgress.current = false;
+        translatingProducts.delete(productKey);
       }
     };
 
     translateContent();
-  }, [product.id, product.name, product.description, product.nameKu, product.nameEn, product.descriptionKu, product.descriptionEn, language]);
+  }, [product.id, product.name, product.description, product.nameKu, product.nameEn, product.descriptionKu, product.descriptionEn, language, productKey]);
 
   return { translatedName, translatedDescription, isTranslating };
 };

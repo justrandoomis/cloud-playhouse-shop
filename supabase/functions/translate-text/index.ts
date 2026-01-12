@@ -13,8 +13,10 @@ Deno.serve(async (req) => {
 
   try {
     const { text, targetLanguage } = await req.json()
+    console.log('Translation request:', { text, targetLanguage })
 
     if (!text || !targetLanguage) {
+      console.log('Missing parameters')
       return new Response(
         JSON.stringify({ error: 'Missing text or targetLanguage' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -24,6 +26,7 @@ Deno.serve(async (req) => {
     const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY')
     
     if (!LOVABLE_API_KEY) {
+      console.log('API key not configured')
       return new Response(
         JSON.stringify({ error: 'API key not configured' }),
         { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -37,6 +40,7 @@ Deno.serve(async (req) => {
     }
 
     const targetLang = languageMap[targetLanguage] || targetLanguage
+    console.log('Translating to:', targetLang)
 
     const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
       method: 'POST',
@@ -61,6 +65,8 @@ Deno.serve(async (req) => {
       }),
     })
 
+    console.log('API response status:', response.status)
+
     if (!response.ok) {
       const error = await response.text()
       console.error('Translation API error:', error)
@@ -71,7 +77,10 @@ Deno.serve(async (req) => {
     }
 
     const data = await response.json()
+    console.log('API response data:', JSON.stringify(data))
+    
     const translatedText = data.choices?.[0]?.message?.content?.trim() || text
+    console.log('Translated text:', translatedText)
 
     return new Response(
       JSON.stringify({ translatedText }),

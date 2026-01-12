@@ -1,9 +1,10 @@
 import { Cloud, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
-import { useTranslatedCategories } from '@/hooks/useCategories';
+import { useCategories } from '@/hooks/useCategories';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useLanguage } from '@/context/LanguageContext';
+import { useCategoryTranslation } from '@/hooks/useCategoryTranslation';
 
 interface CategoryFilterProps {
   selectedCategory: string | null;
@@ -12,7 +13,8 @@ interface CategoryFilterProps {
 
 const CategoryFilter = ({ selectedCategory, onSelectCategory }: CategoryFilterProps) => {
   const { language, t } = useLanguage();
-  const { categories, loading } = useTranslatedCategories(language);
+  const { categories, loading } = useCategories();
+  const { getTranslatedName } = useCategoryTranslation(categories, language);
 
   if (loading) {
     return (
@@ -47,24 +49,20 @@ const CategoryFilter = ({ selectedCategory, onSelectCategory }: CategoryFilterPr
             <span>{t('allCategories')}</span>
           </Button>
           
-          {categories.map((category) => {
-            // Use originalName for selection logic (Arabic name for database consistency)
-            const categoryKey = category.originalName;
-            return (
-              <Button
-                key={category.id}
-                variant={selectedCategory === categoryKey ? "default" : "outline"}
-                onClick={() => onSelectCategory(categoryKey)}
-                className="relative flex items-center gap-2 px-6 py-6 min-w-[120px] transition-all duration-300 hover:scale-105"
-                style={{
-                  borderRadius: '40% 60% 40% 60% / 50% 40% 60% 50%',
-                }}
-              >
-                <Cloud size={18} className={selectedCategory === categoryKey ? "fill-primary-foreground/30" : "fill-primary/30 text-primary"} />
-                <span>{category.displayName}</span>
-              </Button>
-            );
-          })}
+          {categories.map((category) => (
+            <Button
+              key={category.id}
+              variant={selectedCategory === category.name ? "default" : "outline"}
+              onClick={() => onSelectCategory(category.name)}
+              className="relative flex items-center gap-2 px-6 py-6 min-w-[120px] transition-all duration-300 hover:scale-105"
+              style={{
+                borderRadius: '40% 60% 40% 60% / 50% 40% 60% 50%',
+              }}
+            >
+              <Cloud size={18} className={selectedCategory === category.name ? "fill-primary-foreground/30" : "fill-primary/30 text-primary"} />
+              <span>{getTranslatedName(category)}</span>
+            </Button>
+          ))}
         </div>
         <ScrollBar orientation="horizontal" className="invisible" />
       </ScrollArea>

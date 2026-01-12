@@ -7,6 +7,7 @@ import { useFavorites } from '@/hooks/useFavorites';
 import { useToast } from '@/hooks/use-toast';
 import { useLanguage } from '@/context/LanguageContext';
 import { useProductTranslation } from '@/hooks/useProductTranslation';
+import { useVariantTranslation } from '@/hooks/useVariantTranslation';
 
 interface ProductSheetProps {
   product: Product | null;
@@ -34,12 +35,13 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
   const startYRef = useRef<number>(0);
   const scrollTopRef = useRef<number>(0);
 
-  // Use auto-translation hook - pass a default product if null to avoid errors
+  // Use auto-translation hooks
   const dummyProduct: Product = { id: '', name: '', description: '', price: 0, cost: 0, stock: 0, category: '', image: '', createdAt: new Date() };
   const { translatedName: productName, translatedDescription: productDescription, isTranslating } = useProductTranslation(
     product || dummyProduct, 
     language
   );
+  const { getTranslatedVariantName } = useVariantTranslation(language);
 
   // Handle visibility for animation
   useEffect(() => {
@@ -435,7 +437,7 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
                         />
                       )}
                       <span className={`text-sm ${variant.stock === 0 ? 'line-through text-muted-foreground' : ''}`}>
-                        {variant.name}
+                        {getTranslatedVariantName(variant)}
                       </span>
                       {selectedVariant?.id === variant.id && (
                         <Check size={14} className="text-primary" />

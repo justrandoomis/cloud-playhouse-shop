@@ -1,6 +1,8 @@
 export interface ProductVariant {
   id: string;
   name: string;
+  nameKu?: string;
+  nameEn?: string;
   color?: string;
   size?: string;
   image?: string;

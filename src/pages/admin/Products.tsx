@@ -104,6 +104,7 @@ const Products = () => {
     price: '',
     cost: '',
     stock: '',
+    image: '',
   });
 
   const filteredProducts = products.filter((product) => {
@@ -130,7 +131,7 @@ const Products = () => {
     setShowVariants(false);
     setShowOptions(false);
     setNewVariant({ name: '', color: '#3B82F6', price: '', cost: '', stock: '', image: '' });
-    setNewOption({ name: '', size: '', price: '', cost: '', stock: '' });
+    setNewOption({ name: '', size: '', price: '', cost: '', stock: '', image: '' });
     setEditingProduct(null);
   };
 
@@ -158,7 +159,7 @@ const Products = () => {
     setIsDialogOpen(true);
   };
 
-  const handleAddVariant = () => {
+  const handleAddVariant = async () => {
     if (!newVariant.name.trim()) {
       toast({
         title: 'خطأ',
@@ -168,9 +169,15 @@ const Products = () => {
       return;
     }
 
+    // Translate variant name
+    toast({ title: 'جاري ترجمة اسم اللون...' });
+    const translations = await translateProductFields(newVariant.name, '');
+
     const variant: ProductVariant = {
       id: `var_${Date.now()}`,
       name: newVariant.name,
+      nameKu: translations?.nameKu || newVariant.name,
+      nameEn: translations?.nameEn || newVariant.name,
       color: newVariant.color,
       image: newVariant.image || undefined,
       price: newVariant.price ? parseFloat(newVariant.price) : parseFloat(formData.price) || 0,
@@ -180,9 +187,10 @@ const Products = () => {
 
     setVariants((prev) => [...prev, variant]);
     setNewVariant({ name: '', color: '#3B82F6', price: '', cost: '', stock: '', image: '' });
+    toast({ title: 'تم إضافة اللون بنجاح' });
   };
 
-  const handleAddOption = () => {
+  const handleAddOption = async () => {
     if (!newOption.name.trim()) {
       toast({
         title: 'خطأ',
@@ -192,17 +200,25 @@ const Products = () => {
       return;
     }
 
+    // Translate option name
+    toast({ title: 'جاري ترجمة اسم الخيار...' });
+    const translations = await translateProductFields(newOption.name, '');
+
     const variant: ProductVariant = {
       id: `opt_${Date.now()}`,
       name: newOption.name,
+      nameKu: translations?.nameKu || newOption.name,
+      nameEn: translations?.nameEn || newOption.name,
       size: newOption.size || undefined,
+      image: newOption.image || undefined,
       price: newOption.price ? parseFloat(newOption.price) : parseFloat(formData.price) || 0,
       cost: newOption.cost ? parseFloat(newOption.cost) : parseFloat(formData.cost) || 0,
       stock: newOption.stock ? parseInt(newOption.stock) : parseInt(formData.stock) || 0,
     };
 
     setVariants((prev) => [...prev, variant]);
-    setNewOption({ name: '', size: '', price: '', cost: '', stock: '' });
+    setNewOption({ name: '', size: '', price: '', cost: '', stock: '', image: '' });
+    toast({ title: 'تم إضافة الخيار بنجاح' });
   };
 
   const handleRemoveVariant = (variantId: string) => {
@@ -618,6 +634,13 @@ const Products = () => {
                               style={{ borderRadius: '12px' }}
                             >
                               <div className="flex items-center gap-3">
+                                {variant.image && (
+                                  <img 
+                                    src={variant.image} 
+                                    alt={variant.name}
+                                    className="w-8 h-8 rounded-lg object-cover"
+                                  />
+                                )}
                                 <span className="font-medium">{variant.name}</span>
                                 {variant.size && (
                                   <span className="text-xs bg-secondary px-2 py-0.5 rounded-full">
@@ -699,6 +722,16 @@ const Products = () => {
                           />
                         </div>
                       </div>
+                      
+                      {/* Image uploader for option */}
+                      <div className="flex items-center gap-3">
+                        <Label className="text-xs">صورة الخيار (اختياري):</Label>
+                        <VariantImageUploader
+                          imageUrl={newOption.image}
+                          onImageChange={(url) => setNewOption({ ...newOption, image: url })}
+                        />
+                      </div>
+                      
                       <Button 
                         type="button"
                         variant="outline" 

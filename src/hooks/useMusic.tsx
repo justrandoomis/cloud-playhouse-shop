@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef, ReactNode } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 
 interface MusicTrack {
@@ -9,7 +9,24 @@ interface MusicTrack {
   sortOrder: number;
 }
 
-export const useMusic = () => {
+interface MusicContextType {
+  tracks: MusicTrack[];
+  loading: boolean;
+  isPlaying: boolean;
+  currentTrack: MusicTrack | undefined;
+  play: () => void;
+  pause: () => void;
+  toggle: () => void;
+  nextTrack: () => void;
+  addTrack: (title: string, fileUrl: string) => Promise<{ success: boolean; error?: any }>;
+  deleteTrack: (id: string) => Promise<{ success: boolean; error?: any }>;
+  toggleTrackStatus: (id: string) => Promise<{ success: boolean; error?: any }>;
+  fetchTracks: () => Promise<void>;
+}
+
+const MusicContext = createContext<MusicContextType | undefined>(undefined);
+
+export const MusicProvider = ({ children }: { children: ReactNode }) => {
   const [tracks, setTracks] = useState<MusicTrack[]>([]);
   const [loading, setLoading] = useState(true);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -71,6 +88,7 @@ export const useMusic = () => {
   };
 
   const nextTrack = () => {
+    if (tracks.length === 0) return;
     const nextIndex = (currentTrackIndex + 1) % tracks.length;
     setCurrentTrackIndex(nextIndex);
     
@@ -123,28 +141,30 @@ export const useMusic = () => {
     return { success: false, error };
   };
 
-  // Cleanup on unmount
-  useEffect(() => {
-    return () => {
-      if (audioRef.current) {
-        audioRef.current.pause();
-        audioRef.current = null;
-      }
-    };
-  }, []);
+  return (
+    <MusicContext.Provider value={{
+      tracks,
+      loading,
+      isPlaying,
+      currentTrack: tracks[currentTrackIndex],
+      play,
+      pause,
+      toggle,
+      nextTrack,
+      addTrack,
+      deleteTrack,
+      toggleTrackStatus,
+      fetchTracks,
+    }}>
+      {children}
+    </MusicContext.Provider>
+  );
+};
 
-  return {
-    tracks,
-    loading,
-    isPlaying,
-    currentTrack: tracks[currentTrackIndex],
-    play,
-    pause,
-    toggle,
-    nextTrack,
-    addTrack,
-    deleteTrack,
-    toggleTrackStatus,
-    fetchTracks,
-  };
+export const useMusic = () => {
+  const context = useContext(MusicContext);
+  if (!context) {
+    throw new Error('useMusic must be used within a MusicProvider');
+  }
+  return context;
 };

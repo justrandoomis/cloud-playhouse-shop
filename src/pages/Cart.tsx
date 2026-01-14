@@ -28,6 +28,7 @@ import { useStore } from '@/context/StoreContext';
 import { useAuth } from '@/hooks/useAuth';
 import { useAddresses } from '@/hooks/useAddresses';
 import { useDeliveryPrices } from '@/hooks/useDeliveryPrices';
+import { useLanguage } from '@/context/LanguageContext';
 import { supabase } from '@/integrations/supabase/client';
 import { Order, DeliveryAddress, CartItem } from '@/types';
 
@@ -35,6 +36,7 @@ const Cart = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
   const { user } = useAuth();
+  const { t } = useLanguage();
   const { 
     cart, 
     updateCartQuantity, 
@@ -74,8 +76,8 @@ const Cart = () => {
   const handleConfirmOrder = () => {
     if (!selectedAddress) {
       toast({
-        title: 'خطأ',
-        description: 'يرجى إضافة عنوان توصيل',
+        title: t('error'),
+        description: t('addDeliveryAddress'),
         variant: 'destructive',
       });
       return;
@@ -83,8 +85,8 @@ const Cart = () => {
 
     if (cart.length === 0) {
       toast({
-        title: 'السلة فارغة',
-        description: 'أضف منتجات إلى السلة أولاً',
+        title: t('cartEmpty'),
+        description: t('addProductsFirst'),
         variant: 'destructive',
       });
       return;
@@ -149,7 +151,7 @@ const Cart = () => {
 
       if (dbError) {
         console.error('Error saving order:', dbError);
-        throw new Error('فشل في حفظ الطلب');
+        throw new Error(t('error'));
       }
 
       // Send Telegram notification (don't wait for it)
@@ -182,8 +184,8 @@ const Cart = () => {
     } catch (error: any) {
       console.error('Order submission error:', error);
       toast({
-        title: 'خطأ',
-        description: error.message || 'حدث خطأ أثناء إرسال الطلب',
+        title: t('error'),
+        description: error.message || t('error'),
         variant: 'destructive',
       });
     } finally {
@@ -204,15 +206,15 @@ const Cart = () => {
                 <CheckCircle size={48} className="text-green-600" />
               </div>
               <div>
-                <h2 className="text-2xl font-bold text-foreground mb-2">تم إرسال طلبك بنجاح!</h2>
-                <p className="text-muted-foreground">رقم الطلب: {successOrderId}</p>
+                <h2 className="text-2xl font-bold text-foreground mb-2">{t('orderSuccess')}</h2>
+                <p className="text-muted-foreground">{t('orderNumberLabel')} {successOrderId}</p>
               </div>
               <p className="text-sm text-muted-foreground">
-                سنتواصل معك قريباً لتأكيد الطلب والتوصيل
+                {t('willContactYou')}
               </p>
               <Link to="/">
                 <Button size="lg" style={{ borderRadius: '20px' }}>
-                  العودة للتسوق
+                  {t('backToShop')}
                 </Button>
               </Link>
             </CardContent>
@@ -232,21 +234,21 @@ const Cart = () => {
         {/* Back button */}
         <Link to="/" className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground mb-6 transition-colors">
           <ArrowRight size={20} />
-          <span>العودة للتسوق</span>
+          <span>{t('backToShopping')}</span>
         </Link>
 
         <div className="flex items-center gap-3 mb-8">
           <Cloud size={36} className="text-primary fill-primary/30" />
-          <h1 className="text-3xl font-bold text-foreground">سلة التسوق</h1>
+          <h1 className="text-3xl font-bold text-foreground">{t('shoppingCart')}</h1>
         </div>
 
         {cart.length === 0 ? (
           <Card className="text-center py-12" style={{ borderRadius: '25px' }}>
             <CardContent>
               <ShoppingCart size={64} className="text-muted-foreground mx-auto mb-4 opacity-50" />
-              <p className="text-muted-foreground text-lg mb-4">سلة التسوق فارغة</p>
+              <p className="text-muted-foreground text-lg mb-4">{t('cartEmpty')}</p>
               <Link to="/">
-                <Button style={{ borderRadius: '20px' }}>تصفح المنتجات</Button>
+                <Button style={{ borderRadius: '20px' }}>{t('browseProducts')}</Button>
               </Link>
             </CardContent>
           </Card>
@@ -289,7 +291,7 @@ const Cart = () => {
                             </div>
                           )}
                           <p className="text-primary font-bold">
-                            {(item.selectedVariant?.price ?? item.product.price).toLocaleString()} د.ع
+                            {(item.selectedVariant?.price ?? item.product.price).toLocaleString()} {t('currency')}
                           </p>
                         </div>
 
@@ -340,7 +342,7 @@ const Cart = () => {
                               <div className="flex items-center gap-2">
                                 <StickyNote size={14} />
                                 <span className="text-sm">
-                                  {itemNotes[itemKey] ? 'تعديل الملاحظة' : 'إضافة ملاحظة'}
+                                  {itemNotes[itemKey] ? t('editNote') : t('addNote')}
                                 </span>
                               </div>
                               <ChevronDown 
@@ -353,7 +355,7 @@ const Cart = () => {
                             <Textarea
                               value={itemNotes[itemKey] || ''}
                               onChange={(e) => setItemNotes(prev => ({ ...prev, [itemKey]: e.target.value }))}
-                              placeholder="ملاحظة خاصة بهذا المنتج..."
+                              placeholder={t('itemNote')}
                               style={{ borderRadius: '12px' }}
                               rows={2}
                               className="text-sm"
@@ -385,29 +387,29 @@ const Cart = () => {
                 <CardHeader>
                   <CardTitle className="text-lg flex items-center gap-2">
                     <Cloud size={20} className="text-primary fill-primary/20" />
-                    ملخص الطلب
+                    {t('orderSummary')}
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3">
                   <div className="flex justify-between text-muted-foreground">
-                    <span>عدد المنتجات</span>
+                    <span>{t('itemsCount')}</span>
                     <span>{cart.reduce((sum, item) => sum + item.quantity, 0)}</span>
                   </div>
                   <div className="flex justify-between text-muted-foreground">
-                    <span>المجموع الفرعي</span>
-                    <span>{subtotal.toLocaleString()} د.ع</span>
+                    <span>{t('subtotal')}</span>
+                    <span>{subtotal.toLocaleString()} {t('currency')}</span>
                   </div>
                   <div className="flex justify-between text-muted-foreground">
                     <span className="flex items-center gap-1">
                       <MapPin size={14} />
-                      التوصيل ({selectedAddress?.province || 'غير محدد'})
+                      {t('deliveryFee')} ({selectedAddress?.province || t('notSpecified')})
                     </span>
-                    <span>{deliveryPrice.toLocaleString()} د.ع</span>
+                    <span>{deliveryPrice.toLocaleString()} {t('currency')}</span>
                   </div>
                   <div className="border-t pt-3">
                     <div className="flex justify-between font-bold text-lg">
-                      <span>الإجمالي</span>
-                      <span className="text-primary">{total.toLocaleString()} د.ع</span>
+                      <span>{t('total')}</span>
+                      <span className="text-primary">{total.toLocaleString()} {t('currency')}</span>
                     </div>
                   </div>
 
@@ -421,10 +423,10 @@ const Cart = () => {
                     {isSubmitting ? (
                       <>
                         <Loader2 className="ml-2 h-4 w-4 animate-spin" />
-                        جاري الإرسال...
+                        {t('submitting')}
                       </>
                     ) : (
-                      'تأكيد الطلب'
+                      t('confirmOrder')
                     )}
                   </Button>
                 </CardContent>
@@ -432,44 +434,27 @@ const Cart = () => {
             </div>
           </div>
         )}
-
-        {/* Confirm Order Dialog */}
-        <AlertDialog open={showConfirmDialog} onOpenChange={setShowConfirmDialog}>
-          <AlertDialogContent style={{ borderRadius: '25px' }}>
-            <AlertDialogHeader>
-              <AlertDialogTitle>تأكيد الطلب</AlertDialogTitle>
-              <AlertDialogDescription className="space-y-2">
-                <p>هل أنت متأكد من إتمام الطلب؟</p>
-                <div className="bg-muted p-3 mt-3" style={{ borderRadius: '12px' }}>
-                  <div className="flex justify-between text-sm">
-                    <span>عدد المنتجات:</span>
-                    <span className="font-medium">{cart.reduce((sum, item) => sum + item.quantity, 0)}</span>
-                  </div>
-                  <div className="flex justify-between text-sm mt-1">
-                    <span>الإجمالي:</span>
-                    <span className="font-bold text-primary">{total.toLocaleString()} د.ع</span>
-                  </div>
-                  <div className="flex justify-between text-sm mt-1">
-                    <span>التوصيل إلى:</span>
-                    <span className="font-medium">{selectedAddress?.province}</span>
-                  </div>
-                </div>
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter className="gap-2">
-              <AlertDialogCancel style={{ borderRadius: '12px' }}>إلغاء</AlertDialogCancel>
-              <AlertDialogAction 
-                onClick={handleSubmitOrder}
-                style={{ borderRadius: '12px' }}
-              >
-                تأكيد وإرسال الطلب
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
       </main>
-      
+
       <SupportChat />
+
+      {/* Confirmation Dialog */}
+      <AlertDialog open={showConfirmDialog} onOpenChange={setShowConfirmDialog}>
+        <AlertDialogContent style={{ borderRadius: '25px' }}>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t('confirmOrderTitle')}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {t('confirmOrderMessage')}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel style={{ borderRadius: '15px' }}>{t('cancel')}</AlertDialogCancel>
+            <AlertDialogAction onClick={handleSubmitOrder} style={{ borderRadius: '15px' }}>
+              {t('confirm')}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };

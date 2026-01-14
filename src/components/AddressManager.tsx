@@ -21,6 +21,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { useAddresses } from '@/hooks/useAddresses';
 import { useDeliveryPrices } from '@/hooks/useDeliveryPrices';
 import { useAuth } from '@/hooks/useAuth';
+import { useLanguage } from '@/context/LanguageContext';
 import { DeliveryAddress, IRAQI_PROVINCES } from '@/types';
 import { useToast } from '@/hooks/use-toast';
 
@@ -37,6 +38,7 @@ const AddressManager: React.FC<AddressManagerProps> = ({
 }) => {
   const { toast } = useToast();
   const { user } = useAuth();
+  const { t } = useLanguage();
   const { 
     addresses, 
     loading, 
@@ -104,8 +106,8 @@ const AddressManager: React.FC<AddressManagerProps> = ({
   const handleSubmit = async () => {
     if (!formData.name || !formData.phone || !formData.province) {
       toast({
-        title: 'خطأ',
-        description: 'يرجى ملء الحقول المطلوبة',
+        title: t('error'),
+        description: t('requiredFields'),
         variant: 'destructive',
       });
       return;
@@ -113,8 +115,8 @@ const AddressManager: React.FC<AddressManagerProps> = ({
 
     if (!user) {
       toast({
-        title: 'تنبيه',
-        description: 'يرجى تسجيل الدخول لحفظ العنوان',
+        title: t('error'),
+        description: t('loginToSaveAddress'),
         variant: 'destructive',
       });
       return;
@@ -129,12 +131,12 @@ const AddressManager: React.FC<AddressManagerProps> = ({
           ...formData,
         });
         if (success) {
-          toast({ title: 'تم تحديث العنوان بنجاح' });
+          toast({ title: t('addressUpdated') });
         }
       } else {
         const newAddress = await addAddress(formData);
         if (newAddress) {
-          toast({ title: 'تم إضافة العنوان بنجاح' });
+          toast({ title: t('addressAdded') });
           // Auto-select the new address if selectable
           if (selectable && onSelect) {
             onSelect(newAddress);
@@ -152,14 +154,14 @@ const AddressManager: React.FC<AddressManagerProps> = ({
   const handleDelete = async (addressId: string) => {
     const success = await deleteAddress(addressId);
     if (success) {
-      toast({ title: 'تم حذف العنوان' });
+      toast({ title: t('addressDeleted') });
     }
   };
 
   const handleSetDefault = async (addressId: string) => {
     const success = await setDefaultAddress(addressId);
     if (success) {
-      toast({ title: 'تم تعيين العنوان كافتراضي' });
+      toast({ title: t('addressSetDefault') });
     }
   };
 
@@ -176,7 +178,7 @@ const AddressManager: React.FC<AddressManagerProps> = ({
       <Card style={{ borderRadius: '20px' }}>
         <CardContent className="py-8 text-center">
           <MapPin size={40} className="text-muted-foreground mx-auto mb-3 opacity-50" />
-          <p className="text-muted-foreground">يرجى تسجيل الدخول لإدارة العناوين</p>
+          <p className="text-muted-foreground">{t('loginToManageAddresses')}</p>
         </CardContent>
       </Card>
     );
@@ -187,7 +189,7 @@ const AddressManager: React.FC<AddressManagerProps> = ({
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <MapPin size={20} className="text-primary" />
-          <h3 className="font-bold">عناوين التوصيل</h3>
+          <h3 className="font-bold">{t('deliveryAddresses')}</h3>
         </div>
         <Button 
           variant="outline" 
@@ -197,7 +199,7 @@ const AddressManager: React.FC<AddressManagerProps> = ({
           style={{ borderRadius: '20px' }}
         >
           <Plus size={16} />
-          إضافة عنوان
+          {t('addAddress')}
         </Button>
       </div>
 
@@ -205,10 +207,10 @@ const AddressManager: React.FC<AddressManagerProps> = ({
         <Card style={{ borderRadius: '20px' }}>
           <CardContent className="py-8 text-center">
             <MapPin size={40} className="text-muted-foreground mx-auto mb-3 opacity-50" />
-            <p className="text-muted-foreground mb-4">لا توجد عناوين محفوظة</p>
+            <p className="text-muted-foreground mb-4">{t('noAddresses')}</p>
             <Button onClick={openAddDialog} style={{ borderRadius: '20px' }}>
               <Plus size={16} className="ml-2" />
-              إضافة عنوان جديد
+              {t('addNewAddress')}
             </Button>
           </CardContent>
         </Card>
@@ -235,7 +237,7 @@ const AddressManager: React.FC<AddressManagerProps> = ({
                           className="text-xs bg-primary/10 text-primary px-2 py-0.5"
                           style={{ borderRadius: '10px' }}
                         >
-                          افتراضي
+                          {t('defaultAddress')}
                         </span>
                       )}
                     </div>
@@ -247,7 +249,7 @@ const AddressManager: React.FC<AddressManagerProps> = ({
                       <p className="text-sm text-muted-foreground mt-1">{address.fullAddress}</p>
                     )}
                     <p className="text-xs text-primary mt-2">
-                      سعر التوصيل: {getDeliveryPrice(address.province).toLocaleString()} د.ع
+                      {t('deliveryPrice')} {getDeliveryPrice(address.province).toLocaleString()} {t('currency')}
                     </p>
                   </div>
                   
@@ -264,7 +266,7 @@ const AddressManager: React.FC<AddressManagerProps> = ({
                           e.stopPropagation();
                           handleSetDefault(address.id);
                         }}
-                        title="تعيين كافتراضي"
+                        title={t('setAsDefault')}
                       >
                         <Check size={16} className="text-muted-foreground" />
                       </Button>
@@ -305,25 +307,25 @@ const AddressManager: React.FC<AddressManagerProps> = ({
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Cloud size={20} className="text-primary fill-primary/20" />
-              {editingAddress ? 'تعديل العنوان' : 'إضافة عنوان جديد'}
+              {editingAddress ? t('editAddress') : t('addNewAddress')}
             </DialogTitle>
           </DialogHeader>
 
           <div className="space-y-4 py-4">
             <div>
-              <Label htmlFor="addr-name">الاسم *</Label>
+              <Label htmlFor="addr-name">{t('fullName')} *</Label>
               <Input
                 id="addr-name"
                 value={formData.name}
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                placeholder="الاسم الكامل"
+                placeholder={t('fullName')}
                 className="mt-1"
                 style={{ borderRadius: '15px' }}
               />
             </div>
 
             <div>
-              <Label htmlFor="addr-phone">رقم الهاتف *</Label>
+              <Label htmlFor="addr-phone">{t('phone')} *</Label>
               <Input
                 id="addr-phone"
                 value={formData.phone}
@@ -336,13 +338,13 @@ const AddressManager: React.FC<AddressManagerProps> = ({
             </div>
 
             <div>
-              <Label htmlFor="addr-province">المحافظة *</Label>
+              <Label htmlFor="addr-province">{t('province')} *</Label>
               <Select
                 value={formData.province}
                 onValueChange={(value) => setFormData({ ...formData, province: value })}
               >
                 <SelectTrigger className="mt-1" style={{ borderRadius: '15px' }}>
-                  <SelectValue placeholder="اختر المحافظة" />
+                  <SelectValue placeholder={t('selectProvince')} />
                 </SelectTrigger>
                 <SelectContent style={{ borderRadius: '15px' }}>
                   {Object.keys(IRAQI_PROVINCES).map((province) => (
@@ -355,24 +357,24 @@ const AddressManager: React.FC<AddressManagerProps> = ({
             </div>
 
             <div>
-              <Label htmlFor="addr-landmark">أقرب نقطة دالة *</Label>
+              <Label htmlFor="addr-landmark">{t('nearestLandmark')} *</Label>
               <Input
                 id="addr-landmark"
                 value={formData.nearestLandmark}
                 onChange={(e) => setFormData({ ...formData, nearestLandmark: e.target.value })}
-                placeholder="مثال: قرب جامع الكوفة"
+                placeholder={t('landmarkExample')}
                 className="mt-1"
                 style={{ borderRadius: '15px' }}
               />
             </div>
 
             <div>
-              <Label htmlFor="addr-full">العنوان التفصيلي</Label>
+              <Label htmlFor="addr-full">{t('detailedAddress')}</Label>
               <Input
                 id="addr-full"
                 value={formData.fullAddress}
                 onChange={(e) => setFormData({ ...formData, fullAddress: e.target.value })}
-                placeholder="الحي، الشارع، رقم البناية..."
+                placeholder={t('addressDetails')}
                 className="mt-1"
                 style={{ borderRadius: '15px' }}
               />
@@ -387,7 +389,7 @@ const AddressManager: React.FC<AddressManagerProps> = ({
                 }
               />
               <Label htmlFor="addr-default" className="cursor-pointer">
-                تعيين كعنوان افتراضي
+                {t('setAsDefault')}
               </Label>
             </div>
 
@@ -400,10 +402,10 @@ const AddressManager: React.FC<AddressManagerProps> = ({
               {isSaving ? (
                 <>
                   <Loader2 size={16} className="animate-spin ml-2" />
-                  جاري الحفظ...
+                  {t('saving')}
                 </>
               ) : (
-                editingAddress ? 'حفظ التعديلات' : 'إضافة العنوان'
+                editingAddress ? t('saveChanges') : t('saveAddress')
               )}
             </Button>
           </div>

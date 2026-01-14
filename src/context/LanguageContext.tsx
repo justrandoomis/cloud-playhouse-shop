@@ -58,20 +58,62 @@ export const translations: Translations = {
   // Categories
   'allCategories': { ar: 'جميع الأقسام', ku: 'هەموو بەشەکان', en: 'All Categories' },
   
-  // Cart
+  // Cart Page
   'cart': { ar: 'السلة', ku: 'سەبەتە', en: 'Cart' },
-  'cartEmpty': { ar: 'السلة فارغة', ku: 'سەبەتە بەتاڵە', en: 'Cart is empty' },
+  'shoppingCart': { ar: 'سلة التسوق', ku: 'سەبەتەی کڕین', en: 'Shopping Cart' },
+  'cartEmpty': { ar: 'سلة التسوق فارغة', ku: 'سەبەتەی کڕین بەتاڵە', en: 'Shopping cart is empty' },
+  'browseProducts': { ar: 'تصفح المنتجات', ku: 'بەرهەمەکان ببینە', en: 'Browse Products' },
+  'backToShopping': { ar: 'العودة للتسوق', ku: 'گەڕانەوە بۆ کڕین', en: 'Back to Shopping' },
+  'addNote': { ar: 'إضافة ملاحظة', ku: 'زیادکردنی تێبینی', en: 'Add Note' },
+  'editNote': { ar: 'تعديل الملاحظة', ku: 'دەستکاری تێبینی', en: 'Edit Note' },
+  'itemNote': { ar: 'ملاحظة خاصة بهذا المنتج...', ku: 'تێبینی تایبەت بەم بەرهەمە...', en: 'Note for this product...' },
+  'orderSummary': { ar: 'ملخص الطلب', ku: 'پوختەی داواکاری', en: 'Order Summary' },
+  'itemsCount': { ar: 'عدد المنتجات', ku: 'ژمارەی بەرهەمەکان', en: 'Items Count' },
   'total': { ar: 'المجموع', ku: 'کۆی گشتی', en: 'Total' },
   'subtotal': { ar: 'المجموع الفرعي', ku: 'کۆی لاوەکی', en: 'Subtotal' },
-  'deliveryFee': { ar: 'رسوم التوصيل', ku: 'کرێی گەیاندن', en: 'Delivery Fee' },
+  'deliveryFee': { ar: 'التوصيل', ku: 'گەیاندن', en: 'Delivery' },
+  'notSpecified': { ar: 'غير محدد', ku: 'دیاری نەکراو', en: 'Not specified' },
+  'confirmOrder': { ar: 'تأكيد الطلب', ku: 'دڵنیاکردنەوەی داواکاری', en: 'Confirm Order' },
+  'submitting': { ar: 'جاري الإرسال...', ku: 'ناردن...', en: 'Submitting...' },
   'checkout': { ar: 'إتمام الطلب', ku: 'تەواوکردنی داواکاری', en: 'Checkout' },
   'continueShopping': { ar: 'متابعة التسوق', ku: 'بەردەوامبوون لە کڕین', en: 'Continue Shopping' },
+  'orderSuccess': { ar: 'تم إرسال طلبك بنجاح!', ku: 'داواکاریەکەت بە سەرکەوتوویی نێردرا!', en: 'Your order was sent successfully!' },
+  'orderNumberLabel': { ar: 'رقم الطلب:', ku: 'ژمارەی داواکاری:', en: 'Order Number:' },
+  'willContactYou': { ar: 'سنتواصل معك قريباً لتأكيد الطلب والتوصيل', ku: 'زوو پەیوەندیت پێوە دەکەین بۆ دڵنیاکردنەوە و گەیاندن', en: 'We will contact you soon to confirm the order and delivery' },
+  'backToShop': { ar: 'العودة للتسوق', ku: 'گەڕانەوە بۆ کڕین', en: 'Back to Shop' },
+  'addDeliveryAddress': { ar: 'يرجى إضافة عنوان توصيل', ku: 'تکایە ناونیشانی گەیاندن زیادبکە', en: 'Please add a delivery address' },
+  'addProductsFirst': { ar: 'أضف منتجات إلى السلة أولاً', ku: 'سەرەتا بەرهەم زیادبکە بۆ سەبەتە', en: 'Add products to cart first' },
+  'confirmOrderTitle': { ar: 'تأكيد الطلب', ku: 'دڵنیاکردنەوەی داواکاری', en: 'Confirm Order' },
+  'confirmOrderMessage': { ar: 'هل أنت متأكد من إرسال الطلب؟', ku: 'دڵنیای لە ناردنی داواکاری؟', en: 'Are you sure you want to submit the order?' },
   
-  // Order
-  'orderPlaced': { ar: 'تم الطلب بنجاح', ku: 'داواکاری سەرکەوتوو بوو', en: 'Order placed successfully' },
+  // Favorites Page
+  'favoritesPage': { ar: 'المفضلة', ku: 'دڵخوازەکان', en: 'Favorites' },
+  'noFavorites': { ar: 'لا توجد منتجات في المفضلة', ku: 'هیچ بەرهەمێک لە دڵخوازەکان نییە', en: 'No products in favorites' },
+  'backToHome': { ar: 'العودة للرئيسية', ku: 'گەڕانەوە بۆ سەرەکی', en: 'Back to Home' },
+  
+  // Profile Page
+  'profilePage': { ar: 'حسابي', ku: 'هەژمارەکەم', en: 'My Account' },
+  'personalInfo': { ar: 'المعلومات الشخصية', ku: 'زانیاری کەسی', en: 'Personal Info' },
+  'myProfile': { ar: 'الملف الشخصي', ku: 'پڕۆفایل', en: 'Profile' },
+  'changePassword': { ar: 'تغيير كلمة المرور', ku: 'گۆڕینی وشەی نهێنی', en: 'Change Password' },
+  'currentPassword': { ar: 'كلمة المرور الحالية', ku: 'وشەی نهێنی ئێستا', en: 'Current Password' },
+  'newPassword': { ar: 'كلمة المرور الجديدة', ku: 'وشەی نهێنی نوێ', en: 'New Password' },
+  'confirmPassword': { ar: 'تأكيد كلمة المرور', ku: 'دڵنیاکردنەوەی وشەی نهێنی', en: 'Confirm Password' },
+  'changeAvatar': { ar: 'يرجى تسجيل الدخول لتغيير الصورة', ku: 'تکایە بچۆرەژوورەوە بۆ گۆڕینی وێنە', en: 'Please login to change avatar' },
+  'orderDetails': { ar: 'تفاصيل الطلب', ku: 'وردەکاری داواکاری', en: 'Order Details' },
+  'noOrdersYet': { ar: 'لا توجد طلبات حتى الآن', ku: 'هیچ داواکاریەک نییە تا ئێستا', en: 'No orders yet' },
+  'dataSaved': { ar: 'تم حفظ البيانات بنجاح', ku: 'زانیاریەکان پاشەکەوتکران', en: 'Data saved successfully' },
+  'passwordChanged': { ar: 'تم تغيير كلمة المرور بنجاح', ku: 'وشەی نهێنی گۆڕدرا بە سەرکەوتوویی', en: 'Password changed successfully' },
+  'fillAllFields': { ar: 'يرجى ملء جميع الحقول', ku: 'تکایە هەموو خانەکان پڕبکەوە', en: 'Please fill all fields' },
+  'passwordMismatch': { ar: 'كلمة المرور الجديدة غير متطابقة', ku: 'وشەی نهێنی نوێ یەک ناگرنەوە', en: 'New passwords do not match' },
+  'passwordTooShort': { ar: 'كلمة المرور يجب أن تكون 6 أحرف على الأقل', ku: 'وشەی نهێنی دەبێت لانیکەم ٦ پیت بێت', en: 'Password must be at least 6 characters' },
+  'usedForLogin': { ar: 'يُستخدم لتسجيل الدخول والتواصل معك', ku: 'بۆ چوونەژوورەوە و پەیوەندیکردن بەکاردێت', en: 'Used for login and contacting you' },
+  
+  // Order Status
   'orderNumber': { ar: 'رقم الطلب', ku: 'ژمارەی داواکاری', en: 'Order Number' },
   'orderDate': { ar: 'تاريخ الطلب', ku: 'بەرواری داواکاری', en: 'Order Date' },
   'orderStatus': { ar: 'حالة الطلب', ku: 'بارودۆخی داواکاری', en: 'Order Status' },
+  'orderPlaced': { ar: 'تم الطلب بنجاح', ku: 'داواکاری سەرکەوتوو بوو', en: 'Order placed successfully' },
   'pending': { ar: 'قيد الانتظار', ku: 'چاوەڕوانی', en: 'Pending' },
   'processing': { ar: 'قيد المعالجة', ku: 'لە ڕێکخستندایە', en: 'Processing' },
   'shipped': { ar: 'تم الشحن', ku: 'نێردرا', en: 'Shipped' },
@@ -79,13 +121,56 @@ export const translations: Translations = {
   'cancelled': { ar: 'ملغي', ku: 'هەڵوەشاوەتەوە', en: 'Cancelled' },
   'returned': { ar: 'مرتجع', ku: 'گەڕێندراوەتەوە', en: 'Returned' },
   
+  // Address Manager
+  'deliveryAddresses': { ar: 'عناوين التوصيل', ku: 'ناونیشانی گەیاندن', en: 'Delivery Addresses' },
+  'addAddress': { ar: 'إضافة عنوان', ku: 'زیادکردنی ناونیشان', en: 'Add Address' },
+  'addNewAddress': { ar: 'إضافة عنوان جديد', ku: 'زیادکردنی ناونیشانی نوێ', en: 'Add New Address' },
+  'editAddress': { ar: 'تعديل العنوان', ku: 'دەستکاری ناونیشان', en: 'Edit Address' },
+  'noAddresses': { ar: 'لا توجد عناوين محفوظة', ku: 'هیچ ناونیشانێک پاشەکەوتنەکراوە', en: 'No saved addresses' },
+  'loginToManageAddresses': { ar: 'يرجى تسجيل الدخول لإدارة العناوين', ku: 'تکایە بچۆرەژوورەوە بۆ بەڕێوەبردنی ناونیشانەکان', en: 'Please login to manage addresses' },
+  'setAsDefault': { ar: 'تعيين كافتراضي', ku: 'وەک بنەڕەتی دیاری بکە', en: 'Set as default' },
+  'defaultAddress': { ar: 'افتراضي', ku: 'بنەڕەتی', en: 'Default' },
+  'deliveryPrice': { ar: 'سعر التوصيل:', ku: 'نرخی گەیاندن:', en: 'Delivery Price:' },
+  'addressUpdated': { ar: 'تم تحديث العنوان بنجاح', ku: 'ناونیشان نوێکرایەوە بە سەرکەوتوویی', en: 'Address updated successfully' },
+  'addressAdded': { ar: 'تم إضافة العنوان بنجاح', ku: 'ناونیشان زیادکرا بە سەرکەوتوویی', en: 'Address added successfully' },
+  'addressDeleted': { ar: 'تم حذف العنوان', ku: 'ناونیشان سڕدرایەوە', en: 'Address deleted' },
+  'addressSetDefault': { ar: 'تم تعيين العنوان كافتراضي', ku: 'ناونیشان وەک بنەڕەتی دیاریکرا', en: 'Address set as default' },
+  'saveAddress': { ar: 'إضافة العنوان', ku: 'زیادکردنی ناونیشان', en: 'Add Address' },
+  'saveChanges': { ar: 'حفظ التغييرات', ku: 'پاشەکەوتکردنی گۆڕانکاریەکان', en: 'Save Changes' },
+  'saving': { ar: 'جاري الحفظ...', ku: 'پاشەکەوتکردن...', en: 'Saving...' },
+  
   // Customer info
   'fullName': { ar: 'الاسم الكامل', ku: 'ناوی تەواو', en: 'Full Name' },
   'phone': { ar: 'رقم الهاتف', ku: 'ژمارەی تەلەفۆن', en: 'Phone' },
   'province': { ar: 'المحافظة', ku: 'پارێزگا', en: 'Province' },
+  'selectProvince': { ar: 'اختر المحافظة', ku: 'پارێزگا هەڵبژێرە', en: 'Select Province' },
   'address': { ar: 'العنوان', ku: 'ناونیشان', en: 'Address' },
   'nearestLandmark': { ar: 'أقرب نقطة دالة', ku: 'نزیکترین شوێنی دیار', en: 'Nearest Landmark' },
+  'landmarkExample': { ar: 'مثال: قرب جامع الكوفة', ku: 'نموونە: نزیک مزگەوتی کوفە', en: 'Example: Near Kufa Mosque' },
+  'detailedAddress': { ar: 'العنوان التفصيلي', ku: 'ناونیشانی ورد', en: 'Detailed Address' },
+  'addressDetails': { ar: 'الحي، الشارع، رقم البناية...', ku: 'گەڕەک، شەقام، ژمارەی بینا...', en: 'Neighborhood, street, building number...' },
   'notes': { ar: 'ملاحظات', ku: 'تێبینیەکان', en: 'Notes' },
+  'requiredFields': { ar: 'يرجى ملء الحقول المطلوبة', ku: 'تکایە خانە پێویستەکان پڕبکەوە', en: 'Please fill required fields' },
+  'loginToSaveAddress': { ar: 'يرجى تسجيل الدخول لحفظ العنوان', ku: 'تکایە بچۆرەژوورەوە بۆ پاشەکەوتکردنی ناونیشان', en: 'Please login to save address' },
+  
+  // Support Chat
+  'supportTitle': { ar: 'دعم Cute Smile', ku: 'یارمەتی Cute Smile', en: 'Cute Smile Support' },
+  'supportSubtitle': { ar: 'نحن هنا لمساعدتك', ku: 'ئێمە لێرەین بۆ یارمەتیدانت', en: 'We are here to help you' },
+  'tellUsAboutYou': { ar: 'أخبرنا عن نفسك لنتمكن من مساعدتك', ku: 'باسمان بڵێ بۆ یارمەتیدانت', en: 'Tell us about yourself so we can help you' },
+  'yourName': { ar: 'اسمك *', ku: 'ناوت *', en: 'Your Name *' },
+  'phoneOptional': { ar: 'رقم الهاتف (اختياري)', ku: 'ژمارەی تەلەفۆن (ئارەزوومەندانە)', en: 'Phone (optional)' },
+  'startChat': { ar: 'ابدأ المحادثة', ku: 'گفتوگۆ دەست پێبکە', en: 'Start Chat' },
+  'enterYourName': { ar: 'يرجى إدخال اسمك', ku: 'تکایە ناوت بنووسە', en: 'Please enter your name' },
+  'hello': { ar: 'مرحباً', ku: 'سڵاو', en: 'Hello' },
+  'howCanWeHelp': { ar: 'كيف يمكننا مساعدتك؟', ku: 'چۆن دەتوانین یارمەتیت بدەین؟', en: 'How can we help you?' },
+  'typeYourMessage': { ar: 'اكتب رسالتك...', ku: 'پەیامەکەت بنووسە...', en: 'Type your message...' },
+  'attachedImage': { ar: 'صورة مرفقة', ku: 'وێنەی هاوپێچکراو', en: 'Attached image' },
+  'imageOnly': { ar: 'يرجى اختيار صورة فقط', ku: 'تکایە تەنها وێنە هەڵبژێرە', en: 'Please select an image only' },
+  'imageTooLarge': { ar: 'حجم الصورة يجب أن يكون أقل من 5 ميجابايت', ku: 'قەبارەی وێنە دەبێت کەمتر لە ٥ مێگابایت بێت', en: 'Image size must be less than 5MB' },
+  'uploadFailed': { ar: 'فشل في رفع الصورة', ku: 'بارکردنی وێنە سەرنەکەوت', en: 'Failed to upload image' },
+  'support': { ar: 'الدعم', ku: 'یارمەتی', en: 'Support' },
+  'sendMessage': { ar: 'إرسال رسالة', ku: 'ناردنی پەیام', en: 'Send Message' },
+  'typeMessage': { ar: 'اكتب رسالتك...', ku: 'پەیامەکەت بنووسە...', en: 'Type your message...' },
   
   // Auth
   'signIn': { ar: 'تسجيل الدخول', ku: 'چوونەژوورەوە', en: 'Sign In' },
@@ -97,12 +182,6 @@ export const translations: Translations = {
   // Profile
   'profile': { ar: 'الملف الشخصي', ku: 'پڕۆفایل', en: 'Profile' },
   'editProfile': { ar: 'تعديل الملف', ku: 'دەستکاری پڕۆفایل', en: 'Edit Profile' },
-  'saveChanges': { ar: 'حفظ التغييرات', ku: 'پاشەکەوتکردنی گۆڕانکاریەکان', en: 'Save Changes' },
-  
-  // Support
-  'support': { ar: 'الدعم', ku: 'یارمەتی', en: 'Support' },
-  'sendMessage': { ar: 'إرسال رسالة', ku: 'ناردنی پەیام', en: 'Send Message' },
-  'typeMessage': { ar: 'اكتب رسالتك...', ku: 'پەیامەکەت بنووسە...', en: 'Type your message...' },
   
   // Common
   'welcome': { ar: 'مرحباً بك!', ku: 'بەخێربێیت!', en: 'Welcome!' },

@@ -25,6 +25,7 @@ import AddressManager from '@/components/AddressManager';
 import SupportChat from '@/components/SupportChat';
 import { useUserOrders } from '@/hooks/useOrders';
 import { useToast } from '@/hooks/use-toast';
+import { useLanguage } from '@/context/LanguageContext';
 import { ORDER_STATUS_LABELS, ORDER_STATUS_COLORS, Order } from '@/types';
 import {
   Dialog,
@@ -33,13 +34,16 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { formatDistanceToNow } from 'date-fns';
-import { ar } from 'date-fns/locale';
+import { ar, enUS } from 'date-fns/locale';
 
 const Profile = () => {
   const { toast } = useToast();
+  const { t, language } = useLanguage();
   const { orders, loading: ordersLoading } = useUserOrders();
   const [searchParams, setSearchParams] = useSearchParams();
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
+  
+  const dateLocale = language === 'ar' ? ar : language === 'ku' ? ar : enUS;
   
   // Get active tab from URL or default to 'profile'
   const activeTab = searchParams.get('tab') || 'profile';
@@ -68,42 +72,41 @@ const Profile = () => {
   const userOrders = orders.slice(0, 10); // Show last 10 orders
 
   const handleSaveProfile = () => {
-    toast({ title: 'تم حفظ البيانات بنجاح' });
+    toast({ title: t('dataSaved') });
   };
 
   const handleChangePassword = () => {
     if (!passwords.current || !passwords.new || !passwords.confirm) {
       toast({ 
-        title: 'خطأ', 
-        description: 'يرجى ملء جميع الحقول',
+        title: t('error'), 
+        description: t('fillAllFields'),
         variant: 'destructive' 
       });
       return;
     }
     if (passwords.new !== passwords.confirm) {
       toast({ 
-        title: 'خطأ', 
-        description: 'كلمة المرور الجديدة غير متطابقة',
+        title: t('error'), 
+        description: t('passwordMismatch'),
         variant: 'destructive' 
       });
       return;
     }
     if (passwords.new.length < 6) {
       toast({ 
-        title: 'خطأ', 
-        description: 'كلمة المرور يجب أن تكون 6 أحرف على الأقل',
+        title: t('error'), 
+        description: t('passwordTooShort'),
         variant: 'destructive' 
       });
       return;
     }
     
     setPasswords({ current: '', new: '', confirm: '' });
-    toast({ title: 'تم تغيير كلمة المرور بنجاح' });
+    toast({ title: t('passwordChanged') });
   };
 
   const handleAvatarChange = () => {
-    // Simulate avatar upload
-    toast({ title: 'يرجى تسجيل الدخول لتغيير الصورة' });
+    toast({ title: t('changeAvatar') });
   };
 
   return (
@@ -115,12 +118,12 @@ const Profile = () => {
         {/* Back button */}
         <Link to="/" className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground mb-6 transition-colors">
           <ArrowRight size={20} />
-          <span>العودة للرئيسية</span>
+          <span>{t('backToHome')}</span>
         </Link>
 
         <div className="flex items-center gap-3 mb-8">
           <Cloud size={36} className="text-primary fill-primary/30" />
-          <h1 className="text-3xl font-bold text-foreground">حسابي</h1>
+          <h1 className="text-3xl font-bold text-foreground">{t('profilePage')}</h1>
         </div>
 
         <Tabs value={activeTab} onValueChange={handleTabChange} className="space-y-6">
@@ -134,7 +137,7 @@ const Profile = () => {
               style={{ borderRadius: '20px' }}
             >
               <User size={16} />
-              <span className="hidden sm:inline">الملف الشخصي</span>
+              <span className="hidden sm:inline">{t('myProfile')}</span>
             </TabsTrigger>
             <TabsTrigger 
               value="orders" 
@@ -142,7 +145,7 @@ const Profile = () => {
               style={{ borderRadius: '20px' }}
             >
               <Package size={16} />
-              <span className="hidden sm:inline">طلباتي</span>
+              <span className="hidden sm:inline">{t('myOrders')}</span>
             </TabsTrigger>
             <TabsTrigger 
               value="addresses" 
@@ -150,7 +153,7 @@ const Profile = () => {
               style={{ borderRadius: '20px' }}
             >
               <MapPin size={16} />
-              <span className="hidden sm:inline">العناوين</span>
+              <span className="hidden sm:inline">{t('addresses')}</span>
             </TabsTrigger>
           </TabsList>
 
@@ -162,7 +165,7 @@ const Profile = () => {
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     <User size={20} className="text-primary" />
-                    المعلومات الشخصية
+                    {t('personalInfo')}
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-6">
@@ -188,7 +191,7 @@ const Profile = () => {
                   </div>
 
                   <div>
-                    <Label htmlFor="name">الاسم الكامل</Label>
+                    <Label htmlFor="name">{t('fullName')}</Label>
                     <Input
                       id="name"
                       value={profileData.name}
@@ -199,7 +202,7 @@ const Profile = () => {
                   </div>
 
                   <div>
-                    <Label htmlFor="phone">رقم الهاتف</Label>
+                    <Label htmlFor="phone">{t('phone')}</Label>
                     <Input
                       id="phone"
                       value={profileData.phone}
@@ -210,7 +213,7 @@ const Profile = () => {
                       placeholder="07xxxxxxxxx"
                     />
                     <p className="text-xs text-muted-foreground mt-1">
-                      يُستخدم لتسجيل الدخول والتواصل معك
+                      {t('usedForLogin')}
                     </p>
                   </div>
 
@@ -219,7 +222,7 @@ const Profile = () => {
                     className="w-full"
                     style={{ borderRadius: '20px' }}
                   >
-                    حفظ التغييرات
+                    {t('saveChanges')}
                   </Button>
                 </CardContent>
               </Card>
@@ -229,12 +232,12 @@ const Profile = () => {
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     <Lock size={20} className="text-primary" />
-                    تغيير كلمة المرور
+                    {t('changePassword')}
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div>
-                    <Label htmlFor="current-password">كلمة المرور الحالية</Label>
+                    <Label htmlFor="current-password">{t('currentPassword')}</Label>
                     <div className="relative mt-1">
                       <Input
                         id="current-password"
@@ -255,7 +258,7 @@ const Profile = () => {
                   </div>
 
                   <div>
-                    <Label htmlFor="new-password">كلمة المرور الجديدة</Label>
+                    <Label htmlFor="new-password">{t('newPassword')}</Label>
                     <div className="relative mt-1">
                       <Input
                         id="new-password"
@@ -276,7 +279,7 @@ const Profile = () => {
                   </div>
 
                   <div>
-                    <Label htmlFor="confirm-password">تأكيد كلمة المرور</Label>
+                    <Label htmlFor="confirm-password">{t('confirmPassword')}</Label>
                     <div className="relative mt-1">
                       <Input
                         id="confirm-password"
@@ -302,7 +305,7 @@ const Profile = () => {
                     className="w-full"
                     style={{ borderRadius: '20px' }}
                   >
-                    تغيير كلمة المرور
+                    {t('changePassword')}
                   </Button>
                 </CardContent>
               </Card>
@@ -315,7 +318,7 @@ const Profile = () => {
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <Package size={20} className="text-primary" />
-                  طلباتي ({userOrders.length})
+                  {t('myOrders')} ({userOrders.length})
                 </CardTitle>
               </CardHeader>
               <CardContent>
@@ -326,9 +329,9 @@ const Profile = () => {
                 ) : userOrders.length === 0 ? (
                   <div className="text-center py-12">
                     <Package size={48} className="text-muted-foreground mx-auto mb-4 opacity-50" />
-                    <p className="text-muted-foreground mb-4">لا توجد طلبات حتى الآن</p>
+                    <p className="text-muted-foreground mb-4">{t('noOrdersYet')}</p>
                     <Link to="/">
-                      <Button style={{ borderRadius: '20px' }}>تصفح المنتجات</Button>
+                      <Button style={{ borderRadius: '20px' }}>{t('browseProducts')}</Button>
                     </Link>
                   </div>
                 ) : (
@@ -352,10 +355,10 @@ const Profile = () => {
                                 </span>
                               </div>
                               <div className="flex items-center gap-4 text-sm text-muted-foreground">
-                                <span>{order.items.length} منتجات</span>
-                                <span>{order.totalPrice.toLocaleString()} د.ع</span>
+                                <span>{order.items.length} {t('products')}</span>
+                                <span>{order.totalPrice.toLocaleString()} {t('currency')}</span>
                                 <span>
-                                  {formatDistanceToNow(order.createdAt, { addSuffix: true, locale: ar })}
+                                  {formatDistanceToNow(order.createdAt, { addSuffix: true, locale: dateLocale })}
                                 </span>
                               </div>
                               <p className="text-sm text-muted-foreground mt-2">
@@ -371,7 +374,7 @@ const Profile = () => {
                               style={{ borderRadius: '15px' }}
                               onClick={() => setSelectedOrder(order)}
                             >
-                              تفاصيل الطلب
+                              {t('orderDetails')}
                               <ChevronLeft size={16} />
                             </Button>
                           </div>
@@ -426,56 +429,75 @@ const Profile = () => {
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
                 <Package size={20} className="text-primary" />
-                تفاصيل الطلب #{selectedOrder?.id}
+                {t('orderDetails')} #{selectedOrder?.id}
               </DialogTitle>
             </DialogHeader>
-
+            
             {selectedOrder && (
               <div className="space-y-4">
-                <div 
-                  className="bg-secondary/50 p-4"
-                  style={{ borderRadius: '15px' }}
-                >
-                  <h4 className="font-bold mb-2">معلومات الشحن</h4>
-                  <p>{selectedOrder.customerName}</p>
-                  <p className="text-muted-foreground">{selectedOrder.customerPhone}</p>
-                  <p className="text-muted-foreground">{selectedOrder.customerAddress}</p>
+                {/* Status */}
+                <div className="flex items-center justify-between">
+                  <span className="text-muted-foreground">{t('orderStatus')}</span>
+                  <span 
+                    className={`text-sm px-3 py-1 ${ORDER_STATUS_COLORS[selectedOrder.status]}`}
+                    style={{ borderRadius: '20px' }}
+                  >
+                    {ORDER_STATUS_LABELS[selectedOrder.status]}
+                  </span>
+                </div>
+                
+                {/* Order Info */}
+                <div className="space-y-2 text-sm">
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">{t('orderDate')}</span>
+                    <span>{selectedOrder.createdAt.toLocaleDateString()}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">{t('address')}</span>
+                    <span className="text-end max-w-[60%]">{selectedOrder.customerAddress}</span>
+                  </div>
                 </div>
 
-                <div>
-                  <h4 className="font-bold mb-2">المنتجات</h4>
-                  <div className="space-y-2 max-h-60 overflow-y-auto">
+                {/* Items */}
+                <div className="border-t pt-4">
+                  <h4 className="font-bold mb-3">{t('products')} ({selectedOrder.items.length})</h4>
+                  <div className="space-y-3 max-h-48 overflow-y-auto">
                     {selectedOrder.items.map((item, index) => (
-                      <div 
-                        key={index}
-                        className="flex items-center gap-3 bg-secondary/30 p-2"
-                        style={{ borderRadius: '12px' }}
-                      >
-                        <img
+                      <div key={index} className="flex items-center gap-3">
+                        <img 
                           src={item.product.image}
                           alt={item.product.name}
-                          className="w-12 h-12 object-cover rounded-lg"
+                          className="w-12 h-12 object-cover"
+                          style={{ borderRadius: '10px' }}
                         />
                         <div className="flex-1">
                           <p className="font-medium text-sm">{item.product.name}</p>
-                          <p className="text-xs text-muted-foreground">
-                            {item.quantity} × {item.product.price.toLocaleString()} د.ع
-                          </p>
+                          {item.selectedVariant && (
+                            <p className="text-xs text-muted-foreground">{item.selectedVariant.name}</p>
+                          )}
                         </div>
-                        <span className="font-bold text-sm">{(item.quantity * item.product.price).toLocaleString()} د.ع</span>
+                        <div className="text-end">
+                          <p className="text-sm font-bold">{item.product.price.toLocaleString()} {t('currency')}</p>
+                          <p className="text-xs text-muted-foreground">×{item.quantity}</p>
+                        </div>
                       </div>
                     ))}
                   </div>
                 </div>
 
-                <div className="border-t pt-4 space-y-2">
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">التوصيل</span>
-                    <span>{selectedOrder.deliveryPrice.toLocaleString()} د.ع</span>
+                {/* Total */}
+                <div className="border-t pt-4">
+                  <div className="flex justify-between text-sm mb-2">
+                    <span className="text-muted-foreground">{t('subtotal')}</span>
+                    <span>{(selectedOrder.totalPrice - selectedOrder.deliveryPrice).toLocaleString()} {t('currency')}</span>
                   </div>
-                  <div className="flex justify-between text-lg font-bold">
-                    <span>المجموع الكلي</span>
-                    <span className="text-primary">{selectedOrder.totalPrice.toLocaleString()} د.ع</span>
+                  <div className="flex justify-between text-sm mb-2">
+                    <span className="text-muted-foreground">{t('deliveryFee')}</span>
+                    <span>{selectedOrder.deliveryPrice.toLocaleString()} {t('currency')}</span>
+                  </div>
+                  <div className="flex justify-between font-bold text-lg">
+                    <span>{t('total')}</span>
+                    <span className="text-primary">{selectedOrder.totalPrice.toLocaleString()} {t('currency')}</span>
                   </div>
                 </div>
               </div>
@@ -483,7 +505,7 @@ const Profile = () => {
           </DialogContent>
         </Dialog>
       </main>
-
+      
       <SupportChat />
     </div>
   );

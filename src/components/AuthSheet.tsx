@@ -169,8 +169,8 @@ const AuthSheet = ({ open, onOpenChange, onSuccess }: AuthSheetProps) => {
   };
 
   return (
-    <Drawer open={open} onOpenChange={onOpenChange} snapPoints={[1]}>
-      <DrawerContent className="max-h-[100vh] h-full rounded-t-[30px]">
+    <Drawer open={open} onOpenChange={onOpenChange} snapPoints={[0.8]}>
+      <DrawerContent className="max-h-[80vh] rounded-t-[30px]">
         <div className="overflow-y-auto px-4 sm:px-6 pb-6 sm:pb-8">
           {/* Header */}
           <DrawerHeader className="text-center pb-2">

@@ -14,13 +14,8 @@ import {
 } from '@/components/ui/drawer';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
+import { useLanguage } from '@/context/LanguageContext';
 import { z } from 'zod';
-
-const iraqiPhoneSchema = z.string()
-  .min(9, 'رقم الهاتف يجب أن يكون 9 أرقام على الأقل')
-  .max(15, 'رقم الهاتف طويل جداً')
-  .regex(/^(964|07|7|0)?[7][0-9]{8,9}$/, 'رقم الهاتف غير صالح - يجب أن يبدأ بـ 964 أو 07 أو 7');
-const passwordSchema = z.string().min(6, 'كلمة المرور يجب أن تكون 6 أحرف على الأقل');
 
 interface AuthSheetProps {
   open: boolean;
@@ -32,6 +27,14 @@ const AuthSheet = ({ open, onOpenChange, onSuccess }: AuthSheetProps) => {
   const navigate = useNavigate();
   const { toast } = useToast();
   const { user, signInWithPhone, signUpWithPhone, isLoading } = useAuth();
+  const { t } = useLanguage();
+  
+  // Dynamic validation schemas using translations
+  const iraqiPhoneSchema = z.string()
+    .min(9, t('phoneValidationMin'))
+    .max(15, t('phoneValidationMax'))
+    .regex(/^(964|07|7|0)?[7][0-9]{8,9}$/, t('phoneValidationInvalid'));
+  const passwordSchema = z.string().min(6, t('passwordValidation'));
   
   const [activeTab, setActiveTab] = useState('login');
   const [showPassword, setShowPassword] = useState(false);
@@ -85,7 +88,7 @@ const AuthSheet = ({ open, onOpenChange, onSuccess }: AuthSheetProps) => {
     const newErrors: Record<string, string> = {};
     
     if (!signupData.fullName.trim()) {
-      newErrors.signupName = 'الاسم مطلوب';
+      newErrors.signupName = t('nameRequired');
     }
     
     const cleanPhone = signupData.phone.replace(/\D/g, '');
@@ -98,7 +101,7 @@ const AuthSheet = ({ open, onOpenChange, onSuccess }: AuthSheetProps) => {
     }
 
     if (signupData.phone !== signupData.confirmPhone) {
-      newErrors.signupConfirmPhone = 'رقم الهاتف غير متطابق';
+      newErrors.signupConfirmPhone = t('phoneMismatch');
     }
     
     try {
@@ -123,14 +126,14 @@ const AuthSheet = ({ open, onOpenChange, onSuccess }: AuthSheetProps) => {
     
     if (error) {
       toast({
-        title: 'خطأ في تسجيل الدخول',
+        title: t('loginError'),
         description: error.message.includes('Invalid') 
-          ? 'رقم الهاتف أو كلمة المرور غير صحيحة'
+          ? t('invalidCredentials')
           : error.message,
         variant: 'destructive',
       });
     } else {
-      toast({ title: 'تم تسجيل الدخول بنجاح!' });
+      toast({ title: t('loginSuccess') });
       onOpenChange(false);
       onSuccess?.();
     }
@@ -151,15 +154,15 @@ const AuthSheet = ({ open, onOpenChange, onSuccess }: AuthSheetProps) => {
     if (error) {
       let message = error.message;
       if (error.message.includes('already registered') || error.message.includes('already exists')) {
-        message = 'هذا الرقم مسجل بالفعل';
+        message = t('phoneAlreadyRegistered');
       }
       toast({
-        title: 'خطأ في إنشاء الحساب',
+        title: t('signupError'),
         description: message,
         variant: 'destructive',
       });
     } else {
-      toast({ title: 'تم إنشاء الحساب بنجاح!' });
+      toast({ title: t('signupSuccess') });
       onOpenChange(false);
       onSuccess?.();
     }
@@ -178,7 +181,7 @@ const AuthSheet = ({ open, onOpenChange, onSuccess }: AuthSheetProps) => {
               </span>
             </div>
             <DrawerDescription>
-              مرحباً بك في متجرنا
+              {t('welcomeToStore')}
             </DrawerDescription>
           </DrawerHeader>
           
@@ -190,17 +193,17 @@ const AuthSheet = ({ open, onOpenChange, onSuccess }: AuthSheetProps) => {
             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
               <TabsList className="grid grid-cols-2 w-full mb-4 sm:mb-6" style={{ borderRadius: '20px' }}>
                 <TabsTrigger value="login" className="text-sm sm:text-base" style={{ borderRadius: '15px' }}>
-                  تسجيل الدخول
+                  {t('signIn')}
                 </TabsTrigger>
                 <TabsTrigger value="signup" className="text-sm sm:text-base" style={{ borderRadius: '15px' }}>
-                  حساب جديد
+                  {t('newAccount')}
                 </TabsTrigger>
               </TabsList>
               
               <TabsContent value="login" className="mt-0">
                 <form onSubmit={handleLogin} className="space-y-3 sm:space-y-4">
                   <div>
-                    <Label htmlFor="login-phone">رقم الهاتف</Label>
+                    <Label htmlFor="login-phone">{t('phone')}</Label>
                     <div className="relative mt-1">
                       <Phone className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={18} />
                       <Input
@@ -223,7 +226,7 @@ const AuthSheet = ({ open, onOpenChange, onSuccess }: AuthSheetProps) => {
                   </div>
                   
                   <div>
-                    <Label htmlFor="login-password">كلمة المرور</Label>
+                    <Label htmlFor="login-password">{t('password')}</Label>
                     <div className="relative mt-1">
                       <Lock className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={18} />
                       <Input
@@ -255,7 +258,7 @@ const AuthSheet = ({ open, onOpenChange, onSuccess }: AuthSheetProps) => {
                     disabled={isSubmitting}
                     style={{ borderRadius: '20px' }}
                   >
-                    {isSubmitting ? 'جاري تسجيل الدخول...' : 'تسجيل الدخول'}
+                    {isSubmitting ? t('signingIn') : t('signIn')}
                   </Button>
                 </form>
               </TabsContent>
@@ -263,7 +266,7 @@ const AuthSheet = ({ open, onOpenChange, onSuccess }: AuthSheetProps) => {
               <TabsContent value="signup" className="mt-0">
                 <form onSubmit={handleSignup} className="space-y-3 sm:space-y-4">
                   <div>
-                    <Label htmlFor="signup-name">الاسم الكامل</Label>
+                    <Label htmlFor="signup-name">{t('fullName')}</Label>
                     <div className="relative mt-1">
                       <User className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={18} />
                       <Input
@@ -271,7 +274,7 @@ const AuthSheet = ({ open, onOpenChange, onSuccess }: AuthSheetProps) => {
                         type="text"
                         value={signupData.fullName}
                         onChange={(e) => setSignupData({ ...signupData, fullName: e.target.value })}
-                        placeholder="أدخل اسمك الكامل"
+                        placeholder={t('enterFullName')}
                         className="pr-10"
                         style={{ borderRadius: '15px' }}
                       />
@@ -282,7 +285,7 @@ const AuthSheet = ({ open, onOpenChange, onSuccess }: AuthSheetProps) => {
                   </div>
                   
                   <div>
-                    <Label htmlFor="signup-phone">رقم الهاتف</Label>
+                    <Label htmlFor="signup-phone">{t('phone')}</Label>
                     <div className="relative mt-1">
                       <Phone className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={18} />
                       <Input
@@ -305,7 +308,7 @@ const AuthSheet = ({ open, onOpenChange, onSuccess }: AuthSheetProps) => {
                   </div>
 
                   <div>
-                    <Label htmlFor="signup-confirm-phone">تأكيد رقم الهاتف</Label>
+                    <Label htmlFor="signup-confirm-phone">{t('confirmPhoneNumber')}</Label>
                     <div className="relative mt-1">
                       <Phone className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={18} />
                       <Input
@@ -316,7 +319,7 @@ const AuthSheet = ({ open, onOpenChange, onSuccess }: AuthSheetProps) => {
                           ...signupData, 
                           confirmPhone: formatPhoneForDisplay(e.target.value) 
                         })}
-                        placeholder="أعد إدخال رقم الهاتف"
+                        placeholder={t('reenterPhone')}
                         className="pr-10"
                         style={{ borderRadius: '15px' }}
                         dir="ltr"
@@ -328,7 +331,7 @@ const AuthSheet = ({ open, onOpenChange, onSuccess }: AuthSheetProps) => {
                   </div>
                   
                   <div>
-                    <Label htmlFor="signup-password">كلمة المرور</Label>
+                    <Label htmlFor="signup-password">{t('password')}</Label>
                     <div className="relative mt-1">
                       <Lock className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={18} />
                       <Input
@@ -336,7 +339,7 @@ const AuthSheet = ({ open, onOpenChange, onSuccess }: AuthSheetProps) => {
                         type={showPassword ? 'text' : 'password'}
                         value={signupData.password}
                         onChange={(e) => setSignupData({ ...signupData, password: e.target.value })}
-                        placeholder="6 أحرف على الأقل"
+                        placeholder={t('minChars')}
                         className="pr-10 pl-10"
                         style={{ borderRadius: '15px' }}
                         dir="ltr"
@@ -360,7 +363,7 @@ const AuthSheet = ({ open, onOpenChange, onSuccess }: AuthSheetProps) => {
                     disabled={isSubmitting}
                     style={{ borderRadius: '20px' }}
                   >
-                    {isSubmitting ? 'جاري إنشاء الحساب...' : 'إنشاء حساب'}
+                    {isSubmitting ? t('creatingAccount') : t('signUp')}
                   </Button>
                 </form>
               </TabsContent>

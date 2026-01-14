@@ -4,10 +4,12 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { useSupportMessages } from '@/hooks/useSupportMessages';
+import { useLanguage } from '@/context/LanguageContext';
 import { supabase } from '@/integrations/supabase/client';
 
 const SupportChat = () => {
   const { toast } = useToast();
+  const { t } = useLanguage();
   const [isOpen, setIsOpen] = useState(false);
   const [message, setMessage] = useState('');
   const [userName, setUserName] = useState('');
@@ -38,7 +40,7 @@ const SupportChat = () => {
   const handleUserSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!userName.trim()) {
-      toast({ title: 'يرجى إدخال اسمك', variant: 'destructive' });
+      toast({ title: t('enterYourName'), variant: 'destructive' });
       return;
     }
     setShowUserForm(false);
@@ -47,7 +49,7 @@ const SupportChat = () => {
   const handleSend = async (imageUrl?: string) => {
     if (!message.trim() && !imageUrl) return;
 
-    const result = await sendMessage(message || 'صورة', userName, userPhone, false, undefined, imageUrl);
+    const result = await sendMessage(message || t('attachedImage'), userName, userPhone, false, undefined, imageUrl);
     if (result.success) {
       setMessage('');
     }
@@ -58,12 +60,12 @@ const SupportChat = () => {
     if (!file) return;
 
     if (!file.type.startsWith('image/')) {
-      toast({ title: 'خطأ', description: 'يرجى اختيار صورة فقط', variant: 'destructive' });
+      toast({ title: t('error'), description: t('imageOnly'), variant: 'destructive' });
       return;
     }
 
     if (file.size > 5 * 1024 * 1024) {
-      toast({ title: 'خطأ', description: 'حجم الصورة يجب أن يكون أقل من 5 ميجابايت', variant: 'destructive' });
+      toast({ title: t('error'), description: t('imageTooLarge'), variant: 'destructive' });
       return;
     }
 
@@ -85,7 +87,7 @@ const SupportChat = () => {
       await handleSend(publicUrl);
     } catch (err: any) {
       console.error('Error uploading image:', err);
-      toast({ title: 'خطأ', description: 'فشل في رفع الصورة', variant: 'destructive' });
+      toast({ title: t('error'), description: t('uploadFailed'), variant: 'destructive' });
     } finally {
       setUploading(false);
       if (fileInputRef.current) {
@@ -107,7 +109,7 @@ const SupportChat = () => {
             borderRadius: '70% 60% 70% 60% / 60% 70% 50% 60%',
             boxShadow: '0 8px 30px -10px hsl(var(--primary) / 0.5)',
           }}
-          aria-label="فتح الدعم"
+          aria-label={t('support')}
         >
           <MessageCircle size={22} />
         </button>
@@ -137,8 +139,8 @@ const SupportChat = () => {
                 <Cloud size={20} />
               </div>
               <div>
-                <h3 className="font-bold">دعم Cute Smile</h3>
-                <p className="text-xs opacity-80">نحن هنا لمساعدتك</p>
+                <h3 className="font-bold">{t('supportTitle')}</h3>
+                <p className="text-xs opacity-80">{t('supportSubtitle')}</p>
               </div>
             </div>
             <Button 
@@ -157,20 +159,20 @@ const SupportChat = () => {
               <div className="text-center mb-4">
                 <User size={40} className="mx-auto text-primary mb-2" />
                 <p className="text-sm text-muted-foreground">
-                  أخبرنا عن نفسك لنتمكن من مساعدتك
+                  {t('tellUsAboutYou')}
                 </p>
               </div>
               <form onSubmit={handleUserSubmit} className="space-y-3">
                 <Input
                   value={userName}
                   onChange={(e) => setUserName(e.target.value)}
-                  placeholder="اسمك *"
+                  placeholder={t('yourName')}
                   style={{ borderRadius: '15px' }}
                 />
                 <Input
                   value={userPhone}
                   onChange={(e) => setUserPhone(e.target.value)}
-                  placeholder="رقم الهاتف (اختياري)"
+                  placeholder={t('phoneOptional')}
                   dir="ltr"
                   style={{ borderRadius: '15px' }}
                 />
@@ -179,7 +181,7 @@ const SupportChat = () => {
                   className="w-full"
                   style={{ borderRadius: '15px' }}
                 >
-                  ابدأ المحادثة
+                  {t('startChat')}
                 </Button>
               </form>
             </div>
@@ -193,7 +195,7 @@ const SupportChat = () => {
                 {messages.length === 0 && (
                   <div className="text-center text-muted-foreground py-8">
                     <Cloud size={40} className="mx-auto mb-2 opacity-50" />
-                    <p className="text-sm">مرحباً {userName}! كيف يمكننا مساعدتك؟</p>
+                    <p className="text-sm">{t('hello')} {userName}! {t('howCanWeHelp')}</p>
                   </div>
                 )}
                 {messages.map((msg) => (
@@ -217,13 +219,13 @@ const SupportChat = () => {
                         <a href={msg.imageUrl} target="_blank" rel="noopener noreferrer">
                           <img 
                             src={msg.imageUrl} 
-                            alt="صورة مرفقة" 
+                            alt={t('attachedImage')} 
                             className="max-w-full rounded-lg mb-2 cursor-pointer hover:opacity-90"
                             style={{ maxHeight: 150 }}
                           />
                         </a>
                       )}
-                      {msg.message && msg.message !== 'صورة' && (
+                      {msg.message && msg.message !== t('attachedImage') && (
                         <p className="text-sm">{msg.message}</p>
                       )}
                       <p className={`text-[10px] mt-1 ${msg.isFromAdmin ? 'text-muted-foreground' : 'opacity-70'}`}>
@@ -265,7 +267,7 @@ const SupportChat = () => {
                   <Input
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
-                    placeholder="اكتب رسالتك..."
+                    placeholder={t('typeYourMessage')}
                     className="flex-1"
                     style={{ borderRadius: '20px' }}
                   />

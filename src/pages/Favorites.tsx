@@ -9,11 +9,13 @@ import SupportChat from '@/components/SupportChat';
 import ProductSheet from '@/components/ProductSheet';
 import { useFavorites } from '@/hooks/useFavorites';
 import { useProducts } from '@/hooks/useProducts';
+import { useLanguage } from '@/context/LanguageContext';
 import { Product } from '@/types';
 
 const Favorites = () => {
   const { favorites, removeFromFavorites } = useFavorites();
   const { products } = useProducts();
+  const { t } = useLanguage();
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
 
   const favoriteProducts = products.filter(p => favorites.includes(p.id));
@@ -27,12 +29,12 @@ const Favorites = () => {
         {/* Back button */}
         <Link to="/" className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground mb-6 transition-colors">
           <ArrowRight size={20} />
-          <span>العودة للرئيسية</span>
+          <span>{t('backToHome')}</span>
         </Link>
 
         <div className="flex items-center gap-3 mb-8">
           <Heart size={36} className="text-destructive fill-destructive/30" />
-          <h1 className="text-3xl font-bold text-foreground">المفضلة</h1>
+          <h1 className="text-3xl font-bold text-foreground">{t('favoritesPage')}</h1>
           <span className="text-muted-foreground">({favoriteProducts.length})</span>
         </div>
 
@@ -40,9 +42,9 @@ const Favorites = () => {
           <Card className="text-center py-12" style={{ borderRadius: '25px' }}>
             <CardContent>
               <Heart size={64} className="text-muted-foreground mx-auto mb-4 opacity-50" />
-              <p className="text-muted-foreground text-lg mb-4">لا توجد منتجات في المفضلة</p>
+              <p className="text-muted-foreground text-lg mb-4">{t('noFavorites')}</p>
               <Link to="/">
-                <Button style={{ borderRadius: '20px' }}>تصفح المنتجات</Button>
+                <Button style={{ borderRadius: '20px' }}>{t('browseProducts')}</Button>
               </Link>
             </CardContent>
           </Card>
@@ -77,7 +79,7 @@ const Favorites = () => {
                   <div className="p-4">
                     <h3 className="font-bold text-foreground truncate">{product.name}</h3>
                     <p className="text-sm text-muted-foreground mb-2">{product.category}</p>
-                    <p className="text-primary font-bold">{product.price.toLocaleString()} د.ع</p>
+                    <p className="text-primary font-bold">{product.price.toLocaleString()} {t('currency')}</p>
                   </div>
                 </CardContent>
               </Card>

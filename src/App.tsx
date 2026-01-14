@@ -6,6 +6,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { StoreProvider } from "@/context/StoreContext";
 import { LanguageProvider } from "@/context/LanguageContext";
 import { AuthProvider } from "@/hooks/useAuth";
+import { MusicProvider } from "@/hooks/useMusic";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import Index from "./pages/Index";
 import Cart from "./pages/Cart";
@@ -31,43 +32,45 @@ const App = () => (
   <QueryClientProvider client={queryClient}>
     <LanguageProvider>
       <AuthProvider>
-        <StoreProvider>
-          <TooltipProvider>
-            <Toaster />
-            <Sonner />
-            <BrowserRouter>
-              <Routes>
-                <Route path="/" element={<Index />} />
-                <Route path="/cart" element={<Cart />} />
-                <Route path="/favorites" element={<Favorites />} />
-                <Route path="/auth" element={<Auth />} />
-                <Route path="/profile" element={
-                  <ProtectedRoute>
-                    <Profile />
-                  </ProtectedRoute>
-                } />
-                {/* Protected Admin Routes with encoded path */}
-                <Route path="/cloud-admin-panel" element={
-                  <ProtectedRoute requireAdmin>
-                    <AdminLayout />
-                  </ProtectedRoute>
-                }>
-                  <Route index element={<Products />} />
-                  <Route path="orders" element={<Orders />} />
-                  <Route path="special-orders" element={<SpecialOrders />} />
-                  <Route path="customers" element={<Customers />} />
-                  <Route path="purchases" element={<Purchases />} />
-                  <Route path="invoices" element={<Invoices />} />
-                  <Route path="support" element={<Support />} />
-                  <Route path="reports" element={<Reports />} />
-                  <Route path="settings" element={<Settings />} />
-                  <Route path="categories" element={<Categories />} />
-                </Route>
-                <Route path="*" element={<NotFound />} />
-              </Routes>
-            </BrowserRouter>
-          </TooltipProvider>
-        </StoreProvider>
+        <MusicProvider>
+          <StoreProvider>
+            <TooltipProvider>
+              <Toaster />
+              <Sonner />
+              <BrowserRouter>
+                <Routes>
+                  <Route path="/" element={<Index />} />
+                  <Route path="/cart" element={<Cart />} />
+                  <Route path="/favorites" element={<Favorites />} />
+                  <Route path="/auth" element={<Auth />} />
+                  <Route path="/profile" element={
+                    <ProtectedRoute>
+                      <Profile />
+                    </ProtectedRoute>
+                  } />
+                  {/* Protected Admin Routes with encoded path */}
+                  <Route path="/cloud-admin-panel" element={
+                    <ProtectedRoute requireAdmin>
+                      <AdminLayout />
+                    </ProtectedRoute>
+                  }>
+                    <Route index element={<Products />} />
+                    <Route path="orders" element={<Orders />} />
+                    <Route path="special-orders" element={<SpecialOrders />} />
+                    <Route path="customers" element={<Customers />} />
+                    <Route path="purchases" element={<Purchases />} />
+                    <Route path="invoices" element={<Invoices />} />
+                    <Route path="support" element={<Support />} />
+                    <Route path="reports" element={<Reports />} />
+                    <Route path="settings" element={<Settings />} />
+                    <Route path="categories" element={<Categories />} />
+                  </Route>
+                  <Route path="*" element={<NotFound />} />
+                </Routes>
+              </BrowserRouter>
+            </TooltipProvider>
+          </StoreProvider>
+        </MusicProvider>
       </AuthProvider>
     </LanguageProvider>
   </QueryClientProvider>

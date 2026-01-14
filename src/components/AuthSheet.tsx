@@ -169,15 +169,15 @@ const AuthSheet = ({ open, onOpenChange, onSuccess }: AuthSheetProps) => {
   };
 
   return (
-    <Drawer open={open} onOpenChange={onOpenChange}>
-      <DrawerContent className="max-h-[90vh] rounded-t-[30px]">
+    <Drawer open={open} onOpenChange={onOpenChange} snapPoints={[0.95]}>
+      <DrawerContent className="max-h-[95vh] rounded-t-[30px]">
         <div className="overflow-y-auto px-4 sm:px-6 pb-6 sm:pb-8">
           {/* Header */}
           <DrawerHeader className="text-center pb-2">
             <div className="flex items-center justify-center gap-2 mb-2">
               <Cloud size={36} className="text-primary fill-primary/20 floating-cloud" />
               <span className="text-xl sm:text-2xl font-bold">
-                سحابة <span className="text-primary">الألعاب</span>
+                Cute <span className="text-primary">Smile</span>
               </span>
             </div>
             <DrawerDescription>

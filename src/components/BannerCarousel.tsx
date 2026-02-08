@@ -5,6 +5,7 @@ import { useBanners } from '@/hooks/useBanners';
 import { useStore } from '@/context/StoreContext';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
+import { getOptimizedImageUrl, generateSrcSet, BANNER_IMAGE_SIZES } from '@/lib/imageOptimization';
 
 const BannerCarousel = () => {
   const { banners, loading } = useBanners();
@@ -94,7 +95,9 @@ const BannerCarousel = () => {
               onClick={() => handleBannerClick(banner)}
             >
               <img 
-                src={banner.imageUrl}
+                src={getOptimizedImageUrl(banner.imageUrl, index === 0 ? BANNER_IMAGE_SIZES.desktop : BANNER_IMAGE_SIZES.mobile)}
+                srcSet={generateSrcSet(banner.imageUrl, [768, 1024, 1200])}
+                sizes="(max-width: 768px) 768px, (max-width: 1024px) 1024px, 1200px"
                 alt={banner.title}
                 width={1200}
                 height={450}

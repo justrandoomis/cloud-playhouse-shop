@@ -8,6 +8,7 @@ import CategoryFilter from '@/components/CategoryFilter';
 import SupportChat from '@/components/SupportChat';
 import SpecialOrderButton from '@/components/SpecialOrderButton';
 import BannerCarousel from '@/components/BannerCarousel';
+import LCPPreloader from '@/components/LCPPreloader';
 import { useProducts } from '@/hooks/useProducts';
 import { Product } from '@/types';
 import { useStore } from '@/context/StoreContext';
@@ -41,6 +42,7 @@ const Index = () => {
 
   return (
     <div className="min-h-screen relative">
+      <LCPPreloader />
       <CloudBackground />
       <Header />
 

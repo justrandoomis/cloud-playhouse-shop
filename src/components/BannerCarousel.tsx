@@ -96,6 +96,11 @@ const BannerCarousel = () => {
               <img 
                 src={banner.imageUrl}
                 alt={banner.title}
+                width={1200}
+                height={450}
+                loading={index === 0 ? "eager" : "lazy"}
+                decoding={index === 0 ? "sync" : "async"}
+                fetchPriority={index === 0 ? "high" : "auto"}
                 className="w-full h-full object-cover"
                 style={{ objectPosition: 'center' }}
               />

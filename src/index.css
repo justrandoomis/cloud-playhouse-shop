@@ -1,8 +1,17 @@
-@import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap');
+/* Font is preloaded in index.html for better performance */
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Fallback font stack to prevent layout shift */
+@font-face {
+  font-family: 'Tajawal';
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: local('Tajawal');
+}
 
 @layer base {
   :root {

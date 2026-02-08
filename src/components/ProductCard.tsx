@@ -5,6 +5,7 @@ import { Heart, Loader2 } from 'lucide-react';
 import { useFavorites } from '@/hooks/useFavorites';
 import { useLanguage } from '@/context/LanguageContext';
 import { useProductTranslation } from '@/hooks/useProductTranslation';
+import { getOptimizedImageUrl, generateSrcSet, PRODUCT_IMAGE_SIZES } from '@/lib/imageOptimization';
 
 interface ProductCardProps {
   product: Product;
@@ -34,7 +35,9 @@ const ProductCard = ({ product, onViewDetails }: ProductCardProps) => {
     >
       <div className="relative overflow-hidden aspect-square bg-secondary/20">
         <img
-          src={product.image}
+          src={getOptimizedImageUrl(product.image, PRODUCT_IMAGE_SIZES.card)}
+          srcSet={generateSrcSet(product.image, [150, 300, 450])}
+          sizes="(max-width: 640px) 150px, (max-width: 768px) 200px, 300px"
           alt={product.name}
           width={300}
           height={300}

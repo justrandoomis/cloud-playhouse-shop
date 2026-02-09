@@ -8,6 +8,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useLanguage } from '@/context/LanguageContext';
 import { useProductTranslation } from '@/hooks/useProductTranslation';
 import { useVariantTranslation } from '@/hooks/useVariantTranslation';
+import ProductDetailImage from './ProductDetailImage';
 
 interface ProductSheetProps {
   product: Product | null;
@@ -323,25 +324,26 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
           {/* Product image carousel */}
           <div className="relative w-full max-w-md mx-auto">
             <div 
-              className="aspect-square w-full overflow-hidden relative rounded-2xl border border-border/50 bg-secondary/20"
+              className="aspect-square w-full overflow-hidden relative rounded-2xl border border-border/50"
             >
-              <img
+              <ProductDetailImage
                 src={selectedVariant?.image || productImages[currentImageIndex]}
                 alt={productName}
-                className="w-full h-full object-contain p-2 transition-opacity duration-300"
+                isMain={true}
+                className="w-full h-full"
               />
               
               {productImages.length > 1 && (
                 <>
                   <button
                     onClick={(e) => { e.stopPropagation(); prevImage(); }}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 bg-card/90 hover:bg-card p-2 rounded-full shadow-lg border border-border/30 transition-all"
+                    className="absolute left-3 top-1/2 -translate-y-1/2 bg-card/90 hover:bg-card p-2 rounded-full shadow-lg border border-border/30 transition-all z-20"
                   >
                     <ChevronLeft size={20} className="text-foreground" />
                   </button>
                   <button
                     onClick={(e) => { e.stopPropagation(); nextImage(); }}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 bg-card/90 hover:bg-card p-2 rounded-full shadow-lg border border-border/30 transition-all"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 bg-card/90 hover:bg-card p-2 rounded-full shadow-lg border border-border/30 transition-all z-20"
                   >
                     <ChevronRight size={20} className="text-foreground" />
                   </button>
@@ -361,10 +363,11 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
                         : 'border-border/50 opacity-70 hover:opacity-100 hover:border-primary/50'
                     }`}
                   >
-                    <img 
-                      src={img} 
+                    <ProductDetailImage
+                      src={img}
                       alt={`${productName} - ${index + 1}`}
-                      className="w-full h-full object-contain bg-secondary/30 p-1"
+                      isMain={false}
+                      className="w-full h-full"
                     />
                   </button>
                 ))}

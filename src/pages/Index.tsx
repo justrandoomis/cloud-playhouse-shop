@@ -8,6 +8,7 @@ import ProductCardSkeleton from '@/components/ProductCardSkeleton';
 import CategoryFilter from '@/components/CategoryFilter';
 import BannerCarousel from '@/components/BannerCarousel';
 import LCPPreloader from '@/components/LCPPreloader';
+import InstallBanner from '@/components/InstallBanner';
 import { useProducts } from '@/hooks/useProducts';
 import { Product } from '@/types';
 import { useStore } from '@/context/StoreContext';
@@ -232,6 +233,7 @@ const Index = () => {
         <SupportChat />
         <SpecialOrderButton />
       </Suspense>
+      <InstallBanner />
     </div>
   );
 };

@@ -5,7 +5,80 @@ import { useBanners } from '@/hooks/useBanners';
 import { useStore } from '@/context/StoreContext';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
-import { getOptimizedImageUrl, generateSrcSet, BANNER_IMAGE_SIZES } from '@/lib/imageOptimization';
+import { getOptimizedImageUrl, BANNER_IMAGE_SIZES } from '@/lib/imageOptimization';
+
+// Banner image with blur effect
+const BannerImage = ({ 
+  src, 
+  alt, 
+  isActive,
+  priority = false 
+}: { 
+  src: string; 
+  alt: string; 
+  isActive: boolean;
+  priority?: boolean;
+}) => {
+  const [isLoaded, setIsLoaded] = useState(false);
+
+  // Reset loaded state when src changes
+  useEffect(() => {
+    setIsLoaded(false);
+  }, [src]);
+
+  return (
+    <div className="relative w-full h-full overflow-hidden bg-secondary/30">
+      {/* Shimmer placeholder */}
+      <div
+        className={cn(
+          'absolute inset-0 transition-opacity duration-500',
+          isLoaded ? 'opacity-0' : 'opacity-100'
+        )}
+      >
+        <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent animate-shimmer" />
+        <div 
+          className="absolute inset-0 opacity-40"
+          style={{
+            background: `
+              radial-gradient(ellipse at 30% 50%, hsl(var(--primary) / 0.3) 0%, transparent 60%),
+              radial-gradient(ellipse at 70% 50%, hsl(var(--accent) / 0.2) 0%, transparent 60%)
+            `,
+            filter: 'blur(30px)',
+          }}
+        />
+      </div>
+
+      {/* Actual image */}
+      {isActive && (
+        <img 
+          src={src}
+          alt={alt}
+          width={800}
+          height={300}
+          loading={priority ? "eager" : "lazy"}
+          decoding={priority ? "sync" : "async"}
+          fetchPriority={priority ? "high" : "auto"}
+          onLoad={() => setIsLoaded(true)}
+          onError={(e) => {
+            const target = e.target as HTMLImageElement;
+            // Try original URL without optimization
+            if (!target.src.includes('object/public')) {
+              target.src = target.src.replace('/render/image/', '/object/');
+            }
+            setIsLoaded(true);
+          }}
+          className={cn(
+            'w-full h-full object-cover transition-all duration-700',
+            isLoaded 
+              ? 'opacity-100 blur-0 scale-100' 
+              : 'opacity-0 blur-md scale-105'
+          )}
+          style={{ objectPosition: 'center' }}
+        />
+      )}
+    </div>
+  );
+};
 
 const BannerCarousel = () => {
   const { banners, loading } = useBanners();
@@ -48,11 +121,9 @@ const BannerCarousel = () => {
   const goToSlide = (index: number) => {
     setCurrentIndex(index);
     setIsAutoPlaying(false);
-    // Resume auto-play after 5 seconds
     setTimeout(() => setIsAutoPlaying(true), 5000);
   };
 
-  // Auto-play
   useEffect(() => {
     if (!isAutoPlaying || activeBanners.length <= 1) return;
 
@@ -63,12 +134,14 @@ const BannerCarousel = () => {
   if (loading) {
     return (
       <div 
-        className="w-full mb-8 bg-muted animate-pulse"
+        className="w-full mb-8 bg-muted overflow-hidden"
         style={{ 
           borderRadius: '20px',
           aspectRatio: '16/6',
         }}
-      />
+      >
+        <div className="w-full h-full bg-gradient-to-r from-transparent via-white/10 to-transparent animate-shimmer" />
+      </div>
     );
   }
 
@@ -83,9 +156,7 @@ const BannerCarousel = () => {
       onMouseEnter={() => setIsAutoPlaying(false)}
       onMouseLeave={() => setIsAutoPlaying(true)}
     >
-      {/* Fixed aspect ratio container 16:6 */}
       <div className="relative w-full" style={{ aspectRatio: '16/6' }}>
-        {/* Slides */}
         <div 
           className="absolute inset-0 flex transition-transform duration-500 ease-out"
           style={{ transform: `translateX(${currentIndex * 100}%)` }}
@@ -97,27 +168,13 @@ const BannerCarousel = () => {
               style={{ transform: `translateX(-${index * 100}%)` }}
               onClick={() => handleBannerClick(banner)}
             >
-              <img 
+              <BannerImage 
                 src={getOptimizedImageUrl(banner.imageUrl, index === 0 ? BANNER_IMAGE_SIZES.desktop : BANNER_IMAGE_SIZES.mobile)}
-                srcSet={generateSrcSet(banner.imageUrl, [400, 600, 800])}
-                sizes="(max-width: 768px) 400px, (max-width: 1024px) 600px, 800px"
                 alt={banner.title}
-                width={800}
-                height={300}
-                loading={index === 0 ? "eager" : "lazy"}
-                decoding={index === 0 ? "sync" : "async"}
-                fetchPriority={index === 0 ? "high" : "auto"}
-                className="w-full h-full object-cover"
-                style={{ objectPosition: 'center' }}
-                onError={(e) => {
-                  // Fallback to original URL if optimization fails
-                  const target = e.target as HTMLImageElement;
-                  if (target.src !== banner.imageUrl) {
-                    target.src = banner.imageUrl;
-                    target.srcset = '';
-                  }
-                }}
+                isActive={Math.abs(index - currentIndex) <= 1}
+                priority={index === 0}
               />
+              
               {/* Overlay */}
               <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
               
@@ -150,7 +207,6 @@ const BannerCarousel = () => {
         </div>
       </div>
 
-      {/* Navigation Arrows */}
       {activeBanners.length > 1 && (
         <>
           <Button
@@ -174,7 +230,6 @@ const BannerCarousel = () => {
         </>
       )}
 
-      {/* Dots */}
       {activeBanners.length > 1 && (
         <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2">
           {activeBanners.map((_, index) => (

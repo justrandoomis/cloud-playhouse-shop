@@ -1,4 +1,5 @@
 import { useState, lazy, Suspense, useEffect } from 'react';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 import { Cloud } from 'lucide-react';
 import CloudBackground from '@/components/CloudBackground';
 import Header from '@/components/Header';
@@ -19,8 +20,10 @@ const SpecialOrderButton = lazy(() => import('@/components/SpecialOrderButton'))
 
 const Index = () => {
   const { products, loading: productsLoading } = useProducts();
-  const { searchQuery } = useStore();
+  const { searchQuery, setSearchQuery } = useStore();
   const { t } = useLanguage();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
@@ -93,13 +96,31 @@ const Index = () => {
     }
   }, [selectedCategory, searchQuery]);
 
+  // Handle product from URL query params
+  useEffect(() => {
+    const productId = searchParams.get('product');
+    if (productId && products.length > 0 && !productsLoading) {
+      const product = products.find(p => p.id === productId);
+      if (product) {
+        setSelectedProduct(product);
+        setIsSheetOpen(true);
+      }
+    }
+  }, [searchParams, products, productsLoading]);
+
   const handleViewDetails = (product: Product) => {
     setSelectedProduct(product);
     setIsSheetOpen(true);
+    // Update URL to include product ID
+    setSearchParams({ product: product.id });
   };
 
   const handleCloseSheet = () => {
     setIsSheetOpen(false);
+    // Remove product from URL
+    setSearchParams({});
+    // Clear search query when closing
+    setSearchQuery('');
   };
 
   return (

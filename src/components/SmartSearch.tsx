@@ -63,14 +63,25 @@ const SmartSearch: React.FC<SmartSearchProps> = ({ onSelectProduct }) => {
   }, [isExpanded]);
 
   const handleSelect = (product: Product) => {
-    setSearchQuery('');
+    // Close search first, then navigate
     setIsExpanded(false);
-    onSelectProduct?.(product);
+    // Small delay to allow animation before navigation
+    setTimeout(() => {
+      onSelectProduct?.(product);
+    }, 100);
   };
 
   const clearSearch = () => {
     setSearchQuery('');
     inputRef.current?.focus();
+  };
+
+  const handleClose = () => {
+    setIsExpanded(false);
+    // Only clear search when closing without selecting
+    if (!searchQuery.trim()) {
+      setSearchQuery('');
+    }
   };
 
   const toggleSearch = () => {
@@ -118,7 +129,7 @@ const SmartSearch: React.FC<SmartSearchProps> = ({ onSelectProduct }) => {
             ${isExpanded ? 'opacity-100' : 'opacity-0'}
           `}
           style={{ top: '72px' }}
-          onClick={() => setIsExpanded(false)}
+          onClick={handleClose}
         />
         
         {/* Search Container - Expands from top */}
@@ -143,7 +154,7 @@ const SmartSearch: React.FC<SmartSearchProps> = ({ onSelectProduct }) => {
               className="w-full pr-14 pl-12 h-14 border-0 bg-transparent focus-visible:ring-0 text-base placeholder:text-muted-foreground/60"
             />
             <button
-              onClick={() => setIsExpanded(false)}
+              onClick={handleClose}
               className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-all p-2 rounded-full hover:bg-muted"
             >
               <X size={20} />

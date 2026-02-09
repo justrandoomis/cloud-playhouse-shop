@@ -91,6 +91,9 @@
     --cloud-light: 210 40% 20%;
     --cloud-medium: 210 35% 25%;
     --cloud-shadow: 210 30% 15%;
+    
+    --sky-gradient-start: 210 50% 12%;
+    --sky-gradient-end: 210 45% 8%;
 
     --sidebar-background: 210 45% 12%;
     --sidebar-foreground: 200 30% 95%;

@@ -168,20 +168,44 @@ export type Database = {
         Row: {
           created_at: string
           id: string
+          is_exception: boolean | null
           price: number
           province: string
         }
         Insert: {
           created_at?: string
           id?: string
+          is_exception?: boolean | null
           price?: number
           province: string
         }
         Update: {
           created_at?: string
           id?: string
+          is_exception?: boolean | null
           price?: number
           province?: string
+        }
+        Relationships: []
+      }
+      delivery_tiers: {
+        Row: {
+          created_at: string
+          delivery_price: number
+          id: string
+          min_order_value: number
+        }
+        Insert: {
+          created_at?: string
+          delivery_price?: number
+          id?: string
+          min_order_value?: number
+        }
+        Update: {
+          created_at?: string
+          delivery_price?: number
+          id?: string
+          min_order_value?: number
         }
         Relationships: []
       }
@@ -563,6 +587,7 @@ export type Database = {
         Row: {
           created_at: string
           id: string
+          image_url: string | null
           is_from_admin: boolean
           is_read: boolean
           message: string
@@ -573,6 +598,7 @@ export type Database = {
         Insert: {
           created_at?: string
           id?: string
+          image_url?: string | null
           is_from_admin?: boolean
           is_read?: boolean
           message: string
@@ -583,6 +609,7 @@ export type Database = {
         Update: {
           created_at?: string
           id?: string
+          image_url?: string | null
           is_from_admin?: boolean
           is_read?: boolean
           message?: string

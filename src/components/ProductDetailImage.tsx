@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { cn } from '@/lib/utils';
 import { getOptimizedImageUrl, PRODUCT_IMAGE_SIZES } from '@/lib/imageOptimization';
 
@@ -10,10 +10,13 @@ interface ProductDetailImageProps {
   className?: string;
 }
 
-/**
- * Progressive Image for Product Detail/Sheet
- * Shows blur placeholder that transitions to full image
- */
+const isVideoUrl = (url: string): boolean => {
+  if (!url) return false;
+  const videoExtensions = ['.mp4', '.webm', '.ogg', '.mov'];
+  const lowerUrl = url.toLowerCase();
+  return videoExtensions.some(ext => lowerUrl.includes(ext));
+};
+
 const ProductDetailImage = ({
   src,
   alt,
@@ -24,18 +27,18 @@ const ProductDetailImage = ({
   const [isLoaded, setIsLoaded] = useState(false);
   const [currentSrc, setCurrentSrc] = useState(src);
 
-  // Reset loaded state when src changes
   useEffect(() => {
     setIsLoaded(false);
     setCurrentSrc(src);
   }, [src]);
 
-  const optimizedSrc = isMain 
+  const isVideo = isVideoUrl(currentSrc);
+
+  const optimizedSrc = isVideo ? currentSrc : (isMain 
     ? getOptimizedImageUrl(currentSrc, PRODUCT_IMAGE_SIZES.detail)
-    : getOptimizedImageUrl(currentSrc, PRODUCT_IMAGE_SIZES.thumbnail);
+    : getOptimizedImageUrl(currentSrc, PRODUCT_IMAGE_SIZES.thumbnail));
 
   const handleError = () => {
-    // Fallback to original URL if optimization fails
     if (currentSrc !== src) {
       setCurrentSrc(src);
     }
@@ -71,22 +74,41 @@ const ProductDetailImage = ({
         />
       </div>
 
-      {/* Actual image */}
-      <img
-        src={optimizedSrc}
-        alt={alt}
-        loading="lazy"
-        decoding="async"
-        onLoad={() => setIsLoaded(true)}
-        onError={handleError}
-        className={cn(
-          'w-full h-full transition-all duration-700',
-          isMain ? 'object-contain p-2' : 'object-contain p-1',
-          isLoaded 
-            ? 'opacity-100 blur-0 scale-100' 
-            : 'opacity-0 blur-sm scale-105'
-        )}
-      />
+      {isVideo ? (
+        <video
+          src={currentSrc}
+          controls={isMain}
+          muted
+          playsInline
+          autoPlay={isMain}
+          loop
+          onLoadedData={() => setIsLoaded(true)}
+          onError={handleError}
+          className={cn(
+            'w-full h-full transition-all duration-700',
+            isMain ? 'object-contain p-2' : 'object-cover',
+            isLoaded 
+              ? 'opacity-100 blur-0 scale-100' 
+              : 'opacity-0 blur-sm scale-105'
+          )}
+        />
+      ) : (
+        <img
+          src={optimizedSrc}
+          alt={alt}
+          loading="lazy"
+          decoding="async"
+          onLoad={() => setIsLoaded(true)}
+          onError={handleError}
+          className={cn(
+            'w-full h-full transition-all duration-700',
+            isMain ? 'object-contain p-2' : 'object-contain p-1',
+            isLoaded 
+              ? 'opacity-100 blur-0 scale-100' 
+              : 'opacity-0 blur-sm scale-105'
+          )}
+        />
+      )}
     </div>
   );
 };

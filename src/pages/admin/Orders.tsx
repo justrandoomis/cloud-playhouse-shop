@@ -502,6 +502,16 @@ const Orders = () => {
                 <p className="text-muted-foreground">{selectedOrder.customerAddress}</p>
               </div>
 
+              {selectedOrder.notes && (
+                <div 
+                  className="bg-warning/10 p-3 text-sm"
+                  style={{ borderRadius: '12px' }}
+                >
+                  <h4 className="font-bold mb-1">📝 ملاحظات</h4>
+                  <p className="text-muted-foreground">{selectedOrder.notes}</p>
+                </div>
+              )}
+
               <div>
                 <h4 className="font-bold mb-2">المنتجات</h4>
                 <div className="space-y-2">

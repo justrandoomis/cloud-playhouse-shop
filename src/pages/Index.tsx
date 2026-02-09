@@ -29,54 +29,12 @@ const Index = () => {
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   
-  // Progressive loading states
-  const [showHeader, setShowHeader] = useState(false);
-  const [showBanner, setShowBanner] = useState(false);
-  const [showCategories, setShowCategories] = useState(false);
-  const [showProducts, setShowProducts] = useState(false);
-  const [visibleProducts, setVisibleProducts] = useState(0);
+  // Simple fade-in states
+  const [showContent, setShowContent] = useState(false);
 
-  // Progressive reveal effect
   useEffect(() => {
-    // Show header immediately
-    setShowHeader(true);
-    
-    // Show banner after 100ms
-    const bannerTimer = setTimeout(() => setShowBanner(true), 100);
-    
-    // Show categories after 200ms
-    const categoriesTimer = setTimeout(() => setShowCategories(true), 200);
-    
-    // Show products container after 300ms
-    const productsTimer = setTimeout(() => setShowProducts(true), 300);
-    
-    return () => {
-      clearTimeout(bannerTimer);
-      clearTimeout(categoriesTimer);
-      clearTimeout(productsTimer);
-    };
+    requestAnimationFrame(() => setShowContent(true));
   }, []);
-
-  // Staggered product reveal
-  useEffect(() => {
-    if (showProducts && !productsLoading && products.length > 0) {
-      // Reveal products in batches of 4
-      const batchSize = 4;
-      const totalProducts = filteredProducts.length;
-      
-      let currentBatch = 0;
-      const revealInterval = setInterval(() => {
-        currentBatch += batchSize;
-        setVisibleProducts(Math.min(currentBatch, totalProducts));
-        
-        if (currentBatch >= totalProducts) {
-          clearInterval(revealInterval);
-        }
-      }, 100);
-      
-      return () => clearInterval(revealInterval);
-    }
-  }, [showProducts, productsLoading, products.length]);
 
   const filteredProducts = products.filter((product) => {
     const matchesCategory = !selectedCategory || product.category === selectedCategory;
@@ -85,17 +43,6 @@ const Index = () => {
       product.category.toLowerCase().includes(searchQuery.toLowerCase());
     return matchesCategory && matchesSearch;
   });
-
-  // Reset visible products when filter changes
-  useEffect(() => {
-    if (!productsLoading) {
-      setVisibleProducts(0);
-      const timer = setTimeout(() => {
-        setVisibleProducts(filteredProducts.length);
-      }, 50);
-      return () => clearTimeout(timer);
-    }
-  }, [selectedCategory, searchQuery]);
 
   // Handle product from URL query params
   useEffect(() => {
@@ -128,24 +75,21 @@ const Index = () => {
     <div className="min-h-screen relative">
       <LCPPreloader />
       
-      {/* Background loads first */}
       <CloudBackground />
       
-      {/* Header with fade-in */}
       <div 
         className="transition-opacity duration-300"
-        style={{ opacity: showHeader ? 1 : 0 }}
+        style={{ opacity: showContent ? 1 : 0 }}
       >
         <Header />
       </div>
 
       <main className="relative z-10 container mx-auto px-4 py-8">
-        {/* Hero section - appears with header */}
         <section 
           className="text-center mb-12 transition-all duration-500"
           style={{ 
-            opacity: showHeader ? 1 : 0,
-            transform: showHeader ? 'translateY(0)' : 'translateY(-20px)',
+            opacity: showContent ? 1 : 0,
+            transform: showContent ? 'translateY(0)' : 'translateY(-20px)',
           }}
         >
           <div className="inline-flex items-center gap-3 mb-4">
@@ -160,36 +104,11 @@ const Index = () => {
           </p>
         </section>
 
-        {/* Banner Carousel - appears second */}
-        <div 
-          className="transition-all duration-500"
-          style={{ 
-            opacity: showBanner ? 1 : 0,
-            transform: showBanner ? 'translateY(0)' : 'translateY(20px)',
-          }}
-        >
-          <BannerCarousel />
-        </div>
+        <BannerCarousel />
 
-        {/* Categories - appears third */}
-        <div 
-          className="transition-all duration-500"
-          style={{ 
-            opacity: showCategories ? 1 : 0,
-            transform: showCategories ? 'translateY(0)' : 'translateY(20px)',
-          }}
-        >
-          <CategoryFilter selectedCategory={selectedCategory} onSelectCategory={setSelectedCategory} />
-        </div>
+        <CategoryFilter selectedCategory={selectedCategory} onSelectCategory={setSelectedCategory} />
 
-        {/* Products section - appears fourth */}
-        <section
-          className="transition-all duration-500"
-          style={{ 
-            opacity: showProducts ? 1 : 0,
-            transform: showProducts ? 'translateY(0)' : 'translateY(20px)',
-          }}
-        >
+        <section>
           <div className="flex items-center gap-2 mb-6">
             <Cloud size={24} className="text-primary fill-primary/20" />
             <h2 className="text-xl font-bold text-foreground">{selectedCategory || t('allProducts')}</h2>
@@ -198,21 +117,12 @@ const Index = () => {
 
           <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4 md:gap-6">
             {productsLoading ? (
-              // Show skeletons while loading
               Array.from({ length: 10 }).map((_, i) => (
                 <ProductCardSkeleton key={i} delay={i * 50} />
               ))
             ) : (
-              // Show products with staggered animation
-              filteredProducts.map((product, index) => (
-                <div 
-                  key={product.id} 
-                  className="product-grid-item transition-all duration-300"
-                  style={{
-                    opacity: index < visibleProducts ? 1 : 0,
-                    transform: index < visibleProducts ? 'translateY(0) scale(1)' : 'translateY(20px) scale(0.95)',
-                  }}
-                >
+              filteredProducts.map((product) => (
+                <div key={product.id} className="product-grid-item">
                   <ProductCard product={product} onViewDetails={handleViewDetails} />
                 </div>
               ))

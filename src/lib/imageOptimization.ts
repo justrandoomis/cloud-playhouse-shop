@@ -20,6 +20,21 @@ export const isSupabaseStorageUrl = (url: string): boolean => {
 };
 
 /**
+ * Supported formats for Supabase image transformations
+ * AVIF and some other formats are not supported by the render/image endpoint
+ */
+const SUPPORTED_TRANSFORM_FORMATS = ['.jpg', '.jpeg', '.png', '.webp', '.gif'];
+
+/**
+ * Checks if the image format supports transformations
+ */
+export const supportsTransformation = (url: string): boolean => {
+  if (!url) return false;
+  const lowerUrl = url.toLowerCase();
+  return SUPPORTED_TRANSFORM_FORMATS.some(format => lowerUrl.includes(format));
+};
+
+/**
  * Transforms a Supabase storage URL to use image optimization
  * @param url - Original image URL
  * @param options - Transformation options
@@ -31,8 +46,8 @@ export const getOptimizedImageUrl = (
 ): string => {
   if (!url) return url;
   
-  // Only transform Supabase storage URLs
-  if (!isSupabaseStorageUrl(url)) {
+  // Only transform Supabase storage URLs with supported formats
+  if (!isSupabaseStorageUrl(url) || !supportsTransformation(url)) {
     return url;
   }
 
@@ -64,7 +79,8 @@ export const generateSrcSet = (
   url: string,
   sizes: number[] = [320, 640, 768, 1024, 1280]
 ): string => {
-  if (!url || !isSupabaseStorageUrl(url)) {
+  // Only generate srcSet for supported formats
+  if (!url || !isSupabaseStorageUrl(url) || !supportsTransformation(url)) {
     return '';
   }
   

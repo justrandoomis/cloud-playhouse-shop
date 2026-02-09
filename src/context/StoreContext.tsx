@@ -56,7 +56,7 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     const fetchProducts = async () => {
       const { data, error } = await supabase
-        .from('products')
+        .from('products_public' as any)
         .select('*')
         .order('created_at', { ascending: false });
       

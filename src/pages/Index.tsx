@@ -76,7 +76,9 @@ const Index = () => {
 
           <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4 md:gap-6">
             {filteredProducts.map((product) => (
-              <ProductCard key={product.id} product={product} onViewDetails={handleViewDetails} />
+              <div key={product.id} className="product-grid-item">
+                <ProductCard product={product} onViewDetails={handleViewDetails} />
+              </div>
             ))}
           </div>
 

@@ -63,8 +63,11 @@ const BannerCarousel = () => {
   if (loading) {
     return (
       <div 
-        className="w-full h-48 md:h-64 lg:h-80 bg-muted animate-pulse mb-8"
-        style={{ borderRadius: '25px' }}
+        className="w-full mb-8 bg-muted animate-pulse"
+        style={{ 
+          borderRadius: '20px',
+          aspectRatio: '16/6',
+        }}
       />
     );
   }

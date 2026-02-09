@@ -15,7 +15,10 @@ export const useImageUpload = () => {
 
       const { data, error: uploadError } = await supabase.storage
         .from('images')
-        .upload(fileName, file);
+        .upload(fileName, file, {
+          cacheControl: '31536000', // 1 year cache
+          upsert: false,
+        });
 
       if (uploadError) throw uploadError;
 

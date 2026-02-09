@@ -1,18 +1,20 @@
-import { useState } from 'react';
+import { useState, lazy, Suspense } from 'react';
 import { Cloud } from 'lucide-react';
 import CloudBackground from '@/components/CloudBackground';
 import Header from '@/components/Header';
 import ProductCard from '@/components/ProductCard';
-import ProductSheet from '@/components/ProductSheet';
 import CategoryFilter from '@/components/CategoryFilter';
-import SupportChat from '@/components/SupportChat';
-import SpecialOrderButton from '@/components/SpecialOrderButton';
 import BannerCarousel from '@/components/BannerCarousel';
 import LCPPreloader from '@/components/LCPPreloader';
 import { useProducts } from '@/hooks/useProducts';
 import { Product } from '@/types';
 import { useStore } from '@/context/StoreContext';
 import { useLanguage } from '@/context/LanguageContext';
+
+// Lazy load heavy components
+const ProductSheet = lazy(() => import('@/components/ProductSheet'));
+const SupportChat = lazy(() => import('@/components/SupportChat'));
+const SpecialOrderButton = lazy(() => import('@/components/SpecialOrderButton'));
 
 const Index = () => {
   const { products } = useProducts();
@@ -87,9 +89,11 @@ const Index = () => {
         </section>
       </main>
 
-      <ProductSheet product={selectedProduct} isOpen={isSheetOpen} onClose={handleCloseSheet} />
-      <SupportChat />
-      <SpecialOrderButton />
+      <Suspense fallback={null}>
+        <ProductSheet product={selectedProduct} isOpen={isSheetOpen} onClose={handleCloseSheet} />
+        <SupportChat />
+        <SpecialOrderButton />
+      </Suspense>
     </div>
   );
 };

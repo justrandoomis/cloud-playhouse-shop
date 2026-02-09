@@ -35,11 +35,22 @@ const ImageUploader = ({ images, onImagesChange, maxImages, folder = 'products' 
       return;
     }
 
+    const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
+
     for (const file of files) {
       if (!file.type.startsWith('image/')) {
         toast({
           title: 'خطأ',
           description: 'يرجى اختيار صورة فقط',
+          variant: 'destructive',
+        });
+        continue;
+      }
+
+      if (file.size > MAX_FILE_SIZE) {
+        toast({
+          title: 'خطأ',
+          description: 'حجم الصورة يجب أن يكون أقل من 5 ميجابايت',
           variant: 'destructive',
         });
         continue;

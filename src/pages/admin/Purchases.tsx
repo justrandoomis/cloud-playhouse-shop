@@ -46,7 +46,7 @@ import { ar } from 'date-fns/locale';
 const Purchases = () => {
   const { toast } = useToast();
   const { purchases, loading, addPurchase, deletePurchase } = usePurchases();
-  const { products } = useProducts();
+  const { products } = useProducts(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [expandedPurchase, setExpandedPurchase] = useState<string | null>(null);

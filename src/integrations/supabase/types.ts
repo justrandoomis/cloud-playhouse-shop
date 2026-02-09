@@ -452,6 +452,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "purchase_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products_public"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "purchase_items_purchase_id_fkey"
             columns: ["purchase_id"]
             isOneToOne: false
@@ -641,7 +648,63 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      products_public: {
+        Row: {
+          barcode: string | null
+          category: string | null
+          created_at: string | null
+          description: string | null
+          description_en: string | null
+          description_ku: string | null
+          id: string | null
+          image: string | null
+          images: Json | null
+          name: string | null
+          name_en: string | null
+          name_ku: string | null
+          price: number | null
+          stock: number | null
+          updated_at: string | null
+          variants: Json | null
+        }
+        Insert: {
+          barcode?: string | null
+          category?: string | null
+          created_at?: string | null
+          description?: string | null
+          description_en?: string | null
+          description_ku?: string | null
+          id?: string | null
+          image?: string | null
+          images?: Json | null
+          name?: string | null
+          name_en?: string | null
+          name_ku?: string | null
+          price?: number | null
+          stock?: number | null
+          updated_at?: string | null
+          variants?: Json | null
+        }
+        Update: {
+          barcode?: string | null
+          category?: string | null
+          created_at?: string | null
+          description?: string | null
+          description_en?: string | null
+          description_ku?: string | null
+          id?: string | null
+          image?: string | null
+          images?: Json | null
+          name?: string | null
+          name_en?: string | null
+          name_ku?: string | null
+          price?: number | null
+          stock?: number | null
+          updated_at?: string | null
+          variants?: Json | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       generate_invoice_number: { Args: never; Returns: string }

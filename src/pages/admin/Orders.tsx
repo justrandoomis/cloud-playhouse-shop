@@ -48,7 +48,7 @@ interface ManualOrderItem {
 const Orders = () => {
   const { toast } = useToast();
   const { orders, loading, updateOrderStatus, deleteOrder, updateOrderDetails, refetch } = useAdminOrders();
-  const { products } = useProducts();
+  const { products } = useProducts(true);
   const { customers } = useCustomers();
   const { deliveryPrices } = useDeliveryPrices();
   const [searchQuery, setSearchQuery] = useState('');

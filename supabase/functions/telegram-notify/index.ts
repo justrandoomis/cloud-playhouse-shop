@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -19,24 +20,44 @@ interface OrderNotification {
     quantity: number;
     price: number;
   }>;
-  // For support messages
   userName?: string;
   userPhone?: string;
   message?: string;
   imageUrl?: string;
-  // For special orders
   orderNumber?: string;
   description?: string;
   referenceLink?: string;
 }
 
 const handler = async (req: Request): Promise<Response> => {
-  // Handle CORS preflight requests
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
+    // Validate authentication
+    const authHeader = req.headers.get('authorization');
+    if (!authHeader) {
+      return new Response(
+        JSON.stringify({ error: 'Missing authorization header' }),
+        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    const supabaseClient = createClient(
+      Deno.env.get('SUPABASE_URL')!,
+      Deno.env.get('SUPABASE_ANON_KEY')!,
+      { global: { headers: { Authorization: authHeader } } }
+    );
+
+    const { data: { user }, error: authError } = await supabaseClient.auth.getUser();
+    if (authError || !user) {
+      return new Response(
+        JSON.stringify({ error: 'Unauthorized' }),
+        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
     const botToken = Deno.env.get('TELEGRAM_BOT_TOKEN');
     const chatId = Deno.env.get('TELEGRAM_CHAT_ID');
 
@@ -49,12 +70,11 @@ const handler = async (req: Request): Promise<Response> => {
     }
 
     const data: OrderNotification = await req.json();
-    console.log('Received notification request:', data);
+    console.log('Received notification request from user:', user.id);
 
     let message = '';
 
     if (data.type === 'support_message') {
-      // Support message notification
       message = `
 🔔 *رسالة دعم جديدة*
 
@@ -68,7 +88,6 @@ ${data.imageUrl ? `\n🖼️ *صورة مرفقة:* ${data.imageUrl}` : ''}
 ⏰ *الوقت:* ${new Date().toLocaleString('ar-IQ')}
       `.trim();
     } else if (data.type === 'admin_reply') {
-      // Admin reply notification (optional - for logging)
       message = `
 📤 *رد من الإدارة*
 
@@ -82,7 +101,6 @@ ${data.imageUrl ? `\n🖼️ *صورة مرفقة:* ${data.imageUrl}` : ''}
 ⏰ *الوقت:* ${new Date().toLocaleString('ar-IQ')}
       `.trim();
     } else if (data.type === 'special_order') {
-      // Special order notification
       message = `
 📋 *طلب خاص جديد*
 
@@ -100,7 +118,6 @@ ${data.description || 'لا يوجد وصف'}
 ⏰ *الوقت:* ${new Date().toLocaleString('ar-IQ')}
       `.trim();
     } else {
-      // Order notification (default)
       const itemsList = data.items
         ?.map((item, i) => `  ${i + 1}. ${item.name} × ${item.quantity} = ${item.price.toLocaleString()} د.ع`)
         .join('\n') || '';
@@ -123,7 +140,6 @@ ${itemsList}
       `.trim();
     }
 
-    // Send to Telegram
     const telegramUrl = `https://api.telegram.org/bot${botToken}/sendMessage`;
     const telegramResponse = await fetch(telegramUrl, {
       method: 'POST',
@@ -141,7 +157,7 @@ ${itemsList}
     if (!telegramResult.ok) {
       console.error('Telegram API error:', telegramResult);
       return new Response(
-        JSON.stringify({ error: 'Failed to send Telegram notification', details: telegramResult }),
+        JSON.stringify({ error: 'Failed to send Telegram notification' }),
         { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
@@ -154,7 +170,7 @@ ${itemsList}
   } catch (error: any) {
     console.error('Error in telegram-notify function:', error);
     return new Response(
-      JSON.stringify({ error: error.message }),
+      JSON.stringify({ error: 'Internal server error' }),
       { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   }

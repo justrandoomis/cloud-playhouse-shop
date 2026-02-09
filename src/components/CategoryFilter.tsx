@@ -16,14 +16,17 @@ const CategoryFilter = ({ selectedCategory, onSelectCategory }: CategoryFilterPr
   const { categories, loading } = useCategories();
   const { getTranslatedName } = useCategoryTranslation(categories, language);
 
+  // Reserve minimum height to prevent layout shift
+  const minHeight = 'min-h-[72px]';
+
   if (loading) {
     return (
-      <div className="mb-8">
+      <div className={`mb-8 ${minHeight}`}>
         <div className="flex gap-3 pb-4">
           {[1, 2, 3, 4, 5].map((i) => (
             <Skeleton 
               key={i} 
-              className="h-12 w-24" 
+              className="h-12 w-24 shrink-0" 
               style={{ borderRadius: '60% 40% 60% 40% / 50% 60% 40% 50%' }}
             />
           ))}
@@ -33,7 +36,7 @@ const CategoryFilter = ({ selectedCategory, onSelectCategory }: CategoryFilterPr
   }
 
   return (
-    <div className="mb-8">
+    <div className={`mb-8 ${minHeight}`}>
       <ScrollArea className="w-full whitespace-nowrap">
         <div className="flex gap-3 pb-4">
           {/* All Category */}

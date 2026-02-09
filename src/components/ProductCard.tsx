@@ -36,14 +36,22 @@ const ProductCard = ({ product, onViewDetails }: ProductCardProps) => {
       <div className="relative overflow-hidden aspect-square bg-secondary/20">
         <img
           src={getOptimizedImageUrl(product.image, PRODUCT_IMAGE_SIZES.card)}
-          srcSet={generateSrcSet(product.image, [150, 300, 450])}
-          sizes="(max-width: 640px) 150px, (max-width: 768px) 200px, 300px"
+          srcSet={generateSrcSet(product.image, [100, 150, 200])}
+          sizes="(max-width: 640px) 100px, (max-width: 768px) 150px, 200px"
           alt={product.name}
-          width={300}
-          height={300}
+          width={200}
+          height={200}
           loading="lazy"
           decoding="async"
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+          onError={(e) => {
+            // Fallback to original URL if optimization fails
+            const target = e.target as HTMLImageElement;
+            if (target.src !== product.image) {
+              target.src = product.image || '/placeholder.svg';
+              target.srcset = '';
+            }
+          }}
         />
         
         {/* Out of stock badge only */}

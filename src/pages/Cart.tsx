@@ -66,8 +66,8 @@ const Cart = () => {
 
   const subtotal = getCartTotal();
   
-  // Use delivery price from database based on selected province
-  const deliveryPrice = selectedAddress ? getDbDeliveryPrice(selectedAddress.province) : 0;
+  // Use tiered delivery price based on province and order subtotal
+  const deliveryPrice = selectedAddress ? getDbDeliveryPrice(selectedAddress.province, subtotal) : 0;
   
   const couponDiscount = couponValidation ? applyCoupon(subtotal, couponValidation) : 0;
   const total = subtotal - couponDiscount + deliveryPrice;
@@ -200,32 +200,6 @@ const Cart = () => {
           province: selectedAddress.province,
           totalPrice: total,
           couponDiscount: couponDiscount > 0 ? couponDiscount : undefined,
-          itemsCount: cart.reduce((sum, item) => sum + item.quantity, 0),
-          items: cart.map(item => ({
-            name: item.product.name + (item.selectedVariant ? ` (${item.selectedVariant.name})` : ''),
-            quantity: item.quantity,
-            price: (item.selectedVariant?.price ?? item.product.price) * item.quantity,
-          })),
-        },
-      }).then(res => {
-        if (res.error) console.error('Telegram notification error:', res.error);
-        else console.log('Telegram notification sent');
-      });
-
-      if (dbError) {
-        console.error('Error saving order:', dbError);
-        throw new Error(t('error'));
-      }
-
-      // Send Telegram notification (don't wait for it)
-      supabase.functions.invoke('telegram-notify', {
-        body: {
-          orderId,
-          customerName: selectedAddress.name,
-          customerPhone: selectedAddress.phone,
-          customerAddress,
-          province: selectedAddress.province,
-          totalPrice: total,
           itemsCount: cart.reduce((sum, item) => sum + item.quantity, 0),
           items: cart.map(item => ({
             name: item.product.name + (item.selectedVariant ? ` (${item.selectedVariant.name})` : ''),

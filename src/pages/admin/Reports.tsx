@@ -94,6 +94,9 @@ const Reports = () => {
     const data: { label: string; date: string; revenue: number; profit: number; orders: number }[] = [];
     const now = new Date();
 
+    // Don't show historical chart for custom period
+    if (selectedPeriod === 'custom') return [];
+
     const periods = selectedPeriod === 'daily' ? 7 : selectedPeriod === 'monthly' ? 6 : 3;
 
     for (let i = periods - 1; i >= 0; i--) {
@@ -116,6 +119,7 @@ const Reports = () => {
           date = format(startDate, 'yyyy', { locale: ar });
           break;
         case 'yearly':
+        default:
           startDate = startOfYear(addYears(now, -i));
           endDate = addYears(startDate, 1);
           label = format(startDate, 'yyyy');

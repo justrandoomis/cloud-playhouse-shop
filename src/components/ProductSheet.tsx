@@ -89,15 +89,48 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
     setShowFullDescription(false);
   }, [product]);
 
-  // Get all images for the product including variant images
+  // Get all images for the product (deduplicated, video first if exists)
   const getProductImages = (): string[] => {
     if (!product) return [];
+    const seen = new Set<string>();
+    const videos: string[] = [];
     const images: string[] = [];
-    if (product.image) images.push(product.image);
+    
+    // Add images from the images array first
     if (product.images && Array.isArray(product.images)) {
-      images.push(...(product.images as string[]));
+      for (const url of product.images as string[]) {
+        if (!seen.has(url)) {
+          seen.add(url);
+          if (isVideoUrl(url)) {
+            videos.push(url);
+          } else {
+            images.push(url);
+          }
+        }
+      }
     }
-    return images.length > 0 ? images : ['/placeholder.svg'];
+    
+    // Add main image if not already included
+    if (product.image && !seen.has(product.image)) {
+      seen.add(product.image);
+      images.unshift(product.image);
+    }
+    
+    // Video(0), Main image(1), Other images(2,3,4...)
+    const result = [...videos, ...images];
+    // If main image is at index 0 and there are videos, ensure main image comes after videos
+    if (videos.length > 0 && product.image && !isVideoUrl(product.image)) {
+      // Already handled: videos first, then images (main image first among images)
+    }
+    
+    return result.length > 0 ? result : ['/placeholder.svg'];
+  };
+
+  const isVideoUrl = (url: string): boolean => {
+    if (!url) return false;
+    const videoExtensions = ['.mp4', '.webm', '.ogg', '.mov'];
+    const lowerUrl = url.toLowerCase();
+    return videoExtensions.some(ext => lowerUrl.includes(ext));
   };
 
   const productImages = getProductImages();

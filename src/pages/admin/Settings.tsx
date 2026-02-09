@@ -1,4 +1,5 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useRef } from 'react';
+import { IRAQI_PROVINCES } from '@/types';
 import { 
   Settings as SettingsIcon, 
   Truck, 
@@ -74,25 +75,19 @@ const Settings = () => {
   const { toast } = useToast();
   const { banners, loading: bannersLoading, addBanner, updateBanner, deleteBanner: deleteBannerApi } = useBanners();
   const { coupons, loading: couponsLoading, addCoupon, updateCoupon, deleteCoupon: deleteCouponApi } = useCoupons();
-  const { deliveryPrices, loading: deliveryLoading, updateDeliveryPrice } = useDeliveryPrices();
+  const { deliveryPrices, deliveryTiers, loading: deliveryLoading, updateDeliveryPrice, addDeliveryTier, deleteDeliveryTier, setProvinceException, removeProvinceException } = useDeliveryPrices();
   const { products } = useProducts(true);
   const { uploadImage, uploading } = useImageUpload();
   const { tracks, addTrack, deleteTrack, fetchTracks } = useMusic();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const musicFileInputRef = useRef<HTMLInputElement>(null);
   
-  // Delivery State
-  const [baghdadPrice, setBaghdadPrice] = useState('5000');
-  const [otherProvincesPrice, setOtherProvincesPrice] = useState('7000');
-
-  useEffect(() => {
-    if (!deliveryLoading && deliveryPrices.length > 0) {
-      const baghdad = deliveryPrices.find(d => d.province === 'بغداد');
-      const other = deliveryPrices.find(d => d.province !== 'بغداد');
-      if (baghdad) setBaghdadPrice(baghdad.price.toString());
-      if (other) setOtherProvincesPrice(other.price.toString());
-    }
-  }, [deliveryPrices, deliveryLoading]);
+  // Delivery tier form
+  const [newTierMin, setNewTierMin] = useState('');
+  const [newTierPrice, setNewTierPrice] = useState('');
+  // Province exception form
+  const [exceptionProvince, setExceptionProvince] = useState('');
+  const [exceptionPrice, setExceptionPrice] = useState('');
 
   // Coupons State
   const [couponDialogOpen, setCouponDialogOpen] = useState(false);
@@ -153,14 +148,30 @@ const Settings = () => {
     }
   };
 
-  const handleSaveDelivery = () => {
-    updateDeliveryPrice('بغداد', parseInt(baghdadPrice) || 0);
-    Object.keys(deliveryPrices).forEach(province => {
-      if (province !== 'بغداد') {
-        updateDeliveryPrice(province, parseInt(otherProvincesPrice) || 0);
-      }
-    });
-    toast({ title: 'تم حفظ أسعار التوصيل بنجاح' });
+  const handleAddTier = async () => {
+    if (!newTierMin || !newTierPrice) {
+      toast({ title: 'خطأ', description: 'يرجى ملء جميع الحقول', variant: 'destructive' });
+      return;
+    }
+    const result = await addDeliveryTier(parseInt(newTierMin), parseInt(newTierPrice));
+    if (result.success) {
+      toast({ title: 'تم إضافة شريحة التوصيل' });
+      setNewTierMin('');
+      setNewTierPrice('');
+    }
+  };
+
+  const handleAddException = async () => {
+    if (!exceptionProvince || !exceptionPrice) {
+      toast({ title: 'خطأ', description: 'يرجى اختيار المحافظة وتحديد السعر', variant: 'destructive' });
+      return;
+    }
+    const result = await setProvinceException(exceptionProvince, parseInt(exceptionPrice), true);
+    if (result.success) {
+      toast({ title: 'تم إضافة استثناء المحافظة' });
+      setExceptionProvince('');
+      setExceptionPrice('');
+    }
   };
 
   const handleAddCouponSubmit = async () => {
@@ -364,53 +375,92 @@ const Settings = () => {
 
         {/* Delivery Tab */}
         <TabsContent value="delivery">
-          <Card style={{ borderRadius: '25px' }}>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Truck size={20} className="text-primary" />
-                أسعار التوصيل
-              </CardTitle>
-              <CardDescription>تحديد سعر التوصيل لبغداد وباقي المحافظات</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              <div className="grid sm:grid-cols-2 gap-6">
-                <div className="p-6 bg-primary/5 border-2 border-primary/20" style={{ borderRadius: '20px' }}>
-                  <div className="flex items-center gap-3 mb-4">
-                    <div className="w-12 h-12 bg-primary/20 flex items-center justify-center" style={{ borderRadius: '50%' }}>
-                      <Truck size={24} className="text-primary" />
-                    </div>
+          <div className="space-y-6">
+            {/* Tiered Pricing */}
+            <Card style={{ borderRadius: '25px' }}>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Truck size={20} className="text-primary" />
+                  شرائح التوصيل حسب قيمة الطلب
+                </CardTitle>
+                <CardDescription>كلما زادت قيمة الطلب، ينخفض سعر التوصيل تلقائياً</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {deliveryTiers.map((tier) => (
+                  <div key={tier.id} className="flex items-center justify-between p-3 bg-secondary/30" style={{ borderRadius: '12px' }}>
                     <div>
-                      <h3 className="font-bold text-lg">بغداد</h3>
-                      <p className="text-sm text-muted-foreground">العاصمة</p>
+                      <span className="font-medium">من {tier.minOrderValue.toLocaleString()} د.ع</span>
+                      <span className="mx-2 text-muted-foreground">←</span>
+                      <span className="font-bold text-primary">
+                        {tier.deliveryPrice === 0 ? 'مجاني' : `${tier.deliveryPrice.toLocaleString()} د.ع`}
+                      </span>
                     </div>
+                    <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => deleteDeliveryTier(tier.id)}>
+                      <Trash2 size={14} />
+                    </Button>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <Input type="number" value={baghdadPrice} onChange={(e) => setBaghdadPrice(e.target.value)} className="text-center text-lg font-bold" dir="ltr" style={{ borderRadius: '15px' }} />
-                    <span className="text-muted-foreground font-medium">د.ع</span>
+                ))}
+                <div className="flex gap-2 items-end">
+                  <div className="flex-1">
+                    <Label>الحد الأدنى للطلب (د.ع)</Label>
+                    <Input type="number" value={newTierMin} onChange={(e) => setNewTierMin(e.target.value)} placeholder="0" dir="ltr" className="mt-1" style={{ borderRadius: '12px' }} />
                   </div>
+                  <div className="flex-1">
+                    <Label>سعر التوصيل (د.ع)</Label>
+                    <Input type="number" value={newTierPrice} onChange={(e) => setNewTierPrice(e.target.value)} placeholder="0 = مجاني" dir="ltr" className="mt-1" style={{ borderRadius: '12px' }} />
+                  </div>
+                  <Button onClick={handleAddTier} style={{ borderRadius: '12px' }}>
+                    <Plus size={18} />
+                  </Button>
                 </div>
-                <div className="p-6 bg-secondary/50 border-2 border-border" style={{ borderRadius: '20px' }}>
-                  <div className="flex items-center gap-3 mb-4">
-                    <div className="w-12 h-12 bg-muted flex items-center justify-center" style={{ borderRadius: '50%' }}>
-                      <Truck size={24} className="text-muted-foreground" />
-                    </div>
+              </CardContent>
+            </Card>
+
+            {/* Province Exceptions */}
+            <Card style={{ borderRadius: '25px' }}>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Package size={20} className="text-primary" />
+                  استثناءات المحافظات
+                </CardTitle>
+                <CardDescription>تحديد سعر توصيل ثابت لمحافظة معينة (يتجاوز الشرائح)</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {deliveryPrices.filter(d => d.isException).map((dp) => (
+                  <div key={dp.id} className="flex items-center justify-between p-3 bg-warning/10" style={{ borderRadius: '12px' }}>
                     <div>
-                      <h3 className="font-bold text-lg">باقي المحافظات</h3>
-                      <p className="text-sm text-muted-foreground">17 محافظة</p>
+                      <span className="font-medium">{dp.province}</span>
+                      <span className="mx-2 text-muted-foreground">←</span>
+                      <span className="font-bold text-warning">{dp.price.toLocaleString()} د.ع (ثابت)</span>
                     </div>
+                    <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => removeProvinceException(dp.province)}>
+                      <Trash2 size={14} />
+                    </Button>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <Input type="number" value={otherProvincesPrice} onChange={(e) => setOtherProvincesPrice(e.target.value)} className="text-center text-lg font-bold" dir="ltr" style={{ borderRadius: '15px' }} />
-                    <span className="text-muted-foreground font-medium">د.ع</span>
+                ))}
+                <div className="flex gap-2 items-end">
+                  <div className="flex-1">
+                    <Label>المحافظة</Label>
+                    <Select value={exceptionProvince} onValueChange={setExceptionProvince}>
+                      <SelectTrigger className="mt-1" style={{ borderRadius: '12px' }}><SelectValue placeholder="اختر" /></SelectTrigger>
+                      <SelectContent style={{ borderRadius: '12px' }}>
+                        {Object.keys(IRAQI_PROVINCES).map(p => (
+                          <SelectItem key={p} value={p}>{p}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </div>
+                  <div className="flex-1">
+                    <Label>سعر التوصيل (د.ع)</Label>
+                    <Input type="number" value={exceptionPrice} onChange={(e) => setExceptionPrice(e.target.value)} placeholder="0" dir="ltr" className="mt-1" style={{ borderRadius: '12px' }} />
+                  </div>
+                  <Button onClick={handleAddException} style={{ borderRadius: '12px' }}>
+                    <Plus size={18} />
+                  </Button>
                 </div>
-              </div>
-              <Button onClick={handleSaveDelivery} className="w-full gap-2" style={{ borderRadius: '15px' }}>
-                <Save size={18} />
-                حفظ أسعار التوصيل
-              </Button>
-            </CardContent>
-          </Card>
+              </CardContent>
+            </Card>
+          </div>
         </TabsContent>
 
         {/* Coupons Tab */}

@@ -99,16 +99,24 @@ const BannerCarousel = () => {
             >
               <img 
                 src={getOptimizedImageUrl(banner.imageUrl, index === 0 ? BANNER_IMAGE_SIZES.desktop : BANNER_IMAGE_SIZES.mobile)}
-                srcSet={generateSrcSet(banner.imageUrl, [768, 1024, 1200])}
-                sizes="(max-width: 768px) 768px, (max-width: 1024px) 1024px, 1200px"
+                srcSet={generateSrcSet(banner.imageUrl, [400, 600, 800])}
+                sizes="(max-width: 768px) 400px, (max-width: 1024px) 600px, 800px"
                 alt={banner.title}
-                width={1200}
-                height={450}
+                width={800}
+                height={300}
                 loading={index === 0 ? "eager" : "lazy"}
                 decoding={index === 0 ? "sync" : "async"}
                 fetchPriority={index === 0 ? "high" : "auto"}
                 className="w-full h-full object-cover"
                 style={{ objectPosition: 'center' }}
+                onError={(e) => {
+                  // Fallback to original URL if optimization fails
+                  const target = e.target as HTMLImageElement;
+                  if (target.src !== banner.imageUrl) {
+                    target.src = banner.imageUrl;
+                    target.srcset = '';
+                  }
+                }}
               />
               {/* Overlay */}
               <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />

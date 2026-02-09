@@ -5,7 +5,8 @@ import { Heart, Loader2 } from 'lucide-react';
 import { useFavorites } from '@/hooks/useFavorites';
 import { useLanguage } from '@/context/LanguageContext';
 import { useProductTranslation } from '@/hooks/useProductTranslation';
-import { getOptimizedImageUrl, generateSrcSet, PRODUCT_IMAGE_SIZES } from '@/lib/imageOptimization';
+import { getOptimizedImageUrl, PRODUCT_IMAGE_SIZES } from '@/lib/imageOptimization';
+import ProgressiveImage from './ProgressiveImage';
 
 interface ProductCardProps {
   product: Product;
@@ -25,6 +26,9 @@ const ProductCard = ({ product, onViewDetails }: ProductCardProps) => {
     toggleFavorite(product.id);
   };
 
+  // Get optimized image URL
+  const optimizedImageUrl = getOptimizedImageUrl(product.image, PRODUCT_IMAGE_SIZES.card);
+
   return (
     <Card 
       className="group cursor-pointer overflow-hidden bg-card hover:shadow-cloud-lg transition-all duration-300 hover:-translate-y-1 border-border/50"
@@ -33,31 +37,19 @@ const ProductCard = ({ product, onViewDetails }: ProductCardProps) => {
         borderRadius: '30px 30px 60% 60% / 30px 30px 40px 40px',
       }}
     >
-      <div className="relative overflow-hidden aspect-square bg-secondary/20">
-        <img
-          src={getOptimizedImageUrl(product.image, PRODUCT_IMAGE_SIZES.card)}
-          srcSet={generateSrcSet(product.image, [100, 150, 200])}
-          sizes="(max-width: 640px) 100px, (max-width: 768px) 150px, 200px"
+      <div className="relative overflow-hidden aspect-square">
+        <ProgressiveImage
+          src={optimizedImageUrl}
           alt={product.name}
           width={200}
           height={200}
-          loading="lazy"
-          decoding="async"
-          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-          onError={(e) => {
-            // Fallback to original URL if optimization fails
-            const target = e.target as HTMLImageElement;
-            if (target.src !== product.image) {
-              target.src = product.image || '/placeholder.svg';
-              target.srcset = '';
-            }
-          }}
+          className="w-full h-full group-hover:scale-105 transition-transform duration-500"
         />
         
         {/* Out of stock badge only */}
         {product.stock === 0 && (
           <div 
-            className="absolute top-3 left-3 bg-destructive/90 text-destructive-foreground text-xs px-3 py-1"
+            className="absolute top-3 left-3 bg-destructive/90 text-destructive-foreground text-xs px-3 py-1 z-10"
             style={{
               borderRadius: '50% 50% 50% 50% / 40% 40% 40% 40%',
             }}

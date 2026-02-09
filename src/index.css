@@ -1,17 +1,8 @@
-/* Font is preloaded in index.html for better performance */
+/* Tajawal font is now inlined in index.html for faster loading */
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-
-/* Fallback font stack to prevent layout shift */
-@font-face {
-  font-family: 'Tajawal';
-  font-style: normal;
-  font-weight: 400 800;
-  font-display: swap;
-  src: local('Tajawal');
-}
 
 @layer base {
   :root {

@@ -1,45 +1,64 @@
 import { useState, useMemo } from 'react';
-import { BarChart3, TrendingUp, TrendingDown, DollarSign, Package, XCircle, RotateCcw, Calendar, Cloud } from 'lucide-react';
+import { BarChart3, TrendingUp, TrendingDown, DollarSign, Package, XCircle, RotateCcw, Calendar, Cloud, Truck, Filter } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover';
 import { useAdminOrders } from '@/hooks/useOrders';
-import { format, startOfDay, startOfMonth, startOfYear, isAfter, isBefore, addDays, addMonths, addYears } from 'date-fns';
+import { format, startOfDay, startOfMonth, startOfYear, isAfter, isBefore, addDays, addMonths, addYears, parseISO } from 'date-fns';
 import { ar } from 'date-fns/locale';
 
-type PeriodType = 'daily' | 'monthly' | 'yearly';
+type PeriodType = 'daily' | 'monthly' | 'yearly' | 'custom';
 
 const Reports = () => {
   const { orders, loading } = useAdminOrders();
   const [selectedPeriod, setSelectedPeriod] = useState<PeriodType>('monthly');
+  const [customStartDate, setCustomStartDate] = useState('');
+  const [customEndDate, setCustomEndDate] = useState('');
 
   const stats = useMemo(() => {
     const now = new Date();
     let startDate: Date;
+    let endDate: Date = now;
     let periodLabel: string;
     let dateRange: string;
 
-    switch (selectedPeriod) {
-      case 'daily':
-        startDate = startOfDay(now);
-        periodLabel = format(now, 'EEEE', { locale: ar });
-        dateRange = format(now, 'dd MMMM yyyy', { locale: ar });
-        break;
-      case 'monthly':
-        startDate = startOfMonth(now);
-        periodLabel = format(now, 'MMMM', { locale: ar });
-        dateRange = `${format(startDate, 'dd', { locale: ar })} - ${format(now, 'dd MMMM yyyy', { locale: ar })}`;
-        break;
-      case 'yearly':
-        startDate = startOfYear(now);
-        periodLabel = format(now, 'yyyy', { locale: ar });
-        dateRange = `${format(startDate, 'dd MMMM', { locale: ar })} - ${format(now, 'dd MMMM yyyy', { locale: ar })}`;
-        break;
+    if (selectedPeriod === 'custom' && customStartDate && customEndDate) {
+      startDate = parseISO(customStartDate);
+      endDate = parseISO(customEndDate);
+      periodLabel = 'فترة مخصصة';
+      dateRange = `${format(startDate, 'dd MMMM', { locale: ar })} - ${format(endDate, 'dd MMMM yyyy', { locale: ar })}`;
+    } else {
+      switch (selectedPeriod) {
+        case 'daily':
+          startDate = startOfDay(now);
+          periodLabel = format(now, 'EEEE', { locale: ar });
+          dateRange = format(now, 'dd MMMM yyyy', { locale: ar });
+          break;
+        case 'monthly':
+          startDate = startOfMonth(now);
+          periodLabel = format(now, 'MMMM', { locale: ar });
+          dateRange = `${format(startDate, 'dd', { locale: ar })} - ${format(now, 'dd MMMM yyyy', { locale: ar })}`;
+          break;
+        case 'yearly':
+        default:
+          startDate = startOfYear(now);
+          periodLabel = format(now, 'yyyy', { locale: ar });
+          dateRange = `${format(startDate, 'dd MMMM', { locale: ar })} - ${format(now, 'dd MMMM yyyy', { locale: ar })}`;
+          break;
+      }
     }
 
     const periodOrders = orders.filter(order => {
       const orderDate = new Date(order.createdAt);
-      return isAfter(orderDate, startDate) || 
-        format(orderDate, 'yyyy-MM-dd') === format(startDate, 'yyyy-MM-dd');
+      return (isAfter(orderDate, startDate) || format(orderDate, 'yyyy-MM-dd') === format(startDate, 'yyyy-MM-dd')) &&
+             (isBefore(orderDate, endDate) || format(orderDate, 'yyyy-MM-dd') === format(endDate, 'yyyy-MM-dd'));
     });
 
     const deliveredOrders = periodOrders.filter(o => o.status === 'delivered');
@@ -48,7 +67,8 @@ const Reports = () => {
 
     const revenue = deliveredOrders.reduce((sum, o) => sum + o.totalPrice, 0);
     const cost = deliveredOrders.reduce((sum, o) => sum + o.totalCost, 0);
-    const profit = revenue - cost;
+    const deliveryCost = deliveredOrders.reduce((sum, o) => sum + o.deliveryPrice, 0);
+    const netProfit = revenue - cost - deliveryCost;
 
     const cancelledRevenue = cancelledOrders.reduce((sum, o) => sum + o.totalPrice, 0);
     const returnedRevenue = returnedOrders.reduce((sum, o) => sum + o.totalPrice, 0);
@@ -62,12 +82,13 @@ const Reports = () => {
       returnedCount: returnedOrders.length,
       revenue,
       cost,
-      profit,
+      deliveryCost,
+      netProfit,
       cancelledRevenue,
       returnedRevenue,
-      profitMargin: revenue > 0 ? ((profit / revenue) * 100).toFixed(1) : 0,
+      profitMargin: revenue > 0 ? ((netProfit / revenue) * 100).toFixed(1) : 0,
     };
-  }, [orders, selectedPeriod]);
+  }, [orders, selectedPeriod, customStartDate, customEndDate]);
 
   const getHistoricalData = useMemo(() => {
     const data: { label: string; date: string; revenue: number; profit: number; orders: number }[] = [];
@@ -153,34 +174,81 @@ const Reports = () => {
       </div>
 
       {/* Period Tabs */}
-      <Tabs value={selectedPeriod} onValueChange={(v) => setSelectedPeriod(v as PeriodType)} className="mb-6">
-        <TabsList 
-          className="grid w-full grid-cols-3 max-w-md bg-secondary/50"
-          style={{ borderRadius: '30px' }}
-        >
-          <TabsTrigger 
-            value="daily" 
-            className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
-            style={{ borderRadius: '25px' }}
+      <div className="flex flex-wrap items-center gap-4 mb-6">
+        <Tabs value={selectedPeriod} onValueChange={(v) => setSelectedPeriod(v as PeriodType)}>
+          <TabsList 
+            className="grid grid-cols-4 bg-secondary/50"
+            style={{ borderRadius: '30px' }}
           >
-            يومي
-          </TabsTrigger>
-          <TabsTrigger 
-            value="monthly"
-            className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
-            style={{ borderRadius: '25px' }}
-          >
-            شهري
-          </TabsTrigger>
-          <TabsTrigger 
-            value="yearly"
-            className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
-            style={{ borderRadius: '25px' }}
-          >
-            سنوي
-          </TabsTrigger>
-        </TabsList>
-      </Tabs>
+            <TabsTrigger 
+              value="daily" 
+              className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+              style={{ borderRadius: '25px' }}
+            >
+              يومي
+            </TabsTrigger>
+            <TabsTrigger 
+              value="monthly"
+              className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+              style={{ borderRadius: '25px' }}
+            >
+              شهري
+            </TabsTrigger>
+            <TabsTrigger 
+              value="yearly"
+              className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+              style={{ borderRadius: '25px' }}
+            >
+              سنوي
+            </TabsTrigger>
+            <TabsTrigger 
+              value="custom"
+              className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+              style={{ borderRadius: '25px' }}
+            >
+              مخصص
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
+
+        {selectedPeriod === 'custom' && (
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button variant="outline" className="gap-2" style={{ borderRadius: '15px' }}>
+                <Filter size={16} />
+                {customStartDate && customEndDate 
+                  ? `${format(parseISO(customStartDate), 'dd/MM')} - ${format(parseISO(customEndDate), 'dd/MM/yyyy')}`
+                  : 'اختر الفترة'
+                }
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-80" style={{ borderRadius: '20px' }}>
+              <div className="space-y-4">
+                <div>
+                  <Label>من تاريخ</Label>
+                  <Input
+                    type="date"
+                    value={customStartDate}
+                    onChange={(e) => setCustomStartDate(e.target.value)}
+                    className="mt-1"
+                    style={{ borderRadius: '10px' }}
+                  />
+                </div>
+                <div>
+                  <Label>إلى تاريخ</Label>
+                  <Input
+                    type="date"
+                    value={customEndDate}
+                    onChange={(e) => setCustomEndDate(e.target.value)}
+                    className="mt-1"
+                    style={{ borderRadius: '10px' }}
+                  />
+                </div>
+              </div>
+            </PopoverContent>
+          </Popover>
+        )}
+      </div>
 
       {/* Current Period Info Card */}
       <Card 
@@ -227,14 +295,14 @@ const Reports = () => {
           <CardContent className="p-6">
             <div className="flex items-center gap-4">
               <div 
-                className="p-3 bg-green-500/10"
+                className="p-3 bg-success/10"
                 style={{ borderRadius: '50%' }}
               >
-                <TrendingUp size={24} className="text-green-500" />
+                <TrendingUp size={24} className="text-success" />
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">صافي الربح</p>
-                <p className="text-2xl font-bold text-green-500">{stats.profit.toLocaleString()} د.ع</p>
+                <p className="text-2xl font-bold text-success">{stats.netProfit.toLocaleString()} د.ع</p>
                 <p className="text-xs text-muted-foreground">هامش الربح: {stats.profitMargin}%</p>
               </div>
             </div>
@@ -263,22 +331,38 @@ const Reports = () => {
           <CardContent className="p-6">
             <div className="flex items-center gap-4">
               <div 
-                className="p-3 bg-destructive/10"
+                className="p-3 bg-accent/20"
                 style={{ borderRadius: '50%' }}
               >
-                <TrendingDown size={24} className="text-destructive" />
+                <Truck size={24} className="text-accent" />
               </div>
               <div>
-                <p className="text-sm text-muted-foreground">التكلفة</p>
-                <p className="text-2xl font-bold text-foreground">{stats.cost.toLocaleString()} د.ع</p>
+                <p className="text-sm text-muted-foreground">كلفة التوصيل</p>
+                <p className="text-2xl font-bold text-accent">{stats.deliveryCost.toLocaleString()} د.ع</p>
               </div>
             </div>
           </CardContent>
         </Card>
       </div>
 
-      {/* Cancelled & Returned */}
-      <div className="grid sm:grid-cols-2 gap-4 mb-8">
+      {/* Cost & Cancelled/Returned */}
+      <div className="grid sm:grid-cols-3 gap-4 mb-8">
+        <Card style={{ borderRadius: '25px' }}>
+          <CardContent className="p-6">
+            <div className="flex items-center gap-4">
+              <div 
+                className="p-3 bg-destructive/10"
+                style={{ borderRadius: '50%' }}
+              >
+                <TrendingDown size={24} className="text-destructive" />
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">تكلفة المنتجات</p>
+                <p className="text-2xl font-bold text-foreground">{stats.cost.toLocaleString()} د.ع</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
         <Card className="border-destructive/20" style={{ borderRadius: '25px' }}>
           <CardContent className="p-6">
             <div className="flex items-center gap-4">
@@ -297,18 +381,18 @@ const Reports = () => {
           </CardContent>
         </Card>
 
-        <Card className="border-orange-500/20" style={{ borderRadius: '25px' }}>
+        <Card className="border-warning/20" style={{ borderRadius: '25px' }}>
           <CardContent className="p-6">
             <div className="flex items-center gap-4">
               <div 
-                className="p-3 bg-orange-500/10"
+                className="p-3 bg-warning/10"
                 style={{ borderRadius: '50%' }}
               >
-                <RotateCcw size={24} className="text-orange-500" />
+                <RotateCcw size={24} className="text-warning" />
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">المرتجعات</p>
-                <p className="text-2xl font-bold text-orange-500">{stats.returnedCount}</p>
+                <p className="text-2xl font-bold text-warning">{stats.returnedCount}</p>
                 <p className="text-sm text-muted-foreground">قيمة: {stats.returnedRevenue.toLocaleString()} د.ع</p>
               </div>
             </div>
@@ -335,7 +419,7 @@ const Reports = () => {
                   </div>
                   <div className="flex gap-4 text-muted-foreground">
                     <span>طلبات: {data.orders}</span>
-                    <span className="text-green-500">ربح: {data.profit.toLocaleString()} د.ع</span>
+                    <span className="text-success">ربح: {data.profit.toLocaleString()} د.ع</span>
                   </div>
                 </div>
                 <div 

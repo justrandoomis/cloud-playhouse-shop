@@ -168,6 +168,13 @@ export const translations: Translations = {
   'imageOnly': { ar: 'يرجى اختيار صورة فقط', ku: 'تکایە تەنها وێنە هەڵبژێرە', en: 'Please select an image only' },
   'imageTooLarge': { ar: 'حجم الصورة يجب أن يكون أقل من 5 ميجابايت', ku: 'قەبارەی وێنە دەبێت کەمتر لە ٥ مێگابایت بێت', en: 'Image size must be less than 5MB' },
   'uploadFailed': { ar: 'فشل في رفع الصورة', ku: 'بارکردنی وێنە سەرنەکەوت', en: 'Failed to upload image' },
+  'loginRequired': { ar: 'تسجيل الدخول مطلوب', ku: 'چوونەژوورەوە پێویستە', en: 'Login Required' },
+  'loginToChat': { ar: 'يرجى تسجيل الدخول للتحدث مع الدعم', ku: 'تکایە بچۆرەژوورەوە بۆ قسەکردن لەگەڵ پشتگیری', en: 'Please login to chat with support' },
+  
+  // Coupons
+  'couponCode': { ar: 'كود الخصم', ku: 'کۆدی داشکاندن', en: 'Coupon Code' },
+  'apply': { ar: 'تطبيق', ku: 'جێبەجێکردن', en: 'Apply' },
+  'discount': { ar: 'الخصم', ku: 'داشکاندن', en: 'Discount' },
   'support': { ar: 'الدعم', ku: 'یارمەتی', en: 'Support' },
   'sendMessage': { ar: 'إرسال رسالة', ku: 'ناردنی پەیام', en: 'Send Message' },
   'typeMessage': { ar: 'اكتب رسالتك...', ku: 'پەیامەکەت بنووسە...', en: 'Type your message...' },

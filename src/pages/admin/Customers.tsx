@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Plus, Pencil, Trash2, Search, Users, Phone, MapPin, FileText, ShoppingBag, Eye, X } from 'lucide-react';
+import { Plus, Pencil, Trash2, Search, Users, Phone, MapPin, FileText, ShoppingBag, Eye, X, UserCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
@@ -27,6 +27,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import {
@@ -39,6 +40,7 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { useCustomers, Customer } from '@/hooks/useCustomers';
 import { useAdminOrders } from '@/hooks/useOrders';
+import { useRegisteredUsers } from '@/hooks/useRegisteredUsers';
 import { IRAQI_PROVINCES, ORDER_STATUS_LABELS, ORDER_STATUS_COLORS } from '@/types';
 import { Badge } from '@/components/ui/badge';
 import { format } from 'date-fns';
@@ -48,11 +50,13 @@ const Customers = () => {
   const { toast } = useToast();
   const { customers, loading, addCustomer, updateCustomer, deleteCustomer } = useCustomers();
   const { orders, loading: ordersLoading } = useAdminOrders();
+  const { users: registeredUsers, loading: usersLoading } = useRegisteredUsers();
   const [searchQuery, setSearchQuery] = useState('');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null);
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
   const [showOrdersSheet, setShowOrdersSheet] = useState(false);
+  const [activeTab, setActiveTab] = useState('customers');
 
   const [formData, setFormData] = useState({
     name: '',
@@ -158,7 +162,7 @@ const Customers = () => {
           </div>
           <div>
             <h1 className="text-2xl font-bold text-foreground">جهات الاتصال</h1>
-            <p className="text-sm text-muted-foreground">{customers.length} زبون</p>
+            <p className="text-sm text-muted-foreground">{customers.length} زبون • {registeredUsers.length} مستخدم مسجل</p>
           </div>
         </div>
 
@@ -261,23 +265,37 @@ const Customers = () => {
         </Dialog>
       </div>
 
-      {/* Search */}
-      <div className="relative mb-6">
-        <Search
-          className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground"
-          size={18}
-        />
-        <Input
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="بحث بالاسم أو رقم الهاتف..."
-          className="pr-10"
-          style={{ borderRadius: '15px' }}
-        />
-      </div>
+      {/* Tabs */}
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="mb-6">
+        <TabsList className="grid w-full grid-cols-2 max-w-md" style={{ borderRadius: '20px' }}>
+          <TabsTrigger value="customers" className="gap-2" style={{ borderRadius: '15px' }}>
+            <Users size={16} />
+            الزبائن ({customers.length})
+          </TabsTrigger>
+          <TabsTrigger value="registered" className="gap-2" style={{ borderRadius: '15px' }}>
+            <UserCheck size={16} />
+            المستخدمين ({registeredUsers.length})
+          </TabsTrigger>
+        </TabsList>
 
-      {/* Customers List */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <TabsContent value="customers" className="mt-6">
+          {/* Search */}
+          <div className="relative mb-6">
+            <Search
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+              size={18}
+            />
+            <Input
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="بحث بالاسم أو رقم الهاتف..."
+              className="pr-10"
+              style={{ borderRadius: '15px' }}
+            />
+          </div>
+
+          {/* Customers List */}
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         {filteredCustomers.map((customer) => {
           const customerOrdersCount = getCustomerOrders(customer.phone).length;
           return (
@@ -362,14 +380,60 @@ const Customers = () => {
             </Card>
           );
         })}
-      </div>
+          </div>
 
-      {filteredCustomers.length === 0 && (
-        <div className="text-center py-12 text-muted-foreground">
-          <Users size={48} className="mx-auto mb-4 opacity-50" />
-          <p>لا يوجد زبائن</p>
-        </div>
-      )}
+          {filteredCustomers.length === 0 && (
+            <div className="text-center py-12 text-muted-foreground">
+              <Users size={48} className="mx-auto mb-4 opacity-50" />
+              <p>لا يوجد زبائن</p>
+            </div>
+          )}
+        </TabsContent>
+
+        <TabsContent value="registered" className="mt-6">
+          {usersLoading ? (
+            <div className="flex items-center justify-center h-64">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+            </div>
+          ) : (
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+              {registeredUsers.map((user) => (
+                <Card key={user.id} style={{ borderRadius: '20px' }}>
+                  <CardContent className="p-4">
+                    <div className="flex items-center gap-3 mb-3">
+                      <div 
+                        className="w-12 h-12 bg-primary/10 flex items-center justify-center"
+                        style={{ borderRadius: '50%' }}
+                      >
+                        <UserCheck size={24} className="text-primary" />
+                      </div>
+                      <div>
+                        <h3 className="font-bold text-lg">{user.fullName || 'بدون اسم'}</h3>
+                        {user.phone && (
+                          <div className="flex items-center gap-1 text-sm text-muted-foreground">
+                            <Phone size={14} />
+                            <span dir="ltr">{user.phone}</span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                    <div className="text-xs text-muted-foreground">
+                      تاريخ التسجيل: {format(user.createdAt, 'dd MMM yyyy', { locale: ar })}
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          )}
+
+          {!usersLoading && registeredUsers.length === 0 && (
+            <div className="text-center py-12 text-muted-foreground">
+              <UserCheck size={48} className="mx-auto mb-4 opacity-50" />
+              <p>لا يوجد مستخدمين مسجلين</p>
+            </div>
+          )}
+        </TabsContent>
+      </Tabs>
 
       {/* Customer Orders Sheet */}
       <Sheet open={showOrdersSheet} onOpenChange={setShowOrdersSheet}>

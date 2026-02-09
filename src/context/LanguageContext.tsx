@@ -231,6 +231,11 @@ export const translations: Translations = {
   'music': { ar: 'الموسيقى', ku: 'مۆسیقا', en: 'Music' },
   'playMusic': { ar: 'تشغيل الموسيقى', ku: 'لێدانی مۆسیقا', en: 'Play Music' },
   'pauseMusic': { ar: 'إيقاف الموسيقى', ku: 'وەستاندنی مۆسیقا', en: 'Pause Music' },
+
+  // PWA Install
+  'installApp': { ar: 'أضف التطبيق للشاشة الرئيسية', ku: 'ئەپڵیکەیشن زیاد بکە بۆ شاشەی سەرەکی', en: 'Add app to home screen' },
+  'installAppDesc': { ar: 'وصول أسرع بدون متصفح', ku: 'دەستگەیشتنی خێراتر بێ وێبگەڕ', en: 'Faster access without browser' },
+  'install': { ar: 'تثبيت', ku: 'دامەزراندن', en: 'Install' },
 };
 
 interface LanguageContextType {

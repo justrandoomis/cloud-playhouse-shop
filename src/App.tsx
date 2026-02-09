@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -8,6 +8,7 @@ import { StoreProvider } from "@/context/StoreContext";
 import { LanguageProvider } from "@/context/LanguageContext";
 import { AuthProvider } from "@/hooks/useAuth";
 import { MusicProvider } from "@/hooks/useMusic";
+import { ThemeProvider } from "@/hooks/useTheme";
 import ProtectedRoute from "@/components/ProtectedRoute";
 
 // Critical pages - loaded immediately
@@ -47,51 +48,53 @@ const PageLoader = () => (
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
-    <LanguageProvider>
-      <AuthProvider>
-        <MusicProvider>
-          <StoreProvider>
-            <TooltipProvider>
-              <Toaster />
-              <Sonner />
-              <BrowserRouter>
-                <Suspense fallback={<PageLoader />}>
-                  <Routes>
-                    <Route path="/" element={<Index />} />
-                    <Route path="/cart" element={<Cart />} />
-                    <Route path="/favorites" element={<Favorites />} />
-                    <Route path="/auth" element={<Auth />} />
-                    <Route path="/profile" element={
-                      <ProtectedRoute>
-                        <Profile />
-                      </ProtectedRoute>
-                    } />
-                    {/* Protected Admin Routes with encoded path */}
-                    <Route path="/cloud-admin-panel" element={
-                      <ProtectedRoute requireAdmin>
-                        <AdminLayout />
-                      </ProtectedRoute>
-                    }>
-                      <Route index element={<Products />} />
-                      <Route path="orders" element={<Orders />} />
-                      <Route path="special-orders" element={<SpecialOrders />} />
-                      <Route path="customers" element={<Customers />} />
-                      <Route path="purchases" element={<Purchases />} />
-                      <Route path="invoices" element={<Invoices />} />
-                      <Route path="support" element={<Support />} />
-                      <Route path="reports" element={<Reports />} />
-                      <Route path="settings" element={<Settings />} />
-                      <Route path="categories" element={<Categories />} />
-                    </Route>
-                    <Route path="*" element={<NotFound />} />
-                  </Routes>
-                </Suspense>
-              </BrowserRouter>
-            </TooltipProvider>
-          </StoreProvider>
-        </MusicProvider>
-      </AuthProvider>
-    </LanguageProvider>
+    <ThemeProvider>
+      <LanguageProvider>
+        <AuthProvider>
+          <MusicProvider>
+            <StoreProvider>
+              <TooltipProvider>
+                <Toaster />
+                <Sonner />
+                <BrowserRouter>
+                  <Suspense fallback={<PageLoader />}>
+                    <Routes>
+                      <Route path="/" element={<Index />} />
+                      <Route path="/cart" element={<Cart />} />
+                      <Route path="/favorites" element={<Favorites />} />
+                      <Route path="/auth" element={<Auth />} />
+                      <Route path="/profile" element={
+                        <ProtectedRoute>
+                          <Profile />
+                        </ProtectedRoute>
+                      } />
+                      {/* Protected Admin Routes with encoded path */}
+                      <Route path="/cloud-admin-panel" element={
+                        <ProtectedRoute requireAdmin>
+                          <AdminLayout />
+                        </ProtectedRoute>
+                      }>
+                        <Route index element={<Products />} />
+                        <Route path="orders" element={<Orders />} />
+                        <Route path="special-orders" element={<SpecialOrders />} />
+                        <Route path="customers" element={<Customers />} />
+                        <Route path="purchases" element={<Purchases />} />
+                        <Route path="invoices" element={<Invoices />} />
+                        <Route path="support" element={<Support />} />
+                        <Route path="reports" element={<Reports />} />
+                        <Route path="settings" element={<Settings />} />
+                        <Route path="categories" element={<Categories />} />
+                      </Route>
+                      <Route path="*" element={<NotFound />} />
+                    </Routes>
+                  </Suspense>
+                </BrowserRouter>
+              </TooltipProvider>
+            </StoreProvider>
+          </MusicProvider>
+        </AuthProvider>
+      </LanguageProvider>
+    </ThemeProvider>
   </QueryClientProvider>
 );
 

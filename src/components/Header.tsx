@@ -18,6 +18,7 @@ import SmartSearch from './SmartSearch';
 import CloudIcon from './CloudIcon';
 import AuthSheet from './AuthSheet';
 import LanguageSwitcher from './LanguageSwitcher';
+import ThemeToggle from './ThemeToggle';
 import { Product } from '@/types';
 import { formatDistanceToNow } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
@@ -67,6 +68,9 @@ const Header = () => {
 
           {/* Navigation */}
           <nav className="flex items-center gap-0.5 sm:gap-1 shrink-0">
+            {/* Theme Toggle */}
+            <ThemeToggle />
+
             {/* Language Switcher */}
             <LanguageSwitcher />
             

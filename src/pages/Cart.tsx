@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ShoppingCart, Trash2, Minus, Plus, Cloud, ArrowRight, MapPin, StickyNote, ChevronDown, Loader2, CheckCircle } from 'lucide-react';
+import { ShoppingCart, Trash2, Minus, Plus, Cloud, ArrowRight, MapPin, StickyNote, ChevronDown, Loader2, CheckCircle, Tag, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
+import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Collapsible,
@@ -28,6 +29,7 @@ import { useStore } from '@/context/StoreContext';
 import { useAuth } from '@/hooks/useAuth';
 import { useAddresses } from '@/hooks/useAddresses';
 import { useDeliveryPrices } from '@/hooks/useDeliveryPrices';
+import { useValidateCoupon, CouponValidation } from '@/hooks/useValidateCoupon';
 import { useLanguage } from '@/context/LanguageContext';
 import { supabase } from '@/integrations/supabase/client';
 import { Order, DeliveryAddress, CartItem } from '@/types';
@@ -37,6 +39,8 @@ const Cart = () => {
   const { toast } = useToast();
   const { user } = useAuth();
   const { t } = useLanguage();
+  const { deliveryPrices, loading: deliveryLoading, getDeliveryPrice: getDbDeliveryPrice } = useDeliveryPrices();
+  const { validateCoupon, applyCoupon, incrementUsage, loading: couponLoading } = useValidateCoupon();
   const { 
     cart, 
     updateCartQuantity, 
@@ -45,7 +49,6 @@ const Cart = () => {
     getCartTotal,
     addresses,
     getDefaultAddress,
-    getDeliveryPrice,
   } = useStore();
   
   const [selectedAddress, setSelectedAddress] = useState<DeliveryAddress | undefined>(getDefaultAddress());
@@ -56,10 +59,18 @@ const Cart = () => {
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
   const [orderSuccess, setOrderSuccess] = useState(false);
   const [successOrderId, setSuccessOrderId] = useState('');
+  
+  // Coupon state
+  const [couponCode, setCouponCode] = useState('');
+  const [couponValidation, setCouponValidation] = useState<CouponValidation | null>(null);
 
   const subtotal = getCartTotal();
-  const deliveryPrice = selectedAddress ? getDeliveryPrice(selectedAddress.province) : 0;
-  const total = subtotal + deliveryPrice;
+  
+  // Use delivery price from database based on selected province
+  const deliveryPrice = selectedAddress ? getDbDeliveryPrice(selectedAddress.province) : 0;
+  
+  const couponDiscount = couponValidation ? applyCoupon(subtotal, couponValidation) : 0;
+  const total = subtotal - couponDiscount + deliveryPrice;
   const totalCost = cart.reduce((sum, item) => {
     const cost = item.selectedVariant?.cost ?? item.product.cost;
     return sum + cost * item.quantity;
@@ -71,6 +82,22 @@ const Cart = () => {
 
   const toggleItemNote = (itemKey: string) => {
     setOpenNoteItems(prev => ({ ...prev, [itemKey]: !prev[itemKey] }));
+  };
+
+  const handleApplyCoupon = async () => {
+    if (!couponCode.trim()) return;
+    const result = await validateCoupon(couponCode, subtotal);
+    setCouponValidation(result);
+    if (result.isValid) {
+      toast({ title: 'تم تطبيق الكوبون', description: `خصم ${result.type === 'percentage' ? `${result.discount}%` : `${result.discount.toLocaleString()} د.ع`}` });
+    } else {
+      toast({ title: 'كوبون غير صالح', description: result.message, variant: 'destructive' });
+    }
+  };
+
+  const handleRemoveCoupon = () => {
+    setCouponCode('');
+    setCouponValidation(null);
   };
 
   const handleConfirmOrder = () => {
@@ -133,7 +160,11 @@ const Cart = () => {
         } : undefined,
       }));
 
-      // Save order to database
+      // Save order to database - note includes coupon info if applied
+      const orderNoteWithCoupon = couponValidation?.isValid 
+        ? `${allNotes ? allNotes + ' | ' : ''}كوبون: ${couponValidation.code} (خصم ${couponDiscount.toLocaleString()} د.ع)`
+        : allNotes;
+
       const { error: dbError } = await supabase.from('orders').insert({
         order_number: orderId,
         customer_name: selectedAddress.name,
@@ -141,12 +172,44 @@ const Cart = () => {
         customer_address: customerAddress,
         province: selectedAddress.province,
         delivery_price: deliveryPrice,
-        notes: allNotes || null,
+        notes: orderNoteWithCoupon || null,
         status: 'pending',
         total_price: total,
         total_cost: totalCost,
         items: itemsForDb,
         user_id: user?.id || null,
+      });
+
+      if (dbError) {
+        console.error('Error saving order:', dbError);
+        throw new Error(t('error'));
+      }
+
+      // Increment coupon usage if applied
+      if (couponValidation?.isValid) {
+        await incrementUsage(couponValidation.code);
+      }
+
+      // Send Telegram notification (don't wait for it)
+      supabase.functions.invoke('telegram-notify', {
+        body: {
+          orderId,
+          customerName: selectedAddress.name,
+          customerPhone: selectedAddress.phone,
+          customerAddress,
+          province: selectedAddress.province,
+          totalPrice: total,
+          couponDiscount: couponDiscount > 0 ? couponDiscount : undefined,
+          itemsCount: cart.reduce((sum, item) => sum + item.quantity, 0),
+          items: cart.map(item => ({
+            name: item.product.name + (item.selectedVariant ? ` (${item.selectedVariant.name})` : ''),
+            quantity: item.quantity,
+            price: (item.selectedVariant?.price ?? item.product.price) * item.quantity,
+          })),
+        },
+      }).then(res => {
+        if (res.error) console.error('Telegram notification error:', res.error);
+        else console.log('Telegram notification sent');
       });
 
       if (dbError) {
@@ -399,6 +462,58 @@ const Cart = () => {
                     <span>{t('subtotal')}</span>
                     <span>{subtotal.toLocaleString()} {t('currency')}</span>
                   </div>
+
+                  {/* Coupon Section */}
+                  <div className="border-t pt-3">
+                    {couponValidation?.isValid ? (
+                      <div className="flex items-center justify-between bg-success/10 p-2 rounded-lg mb-3">
+                        <div className="flex items-center gap-2">
+                          <Tag size={16} className="text-success" />
+                          <span className="text-sm font-medium">{couponValidation.code}</span>
+                          <span className="text-xs text-success">
+                            -{couponDiscount.toLocaleString()} {t('currency')}
+                          </span>
+                        </div>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-6 w-6"
+                          onClick={handleRemoveCoupon}
+                        >
+                          <X size={14} />
+                        </Button>
+                      </div>
+                    ) : (
+                      <div className="flex gap-2 mb-3">
+                        <Input
+                          value={couponCode}
+                          onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+                          placeholder={t('couponCode')}
+                          className="flex-1"
+                          style={{ borderRadius: '10px' }}
+                        />
+                        <Button
+                          variant="outline"
+                          onClick={handleApplyCoupon}
+                          disabled={couponLoading || !couponCode.trim()}
+                          style={{ borderRadius: '10px' }}
+                        >
+                          {couponLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : t('apply')}
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+
+                  {couponDiscount > 0 && (
+                    <div className="flex justify-between text-success">
+                      <span className="flex items-center gap-1">
+                        <Tag size={14} />
+                        {t('discount')}
+                      </span>
+                      <span>-{couponDiscount.toLocaleString()} {t('currency')}</span>
+                    </div>
+                  )}
+
                   <div className="flex justify-between text-muted-foreground">
                     <span className="flex items-center gap-1">
                       <MapPin size={14} />

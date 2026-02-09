@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { MessageCircle, X, Send, Cloud, User, ImagePlus, Loader2 } from 'lucide-react';
+import { MessageCircle, X, Send, Cloud, User, ImagePlus, Loader2, LogIn } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { useSupportMessages } from '@/hooks/useSupportMessages';
 import { useLanguage } from '@/context/LanguageContext';
 import { supabase } from '@/integrations/supabase/client';
+import { Link } from 'react-router-dom';
 
 const SupportChat = () => {
   const { toast } = useToast();
@@ -13,9 +14,8 @@ const SupportChat = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [message, setMessage] = useState('');
   const [userName, setUserName] = useState('');
-  const [userPhone, setUserPhone] = useState('');
-  const [showUserForm, setShowUserForm] = useState(true);
   const [userId, setUserId] = useState<string | undefined>(undefined);
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [uploading, setUploading] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -27,29 +27,44 @@ const SupportChat = () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (user) {
         setUserId(user.id);
-        setShowUserForm(false);
+        setIsLoggedIn(true);
+        // Get user profile name
+        const { data: profile } = await supabase
+          .from('profiles')
+          .select('full_name')
+          .eq('user_id', user.id)
+          .single();
+        if (profile?.full_name) {
+          setUserName(profile.full_name);
+        }
+      } else {
+        setIsLoggedIn(false);
       }
     };
     checkUser();
+
+    // Listen for auth changes
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (session?.user) {
+        setUserId(session.user.id);
+        setIsLoggedIn(true);
+      } else {
+        setUserId(undefined);
+        setIsLoggedIn(false);
+      }
+    });
+
+    return () => subscription.unsubscribe();
   }, []);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
-  const handleUserSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!userName.trim()) {
-      toast({ title: t('enterYourName'), variant: 'destructive' });
-      return;
-    }
-    setShowUserForm(false);
-  };
-
   const handleSend = async (imageUrl?: string) => {
     if (!message.trim() && !imageUrl) return;
 
-    const result = await sendMessage(message || t('attachedImage'), userName, userPhone, false, undefined, imageUrl);
+    const result = await sendMessage(message || t('attachedImage'), userName, '', false, undefined, imageUrl);
     if (result.success) {
       setMessage('');
     }
@@ -153,37 +168,27 @@ const SupportChat = () => {
             </Button>
           </div>
 
-          {/* User Form or Messages */}
-          {showUserForm ? (
-            <div className="p-4 space-y-4">
-              <div className="text-center mb-4">
-                <User size={40} className="mx-auto text-primary mb-2" />
-                <p className="text-sm text-muted-foreground">
-                  {t('tellUsAboutYou')}
+          {/* Login Required or Messages */}
+          {!isLoggedIn ? (
+            <div className="p-6 space-y-4">
+              <div className="text-center">
+                <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <LogIn size={32} className="text-primary" />
+                </div>
+                <h4 className="font-bold text-foreground mb-2">{t('loginRequired')}</h4>
+                <p className="text-sm text-muted-foreground mb-4">
+                  {t('loginToChat')}
                 </p>
+                <Link to="/auth">
+                  <Button 
+                    className="w-full gap-2"
+                    style={{ borderRadius: '15px' }}
+                  >
+                    <LogIn size={18} />
+                    {t('login')}
+                  </Button>
+                </Link>
               </div>
-              <form onSubmit={handleUserSubmit} className="space-y-3">
-                <Input
-                  value={userName}
-                  onChange={(e) => setUserName(e.target.value)}
-                  placeholder={t('yourName')}
-                  style={{ borderRadius: '15px' }}
-                />
-                <Input
-                  value={userPhone}
-                  onChange={(e) => setUserPhone(e.target.value)}
-                  placeholder={t('phoneOptional')}
-                  dir="ltr"
-                  style={{ borderRadius: '15px' }}
-                />
-                <Button 
-                  type="submit" 
-                  className="w-full"
-                  style={{ borderRadius: '15px' }}
-                >
-                  {t('startChat')}
-                </Button>
-              </form>
             </div>
           ) : (
             <>

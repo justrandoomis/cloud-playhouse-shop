@@ -42,7 +42,7 @@ const Invoices = () => {
   const { toast } = useToast();
   const { invoices, loading, addInvoice, deleteInvoice } = useManualInvoices();
   const { customers } = useCustomers();
-  const { products } = useProducts();
+  const { products } = useProducts(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [selectedInvoice, setSelectedInvoice] = useState<typeof invoices[0] | null>(null);

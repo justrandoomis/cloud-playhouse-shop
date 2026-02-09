@@ -60,7 +60,7 @@ interface ProductImage {
 
 const Products = () => {
   const { toast } = useToast();
-  const { products, loading, addProduct, updateProduct, deleteProduct } = useProducts();
+  const { products, loading, addProduct, updateProduct, deleteProduct } = useProducts(true);
   const { categories } = useCategories();
   const { translateProductFields, translating } = useTranslation();
   const [searchQuery, setSearchQuery] = useState('');

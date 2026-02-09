@@ -75,7 +75,7 @@ const Settings = () => {
   const { banners, loading: bannersLoading, addBanner, updateBanner, deleteBanner: deleteBannerApi } = useBanners();
   const { coupons, loading: couponsLoading, addCoupon, updateCoupon, deleteCoupon: deleteCouponApi } = useCoupons();
   const { deliveryPrices, loading: deliveryLoading, updateDeliveryPrice } = useDeliveryPrices();
-  const { products } = useProducts();
+  const { products } = useProducts(true);
   const { uploadImage, uploading } = useImageUpload();
   const { tracks, addTrack, deleteTrack, fetchTracks } = useMusic();
   const fileInputRef = useRef<HTMLInputElement>(null);

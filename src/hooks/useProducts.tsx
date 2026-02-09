@@ -31,19 +31,35 @@ const mapDbProductToProduct = (dbProduct: any): Product => ({
   variants: (dbProduct.variants as ProductVariant[]) || [],
 });
 
-export const useProducts = () => {
+export const useProducts = (adminMode = false) => {
   const { toast } = useToast();
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchProducts = async () => {
+  const fetchProducts = async (adminMode = false) => {
     try {
       setLoading(true);
-      const { data, error: fetchError } = await supabase
-        .from('products')
-        .select('*')
-        .order('created_at', { ascending: false });
+      
+      let data, fetchError;
+      
+      if (adminMode) {
+        // Admin: query base table (includes cost) - requires admin RLS
+        const result = await supabase
+          .from('products')
+          .select('*')
+          .order('created_at', { ascending: false });
+        data = result.data;
+        fetchError = result.error;
+      } else {
+        // Public: query view (excludes cost)
+        const result = await supabase
+          .from('products_public' as any)
+          .select('*')
+          .order('created_at', { ascending: false });
+        data = result.data;
+        fetchError = result.error;
+      }
 
       if (fetchError) throw fetchError;
 
@@ -152,8 +168,8 @@ export const useProducts = () => {
   };
 
   useEffect(() => {
-    fetchProducts();
-  }, []);
+    fetchProducts(adminMode);
+  }, [adminMode]);
 
   return { 
     products, 

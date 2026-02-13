@@ -397,32 +397,72 @@ const Customers = () => {
             </div>
           ) : (
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {registeredUsers.map((user) => (
-                <Card key={user.id} style={{ borderRadius: '20px' }}>
-                  <CardContent className="p-4">
-                    <div className="flex items-center gap-3 mb-3">
-                      <div 
-                        className="w-12 h-12 bg-primary/10 flex items-center justify-center"
-                        style={{ borderRadius: '50%' }}
-                      >
-                        <UserCheck size={24} className="text-primary" />
+              {registeredUsers.map((user) => {
+                const userOrders = orders.filter(o => o.customerPhone === user.phone);
+                const deliveredOrders = userOrders.filter(o => o.status === 'delivered');
+                const totalSpent = deliveredOrders.reduce((sum, o) => sum + o.totalPrice, 0);
+                return (
+                  <Card key={user.id} style={{ borderRadius: '20px' }}>
+                    <CardContent className="p-4">
+                      <div className="flex items-center gap-3 mb-3">
+                        <div 
+                          className="w-12 h-12 bg-primary/10 flex items-center justify-center"
+                          style={{ borderRadius: '50%' }}
+                        >
+                          {user.avatarUrl ? (
+                            <img src={user.avatarUrl} alt="" className="w-12 h-12 object-cover" style={{ borderRadius: '50%' }} />
+                          ) : (
+                            <UserCheck size={24} className="text-primary" />
+                          )}
+                        </div>
+                        <div>
+                          <h3 className="font-bold text-lg">{user.fullName || 'بدون اسم'}</h3>
+                          {user.phone && (
+                            <div className="flex items-center gap-1 text-sm text-muted-foreground">
+                              <Phone size={14} />
+                              <span dir="ltr">{user.phone}</span>
+                            </div>
+                          )}
+                        </div>
                       </div>
-                      <div>
-                        <h3 className="font-bold text-lg">{user.fullName || 'بدون اسم'}</h3>
-                        {user.phone && (
-                          <div className="flex items-center gap-1 text-sm text-muted-foreground">
-                            <Phone size={14} />
-                            <span dir="ltr">{user.phone}</span>
-                          </div>
+                      
+                      <div className="space-y-1 text-sm text-muted-foreground mb-3">
+                        <div>تاريخ التسجيل: {format(user.createdAt, 'dd MMM yyyy', { locale: ar })}</div>
+                        {userOrders.length > 0 && (
+                          <div>إجمالي المشتريات: {totalSpent.toLocaleString()} د.ع</div>
                         )}
                       </div>
-                    </div>
-                    <div className="text-xs text-muted-foreground">
-                      تاريخ التسجيل: {format(user.createdAt, 'dd MMM yyyy', { locale: ar })}
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
+
+                      <div className="flex items-center justify-between pt-3 border-t">
+                        <Badge variant="secondary" style={{ borderRadius: '10px' }}>
+                          <ShoppingBag size={12} className="ml-1" />
+                          {userOrders.length} طلب
+                        </Badge>
+                        {user.phone && userOrders.length > 0 && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="gap-1"
+                            style={{ borderRadius: '10px' }}
+                            onClick={() => {
+                              setSelectedCustomer({
+                                id: user.id,
+                                name: user.fullName || 'بدون اسم',
+                                phone: user.phone || '',
+                                createdAt: user.createdAt,
+                              });
+                              setShowOrdersSheet(true);
+                            }}
+                          >
+                            <Eye size={14} />
+                            عرض الطلبات
+                          </Button>
+                        )}
+                      </div>
+                    </CardContent>
+                  </Card>
+                );
+              })}
             </div>
           )}
 

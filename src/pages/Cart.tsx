@@ -72,7 +72,7 @@ const Cart = () => {
   const couponDiscount = couponValidation ? applyCoupon(subtotal, couponValidation) : 0;
   const total = subtotal - couponDiscount + deliveryPrice;
   const totalCost = cart.reduce((sum, item) => {
-    const cost = item.selectedVariant?.cost ?? item.product.cost;
+    const cost = item.selectedVariant?.cost ?? item.product.cost ?? 0;
     return sum + cost * item.quantity;
   }, 0);
 

@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { Product, ProductVariant } from '@/types';
 import { Button } from '@/components/ui/button';
-import { ShoppingCart, Minus, Plus, ChevronDown, Check, ChevronLeft, ChevronRight, Heart, Loader2, ChevronUp } from 'lucide-react';
+import { ShoppingCart, Minus, Plus, ChevronDown, Check, ChevronLeft, ChevronRight, Heart, Loader2, ChevronUp, Share2 } from 'lucide-react';
 import { useStore } from '@/context/StoreContext';
 import { useFavorites } from '@/hooks/useFavorites';
 import { useToast } from '@/hooks/use-toast';

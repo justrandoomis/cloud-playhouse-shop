@@ -23,26 +23,27 @@ interface ReelComment {
   isLiked?: boolean;
 }
 
-const extractEmbedUrl = (url: string): { type: 'facebook' | 'instagram' | 'youtube' | 'tiktok' | 'unknown'; embedUrl: string } => {
-  if (!url) return { type: 'unknown', embedUrl: '' };
+const extractEmbedUrl = (url: string): { type: 'facebook' | 'instagram' | 'youtube' | 'tiktok' | 'unknown'; embedUrl: string; isShareLink: boolean } => {
+  if (!url) return { type: 'unknown', embedUrl: '', isShareLink: false };
   if (url.includes('facebook.com') || url.includes('fb.watch')) {
-    return { type: 'facebook', embedUrl: `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(url)}&show_text=false&autoplay=true&mute=1&width=auto` };
+    const isShareLink = url.includes('/share/') || url.includes('/reel/');
+    return { type: 'facebook', embedUrl: `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(url)}&show_text=false&autoplay=true&mute=1&width=auto`, isShareLink };
   }
   if (url.includes('instagram.com')) {
     const match = url.match(/\/(reel|p)\/([^/?]+)/);
     if (match) {
-      return { type: 'instagram', embedUrl: `https://www.instagram.com/${match[1]}/${match[2]}/embed/` };
+      return { type: 'instagram', embedUrl: `https://www.instagram.com/${match[1]}/${match[2]}/embed/`, isShareLink: false };
     }
   }
   if (url.includes('youtube.com') || url.includes('youtu.be')) {
     const match = url.match(/(?:v=|youtu\.be\/)([^&?]+)/);
-    if (match) return { type: 'youtube', embedUrl: `https://www.youtube.com/embed/${match[1]}?autoplay=1&mute=1` };
+    if (match) return { type: 'youtube', embedUrl: `https://www.youtube.com/embed/${match[1]}?autoplay=1&mute=1`, isShareLink: false };
   }
   if (url.includes('tiktok.com')) {
     const match = url.match(/video\/(\d+)/);
-    if (match) return { type: 'tiktok', embedUrl: `https://www.tiktok.com/embed/v2/${match[1]}` };
+    if (match) return { type: 'tiktok', embedUrl: `https://www.tiktok.com/embed/v2/${match[1]}`, isShareLink: false };
   }
-  return { type: 'unknown', embedUrl: url };
+  return { type: 'unknown', embedUrl: url, isShareLink: false };
 };
 
 const ReelCard = ({
@@ -73,7 +74,7 @@ const ReelCard = ({
   const iframeRef = useRef<HTMLIFrameElement>(null);
 
   const videoUrl = (product as any).videoUrl || '';
-  const { type, embedUrl } = extractEmbedUrl(videoUrl);
+  const { type, embedUrl, isShareLink } = extractEmbedUrl(videoUrl);
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data: { user } }) => {
@@ -192,8 +193,8 @@ const ReelCard = ({
   return (
     <div className="relative w-full h-full bg-background snap-start snap-always flex items-center justify-center">
       {/* Video iframe */}
-      <div className="absolute inset-0 bg-black flex items-center justify-center" onClick={() => setIsPaused(!isPaused)}>
-        {embedUrl ? (
+      <div className="absolute inset-0 bg-black flex items-center justify-center" onClick={() => !isShareLink && setIsPaused(!isPaused)}>
+        {embedUrl && !isShareLink ? (
           <iframe
             ref={iframeRef}
             src={isActive && !isPaused ? embedUrl : undefined}
@@ -203,6 +204,21 @@ const ReelCard = ({
             referrerPolicy="no-referrer-when-downgrade"
             style={{ pointerEvents: isPaused ? 'none' : 'auto' }}
           />
+        ) : isShareLink ? (
+          <div className="flex flex-col items-center gap-6 text-white p-8">
+            <img src={product.image} alt={product.name} className="w-40 h-40 object-cover rounded-2xl border-2 border-white/20" />
+            <p className="text-lg font-bold text-center">{product.name}</p>
+            <a
+              href={videoUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-2 bg-[#1877F2] text-white px-6 py-3 rounded-full font-medium text-sm hover:bg-[#1877F2]/80 transition-colors"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <Play size={18} />
+              مشاهدة على فيسبوك
+            </a>
+          </div>
         ) : (
           <div className="flex flex-col items-center gap-4 text-muted-foreground">
             <img src={product.image} alt={product.name} className="w-48 h-48 object-cover rounded-2xl" />

@@ -66,7 +66,7 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
           name: p.name,
           description: p.description || '',
           price: Number(p.price),
-          cost: Number(p.cost),
+          cost: 0,
           image: p.image || '/placeholder.svg',
           images: p.images || [],
           category: p.category,

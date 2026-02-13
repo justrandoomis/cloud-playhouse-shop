@@ -219,14 +219,22 @@ const ReelCard = ({
             onPause={() => setIsPaused(true)}
           />
         ) : embedUrl ? (
-          <iframe
-            ref={iframeRef}
-            src={isActive && !isPaused ? embedUrl : undefined}
-            className="w-full h-full border-0"
-            allow="autoplay; encrypted-media; fullscreen"
-            allowFullScreen
-            referrerPolicy="no-referrer-when-downgrade"
-          />
+          <div className="w-full h-full overflow-hidden relative">
+            <iframe
+              ref={iframeRef}
+              src={isActive && !isPaused ? embedUrl : undefined}
+              className="absolute border-0 pointer-events-none"
+              style={{
+                top: '-60px',
+                left: '-10px',
+                width: 'calc(100% + 20px)',
+                height: 'calc(100% + 120px)',
+              }}
+              allow="autoplay; encrypted-media; fullscreen"
+              allowFullScreen
+              referrerPolicy="no-referrer-when-downgrade"
+            />
+          </div>
         ) : (
           <div className="flex flex-col items-center gap-4 text-muted-foreground">
             <img src={product.image} alt={product.name} className="w-48 h-48 object-cover rounded-2xl" />
@@ -265,17 +273,15 @@ const ReelCard = ({
           </div>
         </button>
 
-        {/* Mute/Unmute - only for direct videos */}
-        {isDirect && (
-          <button onClick={() => {
-            if (videoRef.current) videoRef.current.muted = !isMuted;
-            onToggleMute();
-          }} className="flex flex-col items-center gap-1">
-            <div className="p-2.5 rounded-full bg-black/40">
-              {isMuted ? <VolumeX size={26} className="text-white" /> : <Volume2 size={26} className="text-white" />}
-            </div>
-          </button>
-        )}
+        {/* Mute/Unmute */}
+        <button onClick={() => {
+          if (isDirect && videoRef.current) videoRef.current.muted = !isMuted;
+          onToggleMute();
+        }} className="flex flex-col items-center gap-1">
+          <div className="p-2.5 rounded-full bg-black/40">
+            {isMuted ? <VolumeX size={26} className="text-white" /> : <Volume2 size={26} className="text-white" />}
+          </div>
+        </button>
       </div>
 
       {/* Bottom product card */}

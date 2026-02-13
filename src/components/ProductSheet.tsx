@@ -494,7 +494,13 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
                   <div className="relative w-full rounded-2xl overflow-hidden border border-border/50" style={{ aspectRatio: '9/16', maxHeight: '400px' }}>
                     <iframe
                       src={embedSrc}
-                      className="absolute inset-0 w-full h-full border-0"
+                      className="absolute border-0 pointer-events-none"
+                      style={{
+                        top: '-60px',
+                        left: '-10px',
+                        width: 'calc(100% + 20px)',
+                        height: 'calc(100% + 120px)',
+                      }}
                       allow="autoplay; encrypted-media; fullscreen"
                       allowFullScreen
                       referrerPolicy="no-referrer-when-downgrade"

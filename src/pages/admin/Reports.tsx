@@ -65,10 +65,10 @@ const Reports = () => {
     const cancelledOrders = periodOrders.filter(o => o.status === 'cancelled');
     const returnedOrders = periodOrders.filter(o => o.status === 'returned');
 
-    const revenue = deliveredOrders.reduce((sum, o) => sum + o.totalPrice, 0);
+    const revenue = deliveredOrders.reduce((sum, o) => sum + o.totalPrice - o.deliveryPrice, 0);
     const cost = deliveredOrders.reduce((sum, o) => sum + o.totalCost, 0);
     const deliveryCost = deliveredOrders.reduce((sum, o) => sum + o.deliveryPrice, 0);
-    const netProfit = revenue - cost - deliveryCost;
+    const netProfit = revenue - cost;
 
     const cancelledRevenue = cancelledOrders.reduce((sum, o) => sum + o.totalPrice, 0);
     const returnedRevenue = returnedOrders.reduce((sum, o) => sum + o.totalPrice, 0);
@@ -134,7 +134,7 @@ const Reports = () => {
       });
 
       const deliveredOrders = periodOrders.filter(o => o.status === 'delivered');
-      const revenue = deliveredOrders.reduce((sum, o) => sum + o.totalPrice, 0);
+      const revenue = deliveredOrders.reduce((sum, o) => sum + o.totalPrice - o.deliveryPrice, 0);
       const cost = deliveredOrders.reduce((sum, o) => sum + o.totalCost, 0);
 
       data.push({

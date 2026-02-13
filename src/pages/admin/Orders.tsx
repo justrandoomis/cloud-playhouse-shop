@@ -252,7 +252,7 @@ const Orders = () => {
 
   const statusOptions: OrderStatus[] = ['pending', 'processing', 'shipped', 'delivered', 'cancelled', 'returned'];
 
-  if (loading) {
+  if (loading && orders.length === 0) {
     return (
       <div className="flex items-center justify-center py-20">
         <Loader2 className="animate-spin text-primary" size={40} />
@@ -442,7 +442,7 @@ const Orders = () => {
                     {format(new Date(order.createdAt), 'dd MMM yyyy', { locale: ar })}
                   </span>
                   <span className="font-bold text-primary">{order.totalPrice.toLocaleString()} د.ع</span>
-                  <span className="text-success">ربح: {(order.totalPrice - order.totalCost).toLocaleString()} د.ع</span>
+                  <span className="text-success">ربح: {(order.totalPrice - order.deliveryPrice - order.totalCost).toLocaleString()} د.ع</span>
                 </div>
 
                 {/* Status Selector */}
@@ -538,20 +538,24 @@ const Orders = () => {
                 </div>
               </div>
 
-              <div className="border-t pt-4">
-                <div className="flex justify-between mb-2">
-                  <span>المجموع</span>
-                  <span className="font-bold">{selectedOrder.totalPrice.toLocaleString()} د.ع</span>
-                </div>
-                <div className="flex justify-between mb-2">
-                  <span>التكلفة</span>
+              <div className="border-t pt-4 space-y-2">
+                <div className="flex justify-between">
+                  <span>تكلفة المنتجات</span>
                   <span className="text-muted-foreground">{selectedOrder.totalCost.toLocaleString()} د.ع</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>سعر التوصيل</span>
+                  <span className="text-muted-foreground">{selectedOrder.deliveryPrice.toLocaleString()} د.ع</span>
                 </div>
                 <div className="flex justify-between">
                   <span>الربح</span>
                   <span className="font-bold text-success">
-                    {(selectedOrder.totalPrice - selectedOrder.totalCost).toLocaleString()} د.ع
+                    {(selectedOrder.totalPrice - selectedOrder.deliveryPrice - selectedOrder.totalCost).toLocaleString()} د.ع
                   </span>
+                </div>
+                <div className="flex justify-between border-t pt-2">
+                  <span className="font-bold">المجموع الكلي</span>
+                  <span className="font-bold text-primary">{selectedOrder.totalPrice.toLocaleString()} د.ع</span>
                 </div>
               </div>
             </div>
@@ -636,6 +640,25 @@ const Orders = () => {
                   className="mt-1"
                   style={{ borderRadius: '15px' }}
                 />
+              </div>
+
+              {/* Order summary (read-only) */}
+              <div className="bg-secondary/50 p-4" style={{ borderRadius: '15px' }}>
+                <h4 className="font-bold mb-2 text-sm">ملخص الطلب (للعرض فقط)</h4>
+                <div className="space-y-1 text-sm text-muted-foreground">
+                  <div className="flex justify-between">
+                    <span>تكلفة المنتجات</span>
+                    <span>{editingOrder.totalCost.toLocaleString()} د.ع</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>سعر التوصيل</span>
+                    <span>{editingOrder.deliveryPrice.toLocaleString()} د.ع</span>
+                  </div>
+                  <div className="flex justify-between font-bold text-foreground">
+                    <span>المجموع الكلي</span>
+                    <span>{editingOrder.totalPrice.toLocaleString()} د.ع</span>
+                  </div>
+                </div>
               </div>
 
               <Button 

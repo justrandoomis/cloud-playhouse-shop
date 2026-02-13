@@ -73,6 +73,7 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
           stock: p.stock || 0,
           createdAt: new Date(p.created_at),
           variants: p.variants || [],
+          videoUrl: p.video_url || '',
         })));
       }
     };

@@ -84,6 +84,7 @@ const Products = () => {
     category: '',
     stock: '',
     barcode: '',
+    videoUrl: '',
   });
 
   const [productImages, setProductImages] = useState<ProductImage[]>([]);
@@ -125,6 +126,7 @@ const Products = () => {
       category: '',
       stock: '',
       barcode: '',
+      videoUrl: '',
     });
     setProductImages([]);
     setVariants([]);
@@ -150,6 +152,7 @@ const Products = () => {
       category: product.category,
       stock: product.stock.toString(),
       barcode: (product as any).barcode || '',
+      videoUrl: (product as any).videoUrl || '',
     });
     if (product.image) {
       setProductImages([{ id: 'existing', url: product.image, isMain: true }]);
@@ -258,6 +261,7 @@ const Products = () => {
       stock: parseInt(formData.stock) || 0,
       variants: variants.length > 0 ? variants : undefined,
       barcode: formData.barcode || undefined,
+      videoUrl: formData.videoUrl || undefined,
     };
 
     if (editingProduct) {
@@ -458,6 +462,23 @@ const Products = () => {
                   />
                 </div>
               )}
+
+              {/* Video URL - Facebook/Instagram embed */}
+              <div>
+                <Label htmlFor="videoUrl">رابط الفيديو (فيسبوك / انستغرام)</Label>
+                <Input
+                  id="videoUrl"
+                  value={formData.videoUrl}
+                  onChange={(e) => setFormData({ ...formData, videoUrl: e.target.value })}
+                  placeholder="https://www.facebook.com/... أو https://www.instagram.com/reel/..."
+                  className="mt-1"
+                  dir="ltr"
+                  style={{ borderRadius: '15px' }}
+                />
+                <p className="text-xs text-muted-foreground mt-1">
+                  الصق رابط الفيديو من فيسبوك أو انستغرام ليظهر في تفاصيل المنتج وصفحة الريلز
+                </p>
+              </div>
 
               {/* Image Upload - No limit */}
               <div>

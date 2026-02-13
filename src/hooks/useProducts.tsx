@@ -29,7 +29,8 @@ const mapDbProductToProduct = (dbProduct: any): Product => ({
   barcode: dbProduct.barcode || '',
   createdAt: new Date(dbProduct.created_at),
   variants: (dbProduct.variants as ProductVariant[]) || [],
-});
+  videoUrl: dbProduct.video_url || '',
+} as any);
 
 export const useProducts = (adminMode = false) => {
   const { toast } = useToast();
@@ -93,6 +94,7 @@ export const useProducts = (adminMode = false) => {
         stock: product.stock,
         variants: product.variants || [],
         barcode: barcode,
+        video_url: (product as any).videoUrl || null,
       };
 
       const { data, error: insertError } = await supabase
@@ -130,6 +132,7 @@ export const useProducts = (adminMode = false) => {
       if (updates.stock !== undefined) updateData.stock = updates.stock;
       if (updates.variants !== undefined) updateData.variants = updates.variants;
       if ((updates as any).barcode !== undefined) updateData.barcode = (updates as any).barcode;
+      if ((updates as any).videoUrl !== undefined) updateData.video_url = (updates as any).videoUrl;
 
       const { error: updateError } = await supabase
         .from('products')

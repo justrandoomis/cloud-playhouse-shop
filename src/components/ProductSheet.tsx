@@ -446,6 +446,29 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
               )}
             </div>
 
+            {/* Embedded Video from Facebook/Instagram */}
+            {(product as any).videoUrl && (
+              <div className="mb-6">
+                <h3 className="text-sm font-medium text-foreground mb-3 flex items-center gap-2">
+                  <span>🎬</span> {t('video') || 'فيديو المنتج'}
+                </h3>
+                <div className="relative w-full rounded-2xl overflow-hidden border border-border/50" style={{ aspectRatio: '9/16', maxHeight: '400px' }}>
+                  <iframe
+                    src={
+                      (product as any).videoUrl.includes('facebook.com') || (product as any).videoUrl.includes('fb.watch')
+                        ? `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent((product as any).videoUrl)}&show_text=false`
+                        : (product as any).videoUrl.includes('instagram.com')
+                          ? `https://www.instagram.com${((product as any).videoUrl.match(/\/(reel|p)\/([^/?]+)/) || [])[0] || ''}/embed/`
+                          : (product as any).videoUrl
+                    }
+                    className="absolute inset-0 w-full h-full border-0"
+                    allow="autoplay; encrypted-media"
+                    allowFullScreen
+                  />
+                </div>
+              </div>
+            )}
+
             {/* Variants Selection */}
             {product.variants && product.variants.length > 0 && (
               <div className="mb-6">

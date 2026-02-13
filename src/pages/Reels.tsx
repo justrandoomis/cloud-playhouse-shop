@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Heart, MessageCircle, Bookmark, Volume2, VolumeX, X, Play, Pause, ShoppingCart, ChevronDown, Loader2 } from 'lucide-react';
+import { Heart, MessageCircle, Bookmark, Volume2, VolumeX, X, Play, ShoppingCart, ChevronDown, Loader2, Pencil, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useProducts } from '@/hooks/useProducts';
@@ -20,7 +20,6 @@ interface ReelComment {
   likes_count: number;
   created_at: string;
   replies?: ReelComment[];
-  isLiked?: boolean;
 }
 
 const isDirectVideoUrl = (url: string): boolean => {
@@ -30,25 +29,25 @@ const isDirectVideoUrl = (url: string): boolean => {
   return videoExts.some(ext => lower.includes(ext)) || lower.includes('/videos/');
 };
 
-const extractEmbedUrl = (url: string): { embedUrl: string } => {
-  if (!url) return { embedUrl: '' };
-  if (isDirectVideoUrl(url)) return { embedUrl: url };
+const extractEmbedUrl = (url: string): string => {
+  if (!url) return '';
+  if (isDirectVideoUrl(url)) return url;
   if (url.includes('facebook.com') || url.includes('fb.watch')) {
-    return { embedUrl: `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(url)}&show_text=false&autoplay=true&mute=1&width=560` };
+    return `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(url)}&show_text=false&autoplay=true&mute=1&width=560`;
   }
   if (url.includes('instagram.com')) {
     const match = url.match(/\/(reel|p)\/([^/?]+)/);
-    if (match) return { embedUrl: `https://www.instagram.com/${match[1]}/${match[2]}/embed/` };
+    if (match) return `https://www.instagram.com/${match[1]}/${match[2]}/embed/`;
   }
   if (url.includes('youtube.com') || url.includes('youtu.be')) {
     const match = url.match(/(?:v=|youtu\.be\/)([^&?]+)/);
-    if (match) return { embedUrl: `https://www.youtube.com/embed/${match[1]}?autoplay=1&mute=1&controls=0&modestbranding=1&rel=0` };
+    if (match) return `https://www.youtube.com/embed/${match[1]}?autoplay=1&mute=1&controls=0&modestbranding=1&rel=0&showinfo=0&iv_load_policy=3`;
   }
   if (url.includes('tiktok.com')) {
     const match = url.match(/video\/(\d+)/);
-    if (match) return { embedUrl: `https://www.tiktok.com/embed/v2/${match[1]}` };
+    if (match) return `https://www.tiktok.com/embed/v2/${match[1]}`;
   }
-  return { embedUrl: url };
+  return url;
 };
 
 const ReelCard = ({
@@ -73,14 +72,16 @@ const ReelCard = ({
   const [newComment, setNewComment] = useState('');
   const [replyingTo, setReplyingTo] = useState<string | null>(null);
   const [replyText, setReplyText] = useState('');
+  const [editingComment, setEditingComment] = useState<string | null>(null);
+  const [editText, setEditText] = useState('');
   const [isLiked, setIsLiked] = useState(false);
   const [likesCount, setLikesCount] = useState(0);
   const [userId, setUserId] = useState<string | null>(null);
-  const iframeRef = useRef<HTMLIFrameElement>(null);
+  const [commentsRefreshKey, setCommentsRefreshKey] = useState(0);
 
   const videoUrl = (product as any).videoUrl || '';
   const isDirect = isDirectVideoUrl(videoUrl);
-  const { embedUrl } = extractEmbedUrl(videoUrl);
+  const embedUrl = extractEmbedUrl(videoUrl);
   const videoRef = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
@@ -89,7 +90,24 @@ const ReelCard = ({
     });
   }, []);
 
-  // Fetch likes count and user like status
+  // Sync muted state with video element
+  useEffect(() => {
+    if (isDirect && videoRef.current) {
+      videoRef.current.muted = isMuted;
+    }
+  }, [isMuted, isDirect]);
+
+  // Handle play/pause based on isActive
+  useEffect(() => {
+    if (!isDirect || !videoRef.current) return;
+    if (isActive && !isPaused) {
+      videoRef.current.play().catch(() => {});
+    } else {
+      videoRef.current.pause();
+    }
+  }, [isActive, isPaused, isDirect]);
+
+  // Fetch likes
   useEffect(() => {
     const fetchLikes = async () => {
       const { count } = await supabase
@@ -112,26 +130,26 @@ const ReelCard = ({
   }, [product.id, userId]);
 
   // Fetch comments
-  useEffect(() => {
-    if (!showComments) return;
-    const fetchComments = async () => {
-      const { data } = await supabase
-        .from('reels_comments' as any)
-        .select('*')
-        .eq('product_id', product.id)
-        .order('created_at', { ascending: true });
+  const fetchComments = useCallback(async () => {
+    const { data } = await supabase
+      .from('reels_comments' as any)
+      .select('*')
+      .eq('product_id', product.id)
+      .order('created_at', { ascending: true });
 
-      if (data) {
-        const topLevel = data.filter((c: any) => !c.parent_id);
-        const withReplies = topLevel.map((c: any) => ({
-          ...c,
-          replies: data.filter((r: any) => r.parent_id === c.id),
-        }));
-        setComments(withReplies);
-      }
-    };
-    fetchComments();
-  }, [showComments, product.id]);
+    if (data) {
+      const topLevel = (data as any[]).filter((c: any) => !c.parent_id);
+      const withReplies = topLevel.map((c: any) => ({
+        ...c,
+        replies: (data as any[]).filter((r: any) => r.parent_id === c.id),
+      }));
+      setComments(withReplies);
+    }
+  }, [product.id]);
+
+  useEffect(() => {
+    if (showComments) fetchComments();
+  }, [showComments, commentsRefreshKey, fetchComments]);
 
   const handleToggleLike = async () => {
     if (!userId) {
@@ -163,9 +181,7 @@ const ReelCard = ({
     } else {
       await supabase.from('reels_likes' as any).insert({ comment_id: commentId, user_id: userId } as any);
     }
-    // Refresh comments
-    setShowComments(false);
-    setTimeout(() => setShowComments(true), 100);
+    setCommentsRefreshKey(k => k + 1);
   };
 
   const handleAddComment = async (parentId?: string) => {
@@ -178,7 +194,7 @@ const ReelCard = ({
 
     const { data: profile } = await supabase.from('profiles').select('full_name').eq('user_id', userId).maybeSingle();
 
-    await supabase.from('reels_comments' as any).insert({
+    const { error } = await supabase.from('reels_comments' as any).insert({
       product_id: product.id,
       user_id: userId,
       user_name: profile?.full_name || 'مستخدم',
@@ -186,43 +202,150 @@ const ReelCard = ({
       parent_id: parentId || null,
     } as any);
 
+    if (error) {
+      toast({ title: 'حدث خطأ', description: error.message, variant: 'destructive' });
+      return;
+    }
+
     if (parentId) {
       setReplyText('');
       setReplyingTo(null);
     } else {
       setNewComment('');
     }
-    // Refresh
-    setShowComments(false);
-    setTimeout(() => setShowComments(true), 100);
+    setCommentsRefreshKey(k => k + 1);
   };
+
+  const handleEditComment = async (commentId: string) => {
+    if (!editText.trim()) return;
+    await supabase.from('reels_comments' as any).update({ content: editText.trim() } as any).eq('id', commentId);
+    setEditingComment(null);
+    setEditText('');
+    setCommentsRefreshKey(k => k + 1);
+  };
+
+  const handleDeleteComment = async (commentId: string) => {
+    await supabase.from('reels_comments' as any).delete().eq('id', commentId);
+    setCommentsRefreshKey(k => k + 1);
+  };
+
+  const handleTogglePlay = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (isDirect && videoRef.current) {
+      if (isPaused) {
+        videoRef.current.play().catch(() => {});
+      } else {
+        videoRef.current.pause();
+      }
+    }
+    setIsPaused(!isPaused);
+  };
+
+  const handleMuteClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (isDirect && videoRef.current) {
+      videoRef.current.muted = !isMuted;
+    }
+    onToggleMute();
+  };
+
+  const renderComment = (comment: ReelComment, isReply = false) => (
+    <div key={comment.id} className={isReply ? "flex gap-2" : "space-y-2"}>
+      <div className={isReply ? "flex gap-2 w-full" : "flex gap-3"}>
+        <div className={`${isReply ? 'w-6 h-6' : 'w-8 h-8'} rounded-full bg-primary/20 flex items-center justify-center flex-shrink-0`}>
+          <span className={`${isReply ? 'text-[10px]' : 'text-xs'} font-bold text-primary`}>{comment.user_name.charAt(0)}</span>
+        </div>
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2">
+            <span className={`${isReply ? 'text-xs' : 'text-sm'} font-bold text-foreground`}>{comment.user_name}</span>
+            <span className="text-xs text-muted-foreground">
+              {new Date(comment.created_at).toLocaleDateString('ar-IQ')}
+            </span>
+          </div>
+
+          {editingComment === comment.id ? (
+            <div className="flex gap-2 mt-1">
+              <Input
+                value={editText}
+                onChange={(e) => setEditText(e.target.value)}
+                className="flex-1 h-8 text-sm"
+                style={{ borderRadius: '15px' }}
+                onKeyDown={(e) => e.key === 'Enter' && handleEditComment(comment.id)}
+              />
+              <Button size="sm" onClick={() => handleEditComment(comment.id)} className="h-8 rounded-full px-3 text-xs">حفظ</Button>
+              <Button size="sm" variant="ghost" onClick={() => setEditingComment(null)} className="h-8 rounded-full px-2 text-xs">إلغاء</Button>
+            </div>
+          ) : (
+            <p className={`${isReply ? 'text-xs' : 'text-sm'} text-foreground mt-1`}>{comment.content}</p>
+          )}
+
+          <div className="flex items-center gap-3 mt-2">
+            <button onClick={() => handleLikeComment(comment.id)} className="text-xs text-muted-foreground hover:text-primary">
+              ❤️ إعجاب
+            </button>
+            {!isReply && (
+              <button onClick={() => setReplyingTo(comment.id)} className="text-xs text-muted-foreground hover:text-primary">
+                رد
+              </button>
+            )}
+            {userId === comment.user_id && (
+              <>
+                <button onClick={() => { setEditingComment(comment.id); setEditText(comment.content); }} className="text-xs text-muted-foreground hover:text-primary flex items-center gap-0.5">
+                  <Pencil size={10} /> تعديل
+                </button>
+                <button onClick={() => handleDeleteComment(comment.id)} className="text-xs text-muted-foreground hover:text-destructive flex items-center gap-0.5">
+                  <Trash2 size={10} /> حذف
+                </button>
+              </>
+            )}
+          </div>
+
+          {/* Replies */}
+          {!isReply && comment.replies && comment.replies.length > 0 && (
+            <div className="mt-3 mr-4 space-y-2 border-r-2 border-border pr-3">
+              {comment.replies.map((reply) => renderComment(reply, true))}
+            </div>
+          )}
+
+          {/* Reply input */}
+          {!isReply && replyingTo === comment.id && (
+            <div className="flex gap-2 mt-2">
+              <Input
+                value={replyText}
+                onChange={(e) => setReplyText(e.target.value)}
+                placeholder="اكتب رداً..."
+                className="flex-1 h-8 text-sm"
+                style={{ borderRadius: '15px' }}
+                onKeyDown={(e) => e.key === 'Enter' && handleAddComment(comment.id)}
+              />
+              <Button size="sm" onClick={() => handleAddComment(comment.id)} className="h-8 rounded-full px-3 text-xs">
+                رد
+              </Button>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
 
   return (
     <div className="relative w-full h-full bg-background snap-start snap-always flex items-center justify-center">
       {/* Video area */}
-      <div className="absolute inset-0 bg-black flex items-center justify-center" onClick={() => {
-        if (isDirect && videoRef.current) {
-          if (isPaused) { videoRef.current.play(); } else { videoRef.current.pause(); }
-        }
-        setIsPaused(!isPaused);
-      }}>
+      <div className="absolute inset-0 bg-black flex items-center justify-center" onClick={handleTogglePlay}>
         {isDirect && embedUrl ? (
           <video
             ref={videoRef}
-            src={isActive ? embedUrl : undefined}
+            src={embedUrl}
             className="w-full h-full object-contain"
-            autoPlay={isActive && !isPaused}
             loop
             muted={isMuted}
             playsInline
-            onPlay={() => setIsPaused(false)}
-            onPause={() => setIsPaused(true)}
+            preload="auto"
           />
         ) : embedUrl ? (
           <div className="w-full h-full overflow-hidden relative">
             <iframe
-              ref={iframeRef}
-              src={isActive && !isPaused ? embedUrl : undefined}
+              src={isActive ? embedUrl : undefined}
               className="absolute border-0 pointer-events-none"
               style={{
                 top: '-60px',
@@ -241,7 +364,7 @@ const ReelCard = ({
             <p className="text-sm">لا يوجد فيديو</p>
           </div>
         )}
-        {isPaused && (
+        {isPaused && isDirect && (
           <div className="absolute inset-0 flex items-center justify-center bg-black/30 pointer-events-none">
             <Play size={64} className="text-white/80" />
           </div>
@@ -250,38 +373,33 @@ const ReelCard = ({
 
       {/* Right side actions */}
       <div className="absolute right-3 bottom-32 flex flex-col items-center gap-5 z-20">
-        {/* Like */}
-        <button onClick={handleToggleLike} className="flex flex-col items-center gap-1">
+        <button onClick={(e) => { e.stopPropagation(); handleToggleLike(); }} className="flex flex-col items-center gap-1">
           <div className={`p-2.5 rounded-full ${isLiked ? 'bg-destructive/20' : 'bg-black/40'}`}>
             <Heart size={26} className={isLiked ? 'text-destructive fill-destructive' : 'text-white'} />
           </div>
           <span className="text-white text-xs font-bold drop-shadow">{likesCount}</span>
         </button>
 
-        {/* Comments */}
-        <button onClick={() => setShowComments(true)} className="flex flex-col items-center gap-1">
+        <button onClick={(e) => { e.stopPropagation(); setShowComments(true); }} className="flex flex-col items-center gap-1">
           <div className="p-2.5 rounded-full bg-black/40">
             <MessageCircle size={26} className="text-white" />
           </div>
           <span className="text-white text-xs font-bold drop-shadow">{comments.length}</span>
         </button>
 
-        {/* Save to favorites */}
-        <button onClick={() => toggleFavorite(product.id)} className="flex flex-col items-center gap-1">
+        <button onClick={(e) => { e.stopPropagation(); toggleFavorite(product.id); }} className="flex flex-col items-center gap-1">
           <div className={`p-2.5 rounded-full ${isFavorite(product.id) ? 'bg-primary/20' : 'bg-black/40'}`}>
             <Bookmark size={26} className={isFavorite(product.id) ? 'text-primary fill-primary' : 'text-white'} />
           </div>
         </button>
 
-        {/* Mute/Unmute */}
-        <button onClick={() => {
-          if (isDirect && videoRef.current) videoRef.current.muted = !isMuted;
-          onToggleMute();
-        }} className="flex flex-col items-center gap-1">
-          <div className="p-2.5 rounded-full bg-black/40">
-            {isMuted ? <VolumeX size={26} className="text-white" /> : <Volume2 size={26} className="text-white" />}
-          </div>
-        </button>
+        {isDirect && (
+          <button onClick={handleMuteClick} className="flex flex-col items-center gap-1">
+            <div className="p-2.5 rounded-full bg-black/40">
+              {isMuted ? <VolumeX size={26} className="text-white" /> : <Volume2 size={26} className="text-white" />}
+            </div>
+          </button>
+        )}
       </div>
 
       {/* Bottom product card */}
@@ -298,7 +416,7 @@ const ReelCard = ({
           </div>
           <Button
             size="sm"
-            onClick={() => onViewDetails(product)}
+            onClick={(e) => { e.stopPropagation(); onViewDetails(product); }}
             className="gap-1.5 flex-shrink-0"
             style={{ borderRadius: '20px' }}
           >
@@ -323,69 +441,8 @@ const ReelCard = ({
               {comments.length === 0 && (
                 <p className="text-center text-muted-foreground text-sm py-8">لا توجد تعليقات بعد</p>
               )}
-              {comments.map((comment) => (
-                <div key={comment.id} className="space-y-2">
-                  <div className="flex gap-3">
-                    <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center flex-shrink-0">
-                      <span className="text-xs font-bold text-primary">{comment.user_name.charAt(0)}</span>
-                    </div>
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2">
-                        <span className="text-sm font-bold text-foreground">{comment.user_name}</span>
-                        <span className="text-xs text-muted-foreground">
-                          {new Date(comment.created_at).toLocaleDateString('ar-IQ')}
-                        </span>
-                      </div>
-                      <p className="text-sm text-foreground mt-1">{comment.content}</p>
-                      <div className="flex items-center gap-3 mt-2">
-                        <button onClick={() => handleLikeComment(comment.id)} className="text-xs text-muted-foreground hover:text-primary">
-                          ❤️ إعجاب
-                        </button>
-                        <button onClick={() => setReplyingTo(comment.id)} className="text-xs text-muted-foreground hover:text-primary">
-                          رد
-                        </button>
-                      </div>
-                      {/* Replies */}
-                      {comment.replies && comment.replies.length > 0 && (
-                        <div className="mt-3 mr-4 space-y-2 border-r-2 border-border pr-3">
-                          {comment.replies.map((reply: ReelComment) => (
-                            <div key={reply.id} className="flex gap-2">
-                              <div className="w-6 h-6 rounded-full bg-secondary flex items-center justify-center flex-shrink-0">
-                                <span className="text-[10px] font-bold text-secondary-foreground">{reply.user_name.charAt(0)}</span>
-                              </div>
-                              <div>
-                                <span className="text-xs font-bold text-foreground">{reply.user_name}</span>
-                                <p className="text-xs text-foreground">{reply.content}</p>
-                                <button onClick={() => handleLikeComment(reply.id)} className="text-[10px] text-muted-foreground hover:text-primary mt-1">
-                                  ❤️ إعجاب
-                                </button>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                      {/* Reply input */}
-                      {replyingTo === comment.id && (
-                        <div className="flex gap-2 mt-2">
-                          <Input
-                            value={replyText}
-                            onChange={(e) => setReplyText(e.target.value)}
-                            placeholder="اكتب رداً..."
-                            className="flex-1 h-8 text-sm"
-                            style={{ borderRadius: '15px' }}
-                            onKeyDown={(e) => e.key === 'Enter' && handleAddComment(comment.id)}
-                          />
-                          <Button size="sm" onClick={() => handleAddComment(comment.id)} className="h-8 rounded-full px-3 text-xs">
-                            رد
-                          </Button>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              ))}
+              {comments.map((comment) => renderComment(comment))}
             </div>
-            {/* Add comment */}
             <div className="p-4 border-t border-border">
               <div className="flex gap-2">
                 <Input
@@ -415,7 +472,6 @@ const Reels = () => {
   const [activeIndex, setActiveIndex] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Filter products that have video_url
   const reelProducts = products.filter((p: any) => p.videoUrl);
 
   const handleViewDetails = (product: Product) => {
@@ -432,7 +488,6 @@ const Reels = () => {
 
   return (
     <div className="fixed inset-0 z-50 bg-black flex flex-col">
-      {/* Header */}
       <div className="absolute top-0 left-0 right-0 z-30 flex items-center justify-between px-4 py-3 bg-gradient-to-b from-black/60 to-transparent">
         <h2 className="text-white font-bold text-lg">ريلز</h2>
         <Button
@@ -479,7 +534,6 @@ const Reels = () => {
         </div>
       )}
 
-      {/* Scroll hint */}
       {reelProducts.length > 1 && activeIndex === 0 && (
         <div className="absolute bottom-24 left-1/2 -translate-x-1/2 z-20 animate-bounce">
           <ChevronDown size={28} className="text-white/60" />

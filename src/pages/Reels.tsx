@@ -1,0 +1,443 @@
+import { useState, useEffect, useRef, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Heart, MessageCircle, Bookmark, Volume2, VolumeX, X, Play, Pause, ShoppingCart, ChevronDown } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { useProducts } from '@/hooks/useProducts';
+import { useFavorites } from '@/hooks/useFavorites';
+import { useLanguage } from '@/context/LanguageContext';
+import { supabase } from '@/integrations/supabase/client';
+import { useToast } from '@/hooks/use-toast';
+import { Product } from '@/types';
+
+interface ReelComment {
+  id: string;
+  product_id: string;
+  user_id: string | null;
+  user_name: string;
+  content: string;
+  parent_id: string | null;
+  likes_count: number;
+  created_at: string;
+  replies?: ReelComment[];
+  isLiked?: boolean;
+}
+
+const extractEmbedUrl = (url: string): { type: 'facebook' | 'instagram' | 'unknown'; embedUrl: string } => {
+  if (!url) return { type: 'unknown', embedUrl: '' };
+  if (url.includes('facebook.com') || url.includes('fb.watch')) {
+    return { type: 'facebook', embedUrl: `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(url)}&show_text=false&autoplay=true&mute=1` };
+  }
+  if (url.includes('instagram.com')) {
+    const match = url.match(/\/(reel|p)\/([^/?]+)/);
+    if (match) {
+      return { type: 'instagram', embedUrl: `https://www.instagram.com/${match[1]}/${match[2]}/embed/` };
+    }
+  }
+  return { type: 'unknown', embedUrl: url };
+};
+
+const ReelCard = ({
+  product,
+  isActive,
+  isMuted,
+  onToggleMute,
+  onViewDetails,
+}: {
+  product: Product;
+  isActive: boolean;
+  isMuted: boolean;
+  onToggleMute: () => void;
+  onViewDetails: (product: Product) => void;
+}) => {
+  const { isFavorite, toggleFavorite } = useFavorites();
+  const { t } = useLanguage();
+  const { toast } = useToast();
+  const [isPaused, setIsPaused] = useState(false);
+  const [showComments, setShowComments] = useState(false);
+  const [comments, setComments] = useState<ReelComment[]>([]);
+  const [newComment, setNewComment] = useState('');
+  const [replyingTo, setReplyingTo] = useState<string | null>(null);
+  const [replyText, setReplyText] = useState('');
+  const [isLiked, setIsLiked] = useState(false);
+  const [likesCount, setLikesCount] = useState(0);
+  const [userId, setUserId] = useState<string | null>(null);
+  const iframeRef = useRef<HTMLIFrameElement>(null);
+
+  const videoUrl = (product as any).videoUrl || '';
+  const { type, embedUrl } = extractEmbedUrl(videoUrl);
+
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data: { user } }) => {
+      if (user) setUserId(user.id);
+    });
+  }, []);
+
+  // Fetch likes count and user like status
+  useEffect(() => {
+    const fetchLikes = async () => {
+      const { count } = await supabase
+        .from('reels_likes' as any)
+        .select('*', { count: 'exact', head: true })
+        .eq('product_id', product.id);
+      setLikesCount(count || 0);
+
+      if (userId) {
+        const { data } = await supabase
+          .from('reels_likes' as any)
+          .select('id')
+          .eq('product_id', product.id)
+          .eq('user_id', userId)
+          .maybeSingle();
+        setIsLiked(!!data);
+      }
+    };
+    fetchLikes();
+  }, [product.id, userId]);
+
+  // Fetch comments
+  useEffect(() => {
+    if (!showComments) return;
+    const fetchComments = async () => {
+      const { data } = await supabase
+        .from('reels_comments' as any)
+        .select('*')
+        .eq('product_id', product.id)
+        .order('created_at', { ascending: true });
+
+      if (data) {
+        const topLevel = data.filter((c: any) => !c.parent_id);
+        const withReplies = topLevel.map((c: any) => ({
+          ...c,
+          replies: data.filter((r: any) => r.parent_id === c.id),
+        }));
+        setComments(withReplies);
+      }
+    };
+    fetchComments();
+  }, [showComments, product.id]);
+
+  const handleToggleLike = async () => {
+    if (!userId) {
+      toast({ title: 'يجب تسجيل الدخول', variant: 'destructive' });
+      return;
+    }
+    if (isLiked) {
+      await supabase.from('reels_likes' as any).delete().eq('product_id', product.id).eq('user_id', userId);
+      setIsLiked(false);
+      setLikesCount(prev => prev - 1);
+    } else {
+      await supabase.from('reels_likes' as any).insert({ product_id: product.id, user_id: userId } as any);
+      setIsLiked(true);
+      setLikesCount(prev => prev + 1);
+    }
+  };
+
+  const handleLikeComment = async (commentId: string) => {
+    if (!userId) return;
+    const { data: existing } = await supabase
+      .from('reels_likes' as any)
+      .select('id')
+      .eq('comment_id', commentId)
+      .eq('user_id', userId)
+      .maybeSingle();
+
+    if (existing) {
+      await supabase.from('reels_likes' as any).delete().eq('id', (existing as any).id);
+    } else {
+      await supabase.from('reels_likes' as any).insert({ comment_id: commentId, user_id: userId } as any);
+    }
+    // Refresh comments
+    setShowComments(false);
+    setTimeout(() => setShowComments(true), 100);
+  };
+
+  const handleAddComment = async (parentId?: string) => {
+    if (!userId) {
+      toast({ title: 'يجب تسجيل الدخول', variant: 'destructive' });
+      return;
+    }
+    const text = parentId ? replyText : newComment;
+    if (!text.trim()) return;
+
+    const { data: profile } = await supabase.from('profiles').select('full_name').eq('user_id', userId).maybeSingle();
+
+    await supabase.from('reels_comments' as any).insert({
+      product_id: product.id,
+      user_id: userId,
+      user_name: profile?.full_name || 'مستخدم',
+      content: text.trim(),
+      parent_id: parentId || null,
+    } as any);
+
+    if (parentId) {
+      setReplyText('');
+      setReplyingTo(null);
+    } else {
+      setNewComment('');
+    }
+    // Refresh
+    setShowComments(false);
+    setTimeout(() => setShowComments(true), 100);
+  };
+
+  return (
+    <div className="relative w-full h-full bg-background snap-start snap-always flex items-center justify-center">
+      {/* Video iframe */}
+      <div className="absolute inset-0 bg-black flex items-center justify-center" onClick={() => setIsPaused(!isPaused)}>
+        {embedUrl ? (
+          <iframe
+            ref={iframeRef}
+            src={isActive && !isPaused ? embedUrl : undefined}
+            className="w-full h-full border-0"
+            allow="autoplay; encrypted-media"
+            allowFullScreen
+            style={{ pointerEvents: isPaused ? 'none' : 'auto' }}
+          />
+        ) : (
+          <div className="flex flex-col items-center gap-4 text-muted-foreground">
+            <img src={product.image} alt={product.name} className="w-48 h-48 object-cover rounded-2xl" />
+            <p className="text-sm">لا يوجد فيديو</p>
+          </div>
+        )}
+        {isPaused && (
+          <div className="absolute inset-0 flex items-center justify-center bg-black/30">
+            <Play size={64} className="text-white/80" />
+          </div>
+        )}
+      </div>
+
+      {/* Right side actions */}
+      <div className="absolute right-3 bottom-32 flex flex-col items-center gap-5 z-20">
+        {/* Like */}
+        <button onClick={handleToggleLike} className="flex flex-col items-center gap-1">
+          <div className={`p-2.5 rounded-full ${isLiked ? 'bg-destructive/20' : 'bg-black/40'}`}>
+            <Heart size={26} className={isLiked ? 'text-destructive fill-destructive' : 'text-white'} />
+          </div>
+          <span className="text-white text-xs font-bold drop-shadow">{likesCount}</span>
+        </button>
+
+        {/* Comments */}
+        <button onClick={() => setShowComments(true)} className="flex flex-col items-center gap-1">
+          <div className="p-2.5 rounded-full bg-black/40">
+            <MessageCircle size={26} className="text-white" />
+          </div>
+          <span className="text-white text-xs font-bold drop-shadow">{comments.length}</span>
+        </button>
+
+        {/* Save to favorites */}
+        <button onClick={() => toggleFavorite(product.id)} className="flex flex-col items-center gap-1">
+          <div className={`p-2.5 rounded-full ${isFavorite(product.id) ? 'bg-primary/20' : 'bg-black/40'}`}>
+            <Bookmark size={26} className={isFavorite(product.id) ? 'text-primary fill-primary' : 'text-white'} />
+          </div>
+        </button>
+
+        {/* Mute/Unmute */}
+        <button onClick={onToggleMute} className="flex flex-col items-center gap-1">
+          <div className="p-2.5 rounded-full bg-black/40">
+            {isMuted ? <VolumeX size={26} className="text-white" /> : <Volume2 size={26} className="text-white" />}
+          </div>
+        </button>
+      </div>
+
+      {/* Bottom product card */}
+      <div className="absolute bottom-0 left-0 right-0 z-20 p-4 bg-gradient-to-t from-black/80 via-black/40 to-transparent">
+        <div className="flex items-end gap-3">
+          <img
+            src={product.image}
+            alt={product.name}
+            className="w-14 h-14 rounded-xl object-cover border-2 border-white/30 flex-shrink-0"
+          />
+          <div className="flex-1 min-w-0">
+            <h3 className="text-white font-bold text-sm truncate">{product.name}</h3>
+            <p className="text-white/80 text-lg font-bold">{product.price.toLocaleString()} {t('currency')}</p>
+          </div>
+          <Button
+            size="sm"
+            onClick={() => onViewDetails(product)}
+            className="gap-1.5 flex-shrink-0"
+            style={{ borderRadius: '20px' }}
+          >
+            <ShoppingCart size={16} />
+            التفاصيل
+          </Button>
+        </div>
+      </div>
+
+      {/* Comments Sheet */}
+      {showComments && (
+        <div className="absolute inset-0 z-30 flex flex-col" onClick={(e) => { if (e.target === e.currentTarget) setShowComments(false); }}>
+          <div className="flex-1" onClick={() => setShowComments(false)} />
+          <div className="bg-card rounded-t-3xl max-h-[60vh] flex flex-col animate-slide-up" dir="rtl">
+            <div className="flex items-center justify-between p-4 border-b border-border">
+              <h3 className="font-bold text-foreground">التعليقات</h3>
+              <Button variant="ghost" size="icon" onClick={() => setShowComments(false)} className="rounded-full">
+                <X size={20} />
+              </Button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-4 space-y-4">
+              {comments.length === 0 && (
+                <p className="text-center text-muted-foreground text-sm py-8">لا توجد تعليقات بعد</p>
+              )}
+              {comments.map((comment) => (
+                <div key={comment.id} className="space-y-2">
+                  <div className="flex gap-3">
+                    <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center flex-shrink-0">
+                      <span className="text-xs font-bold text-primary">{comment.user_name.charAt(0)}</span>
+                    </div>
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-bold text-foreground">{comment.user_name}</span>
+                        <span className="text-xs text-muted-foreground">
+                          {new Date(comment.created_at).toLocaleDateString('ar-IQ')}
+                        </span>
+                      </div>
+                      <p className="text-sm text-foreground mt-1">{comment.content}</p>
+                      <div className="flex items-center gap-3 mt-2">
+                        <button onClick={() => handleLikeComment(comment.id)} className="text-xs text-muted-foreground hover:text-primary">
+                          ❤️ إعجاب
+                        </button>
+                        <button onClick={() => setReplyingTo(comment.id)} className="text-xs text-muted-foreground hover:text-primary">
+                          رد
+                        </button>
+                      </div>
+                      {/* Replies */}
+                      {comment.replies && comment.replies.length > 0 && (
+                        <div className="mt-3 mr-4 space-y-2 border-r-2 border-border pr-3">
+                          {comment.replies.map((reply: ReelComment) => (
+                            <div key={reply.id} className="flex gap-2">
+                              <div className="w-6 h-6 rounded-full bg-secondary flex items-center justify-center flex-shrink-0">
+                                <span className="text-[10px] font-bold text-secondary-foreground">{reply.user_name.charAt(0)}</span>
+                              </div>
+                              <div>
+                                <span className="text-xs font-bold text-foreground">{reply.user_name}</span>
+                                <p className="text-xs text-foreground">{reply.content}</p>
+                                <button onClick={() => handleLikeComment(reply.id)} className="text-[10px] text-muted-foreground hover:text-primary mt-1">
+                                  ❤️ إعجاب
+                                </button>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                      {/* Reply input */}
+                      {replyingTo === comment.id && (
+                        <div className="flex gap-2 mt-2">
+                          <Input
+                            value={replyText}
+                            onChange={(e) => setReplyText(e.target.value)}
+                            placeholder="اكتب رداً..."
+                            className="flex-1 h-8 text-sm"
+                            style={{ borderRadius: '15px' }}
+                            onKeyDown={(e) => e.key === 'Enter' && handleAddComment(comment.id)}
+                          />
+                          <Button size="sm" onClick={() => handleAddComment(comment.id)} className="h-8 rounded-full px-3 text-xs">
+                            رد
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+            {/* Add comment */}
+            <div className="p-4 border-t border-border">
+              <div className="flex gap-2">
+                <Input
+                  value={newComment}
+                  onChange={(e) => setNewComment(e.target.value)}
+                  placeholder="أضف تعليقاً..."
+                  className="flex-1"
+                  style={{ borderRadius: '20px' }}
+                  onKeyDown={(e) => e.key === 'Enter' && handleAddComment()}
+                />
+                <Button onClick={() => handleAddComment()} className="rounded-full px-4" disabled={!newComment.trim()}>
+                  نشر
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+const Reels = () => {
+  const navigate = useNavigate();
+  const { products } = useProducts();
+  const [isMuted, setIsMuted] = useState(true);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  // Filter products that have video_url
+  const reelProducts = products.filter((p: any) => p.videoUrl);
+
+  const handleViewDetails = (product: Product) => {
+    navigate(`/?product=${product.id}`);
+  };
+
+  const handleScroll = useCallback(() => {
+    if (!containerRef.current) return;
+    const scrollTop = containerRef.current.scrollTop;
+    const height = containerRef.current.clientHeight;
+    const index = Math.round(scrollTop / height);
+    setActiveIndex(index);
+  }, []);
+
+  return (
+    <div className="fixed inset-0 z-50 bg-black flex flex-col">
+      {/* Header */}
+      <div className="absolute top-0 left-0 right-0 z-30 flex items-center justify-between px-4 py-3 bg-gradient-to-b from-black/60 to-transparent">
+        <h2 className="text-white font-bold text-lg">ريلز</h2>
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={() => navigate('/')}
+          className="text-white hover:bg-white/20 rounded-full"
+        >
+          <X size={24} />
+        </Button>
+      </div>
+
+      {reelProducts.length === 0 ? (
+        <div className="flex-1 flex flex-col items-center justify-center text-white/60 gap-4">
+          <Play size={64} />
+          <p>لا توجد ريلز حالياً</p>
+          <Button variant="outline" onClick={() => navigate('/')} className="rounded-full">
+            العودة للرئيسية
+          </Button>
+        </div>
+      ) : (
+        <div
+          ref={containerRef}
+          onScroll={handleScroll}
+          className="flex-1 overflow-y-scroll snap-y snap-mandatory"
+          style={{ scrollSnapType: 'y mandatory' }}
+        >
+          {reelProducts.map((product, index) => (
+            <div key={product.id} className="w-full snap-start" style={{ height: '100dvh' }}>
+              <ReelCard
+                product={product}
+                isActive={index === activeIndex}
+                isMuted={isMuted}
+                onToggleMute={() => setIsMuted(!isMuted)}
+                onViewDetails={handleViewDetails}
+              />
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Scroll hint */}
+      {reelProducts.length > 1 && activeIndex === 0 && (
+        <div className="absolute bottom-24 left-1/2 -translate-x-1/2 z-20 animate-bounce">
+          <ChevronDown size={28} className="text-white/60" />
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default Reels;

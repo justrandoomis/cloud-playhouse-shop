@@ -365,6 +365,7 @@ export type Database = {
           stock: number | null
           updated_at: string
           variants: Json | null
+          video_url: string | null
         }
         Insert: {
           barcode?: string | null
@@ -384,6 +385,7 @@ export type Database = {
           stock?: number | null
           updated_at?: string
           variants?: Json | null
+          video_url?: string | null
         }
         Update: {
           barcode?: string | null
@@ -403,6 +405,7 @@ export type Database = {
           stock?: number | null
           updated_at?: string
           variants?: Json | null
+          video_url?: string | null
         }
         Relationships: []
       }
@@ -693,6 +696,7 @@ export type Database = {
           stock: number | null
           updated_at: string | null
           variants: Json | null
+          video_url: string | null
         }
         Insert: {
           barcode?: string | null
@@ -711,6 +715,7 @@ export type Database = {
           stock?: number | null
           updated_at?: string | null
           variants?: Json | null
+          video_url?: string | null
         }
         Update: {
           barcode?: string | null
@@ -729,6 +734,7 @@ export type Database = {
           stock?: number | null
           updated_at?: string | null
           variants?: Json | null
+          video_url?: string | null
         }
         Relationships: []
       }

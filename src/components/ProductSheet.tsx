@@ -454,16 +454,29 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
                 </h3>
                 <div className="relative w-full rounded-2xl overflow-hidden border border-border/50" style={{ aspectRatio: '9/16', maxHeight: '400px' }}>
                   <iframe
-                    src={
-                      (product as any).videoUrl.includes('facebook.com') || (product as any).videoUrl.includes('fb.watch')
-                        ? `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent((product as any).videoUrl)}&show_text=false`
-                        : (product as any).videoUrl.includes('instagram.com')
-                          ? `https://www.instagram.com${((product as any).videoUrl.match(/\/(reel|p)\/([^/?]+)/) || [])[0] || ''}/embed/`
-                          : (product as any).videoUrl
-                    }
+                    src={(() => {
+                      const url = (product as any).videoUrl;
+                      if (url.includes('facebook.com') || url.includes('fb.watch')) {
+                        return `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(url)}&show_text=false&width=auto`;
+                      }
+                      if (url.includes('instagram.com')) {
+                        const match = url.match(/\/(reel|p)\/([^/?]+)/);
+                        if (match) return `https://www.instagram.com/${match[1]}/${match[2]}/embed/`;
+                      }
+                      if (url.includes('youtube.com') || url.includes('youtu.be')) {
+                        const match = url.match(/(?:v=|youtu\.be\/)([^&?]+)/);
+                        if (match) return `https://www.youtube.com/embed/${match[1]}`;
+                      }
+                      if (url.includes('tiktok.com')) {
+                        const match = url.match(/video\/(\d+)/);
+                        if (match) return `https://www.tiktok.com/embed/v2/${match[1]}`;
+                      }
+                      return url;
+                    })()}
                     className="absolute inset-0 w-full h-full border-0"
-                    allow="autoplay; encrypted-media"
+                    allow="autoplay; encrypted-media; fullscreen"
                     allowFullScreen
+                    referrerPolicy="no-referrer-when-downgrade"
                   />
                 </div>
               </div>

@@ -23,16 +23,24 @@ interface ReelComment {
   isLiked?: boolean;
 }
 
-const extractEmbedUrl = (url: string): { type: 'facebook' | 'instagram' | 'unknown'; embedUrl: string } => {
+const extractEmbedUrl = (url: string): { type: 'facebook' | 'instagram' | 'youtube' | 'tiktok' | 'unknown'; embedUrl: string } => {
   if (!url) return { type: 'unknown', embedUrl: '' };
   if (url.includes('facebook.com') || url.includes('fb.watch')) {
-    return { type: 'facebook', embedUrl: `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(url)}&show_text=false&autoplay=true&mute=1` };
+    return { type: 'facebook', embedUrl: `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(url)}&show_text=false&autoplay=true&mute=1&width=auto` };
   }
   if (url.includes('instagram.com')) {
     const match = url.match(/\/(reel|p)\/([^/?]+)/);
     if (match) {
       return { type: 'instagram', embedUrl: `https://www.instagram.com/${match[1]}/${match[2]}/embed/` };
     }
+  }
+  if (url.includes('youtube.com') || url.includes('youtu.be')) {
+    const match = url.match(/(?:v=|youtu\.be\/)([^&?]+)/);
+    if (match) return { type: 'youtube', embedUrl: `https://www.youtube.com/embed/${match[1]}?autoplay=1&mute=1` };
+  }
+  if (url.includes('tiktok.com')) {
+    const match = url.match(/video\/(\d+)/);
+    if (match) return { type: 'tiktok', embedUrl: `https://www.tiktok.com/embed/v2/${match[1]}` };
   }
   return { type: 'unknown', embedUrl: url };
 };
@@ -190,8 +198,9 @@ const ReelCard = ({
             ref={iframeRef}
             src={isActive && !isPaused ? embedUrl : undefined}
             className="w-full h-full border-0"
-            allow="autoplay; encrypted-media"
+            allow="autoplay; encrypted-media; fullscreen"
             allowFullScreen
+            referrerPolicy="no-referrer-when-downgrade"
             style={{ pointerEvents: isPaused ? 'none' : 'auto' }}
           />
         ) : (

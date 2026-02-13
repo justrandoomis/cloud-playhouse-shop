@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Heart, MessageCircle, Bookmark, Volume2, VolumeX, X, Play, Pause, ShoppingCart, ChevronDown } from 'lucide-react';
+import { Heart, MessageCircle, Bookmark, Volume2, VolumeX, X, Play, Pause, ShoppingCart, ChevronDown, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useProducts } from '@/hooks/useProducts';
@@ -23,26 +23,32 @@ interface ReelComment {
   isLiked?: boolean;
 }
 
-const extractEmbedUrl = (url: string): { type: 'facebook' | 'instagram' | 'youtube' | 'tiktok' | 'unknown'; embedUrl: string; isShareLink: boolean } => {
-  if (!url) return { type: 'unknown', embedUrl: '', isShareLink: false };
+const isDirectVideoUrl = (url: string): boolean => {
+  if (!url) return false;
+  const videoExts = ['.mp4', '.webm', '.ogg', '.mov'];
+  const lower = url.toLowerCase();
+  return videoExts.some(ext => lower.includes(ext)) || lower.includes('/videos/');
+};
+
+const extractEmbedUrl = (url: string): { embedUrl: string } => {
+  if (!url) return { embedUrl: '' };
+  if (isDirectVideoUrl(url)) return { embedUrl: url };
   if (url.includes('facebook.com') || url.includes('fb.watch')) {
-    return { type: 'facebook', embedUrl: `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(url)}&show_text=false&autoplay=true&mute=1&width=560`, isShareLink: false };
+    return { embedUrl: `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(url)}&show_text=false&autoplay=true&mute=1&width=560` };
   }
   if (url.includes('instagram.com')) {
     const match = url.match(/\/(reel|p)\/([^/?]+)/);
-    if (match) {
-      return { type: 'instagram', embedUrl: `https://www.instagram.com/${match[1]}/${match[2]}/embed/`, isShareLink: false };
-    }
+    if (match) return { embedUrl: `https://www.instagram.com/${match[1]}/${match[2]}/embed/` };
   }
   if (url.includes('youtube.com') || url.includes('youtu.be')) {
     const match = url.match(/(?:v=|youtu\.be\/)([^&?]+)/);
-    if (match) return { type: 'youtube', embedUrl: `https://www.youtube.com/embed/${match[1]}?autoplay=1&mute=1`, isShareLink: false };
+    if (match) return { embedUrl: `https://www.youtube.com/embed/${match[1]}?autoplay=1&mute=1&controls=0&modestbranding=1&rel=0` };
   }
   if (url.includes('tiktok.com')) {
     const match = url.match(/video\/(\d+)/);
-    if (match) return { type: 'tiktok', embedUrl: `https://www.tiktok.com/embed/v2/${match[1]}`, isShareLink: false };
+    if (match) return { embedUrl: `https://www.tiktok.com/embed/v2/${match[1]}` };
   }
-  return { type: 'unknown', embedUrl: url, isShareLink: false };
+  return { embedUrl: url };
 };
 
 const ReelCard = ({
@@ -73,7 +79,9 @@ const ReelCard = ({
   const iframeRef = useRef<HTMLIFrameElement>(null);
 
   const videoUrl = (product as any).videoUrl || '';
-  const { type, embedUrl, isShareLink } = extractEmbedUrl(videoUrl);
+  const isDirect = isDirectVideoUrl(videoUrl);
+  const { embedUrl } = extractEmbedUrl(videoUrl);
+  const videoRef = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data: { user } }) => {
@@ -191,9 +199,26 @@ const ReelCard = ({
 
   return (
     <div className="relative w-full h-full bg-background snap-start snap-always flex items-center justify-center">
-      {/* Video iframe */}
-      <div className="absolute inset-0 bg-black flex items-center justify-center" onClick={() => !isShareLink && setIsPaused(!isPaused)}>
-        {embedUrl ? (
+      {/* Video area */}
+      <div className="absolute inset-0 bg-black flex items-center justify-center" onClick={() => {
+        if (isDirect && videoRef.current) {
+          if (isPaused) { videoRef.current.play(); } else { videoRef.current.pause(); }
+        }
+        setIsPaused(!isPaused);
+      }}>
+        {isDirect && embedUrl ? (
+          <video
+            ref={videoRef}
+            src={isActive ? embedUrl : undefined}
+            className="w-full h-full object-contain"
+            autoPlay={isActive && !isPaused}
+            loop
+            muted={isMuted}
+            playsInline
+            onPlay={() => setIsPaused(false)}
+            onPause={() => setIsPaused(true)}
+          />
+        ) : embedUrl ? (
           <iframe
             ref={iframeRef}
             src={isActive && !isPaused ? embedUrl : undefined}
@@ -201,7 +226,6 @@ const ReelCard = ({
             allow="autoplay; encrypted-media; fullscreen"
             allowFullScreen
             referrerPolicy="no-referrer-when-downgrade"
-            style={{ pointerEvents: isPaused ? 'none' : 'auto' }}
           />
         ) : (
           <div className="flex flex-col items-center gap-4 text-muted-foreground">
@@ -210,7 +234,7 @@ const ReelCard = ({
           </div>
         )}
         {isPaused && (
-          <div className="absolute inset-0 flex items-center justify-center bg-black/30">
+          <div className="absolute inset-0 flex items-center justify-center bg-black/30 pointer-events-none">
             <Play size={64} className="text-white/80" />
           </div>
         )}
@@ -241,12 +265,17 @@ const ReelCard = ({
           </div>
         </button>
 
-        {/* Mute/Unmute */}
-        <button onClick={onToggleMute} className="flex flex-col items-center gap-1">
-          <div className="p-2.5 rounded-full bg-black/40">
-            {isMuted ? <VolumeX size={26} className="text-white" /> : <Volume2 size={26} className="text-white" />}
-          </div>
-        </button>
+        {/* Mute/Unmute - only for direct videos */}
+        {isDirect && (
+          <button onClick={() => {
+            if (videoRef.current) videoRef.current.muted = !isMuted;
+            onToggleMute();
+          }} className="flex flex-col items-center gap-1">
+            <div className="p-2.5 rounded-full bg-black/40">
+              {isMuted ? <VolumeX size={26} className="text-white" /> : <Volume2 size={26} className="text-white" />}
+            </div>
+          </button>
+        )}
       </div>
 
       {/* Bottom product card */}
@@ -375,7 +404,7 @@ const ReelCard = ({
 
 const Reels = () => {
   const navigate = useNavigate();
-  const { products } = useProducts();
+  const { products, loading } = useProducts();
   const [isMuted, setIsMuted] = useState(true);
   const [activeIndex, setActiveIndex] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -410,7 +439,12 @@ const Reels = () => {
         </Button>
       </div>
 
-      {reelProducts.length === 0 ? (
+      {loading ? (
+        <div className="flex-1 flex flex-col items-center justify-center text-white/60 gap-4">
+          <Loader2 size={48} className="animate-spin" />
+          <p>جاري التحميل...</p>
+        </div>
+      ) : reelProducts.length === 0 ? (
         <div className="flex-1 flex flex-col items-center justify-center text-white/60 gap-4">
           <Play size={64} />
           <p>لا توجد ريلز حالياً</p>

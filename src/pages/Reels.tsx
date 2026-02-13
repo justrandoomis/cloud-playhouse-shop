@@ -26,8 +26,7 @@ interface ReelComment {
 const extractEmbedUrl = (url: string): { type: 'facebook' | 'instagram' | 'youtube' | 'tiktok' | 'unknown'; embedUrl: string; isShareLink: boolean } => {
   if (!url) return { type: 'unknown', embedUrl: '', isShareLink: false };
   if (url.includes('facebook.com') || url.includes('fb.watch')) {
-    const isShareLink = url.includes('/share/') || url.includes('/reel/');
-    return { type: 'facebook', embedUrl: `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(url)}&show_text=false&autoplay=true&mute=1&width=auto`, isShareLink };
+    return { type: 'facebook', embedUrl: `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(url)}&show_text=false&autoplay=true&mute=1&width=560`, isShareLink: false };
   }
   if (url.includes('instagram.com')) {
     const match = url.match(/\/(reel|p)\/([^/?]+)/);
@@ -194,7 +193,7 @@ const ReelCard = ({
     <div className="relative w-full h-full bg-background snap-start snap-always flex items-center justify-center">
       {/* Video iframe */}
       <div className="absolute inset-0 bg-black flex items-center justify-center" onClick={() => !isShareLink && setIsPaused(!isPaused)}>
-        {embedUrl && !isShareLink ? (
+        {embedUrl ? (
           <iframe
             ref={iframeRef}
             src={isActive && !isPaused ? embedUrl : undefined}
@@ -204,21 +203,6 @@ const ReelCard = ({
             referrerPolicy="no-referrer-when-downgrade"
             style={{ pointerEvents: isPaused ? 'none' : 'auto' }}
           />
-        ) : isShareLink ? (
-          <div className="flex flex-col items-center gap-6 text-white p-8">
-            <img src={product.image} alt={product.name} className="w-40 h-40 object-cover rounded-2xl border-2 border-white/20" />
-            <p className="text-lg font-bold text-center">{product.name}</p>
-            <a
-              href={videoUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-2 bg-[#1877F2] text-white px-6 py-3 rounded-full font-medium text-sm hover:bg-[#1877F2]/80 transition-colors"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <Play size={18} />
-              مشاهدة على فيسبوك
-            </a>
-          </div>
         ) : (
           <div className="flex flex-col items-center gap-4 text-muted-foreground">
             <img src={product.image} alt={product.name} className="w-48 h-48 object-cover rounded-2xl" />

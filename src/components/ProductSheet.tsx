@@ -450,35 +450,11 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
             {(product as any).videoUrl && (() => {
               const url = (product as any).videoUrl;
               const isFacebook = url.includes('facebook.com') || url.includes('fb.watch');
-              const isShareUrl = isFacebook && (url.includes('/share/') || url.includes('/reel/'));
-              
-              // Facebook share/reel URLs can't be embedded - show as link
-              if (isFacebook && isShareUrl) {
-                return (
-                  <div className="mb-6">
-                    <a
-                      href={url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center gap-3 p-4 rounded-2xl border border-border/50 bg-secondary/30 hover:bg-secondary/50 transition-colors"
-                    >
-                      <div className="w-12 h-12 rounded-xl bg-[#1877F2] flex items-center justify-center flex-shrink-0">
-                        <svg viewBox="0 0 24 24" className="w-6 h-6 fill-white"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="font-medium text-foreground text-sm">🎬 {t('video') || 'فيديو المنتج'}</p>
-                        <p className="text-xs text-muted-foreground">اضغط لمشاهدة الفيديو على فيسبوك</p>
-                      </div>
-                      <ChevronLeft size={18} className="text-muted-foreground flex-shrink-0" />
-                    </a>
-                  </div>
-                );
-              }
 
-              // For embeddable URLs (YouTube, Instagram, full FB video URLs)
+              // For all URLs - embed directly
               let embedSrc = url;
               if (isFacebook) {
-                embedSrc = `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(url)}&show_text=false&width=auto`;
+                embedSrc = `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(url)}&show_text=false&width=560`;
               } else if (url.includes('instagram.com')) {
                 const match = url.match(/\/(reel|p)\/([^/?]+)/);
                 if (match) embedSrc = `https://www.instagram.com/${match[1]}/${match[2]}/embed/`;

@@ -446,21 +446,41 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
               )}
             </div>
 
-            {/* Embedded Video from Facebook/Instagram */}
+            {/* Product Video */}
             {(product as any).videoUrl && (() => {
               const url = (product as any).videoUrl;
-              const isFacebook = url.includes('facebook.com') || url.includes('fb.watch');
+              const videoExts = ['.mp4', '.webm', '.ogg', '.mov'];
+              const isDirect = videoExts.some(ext => url.toLowerCase().includes(ext)) || url.includes('/videos/');
 
-              // For all URLs - embed directly
+              if (isDirect) {
+                return (
+                  <div className="mb-6">
+                    <h3 className="text-sm font-medium text-foreground mb-3 flex items-center gap-2">
+                      <span>🎬</span> {t('video') || 'فيديو المنتج'}
+                    </h3>
+                    <div className="relative w-full rounded-2xl overflow-hidden border border-border/50" style={{ aspectRatio: '9/16', maxHeight: '400px' }}>
+                      <video
+                        src={url}
+                        className="w-full h-full object-contain"
+                        controls
+                        playsInline
+                        loop
+                      />
+                    </div>
+                  </div>
+                );
+              }
+
+              // Embed URL for external platforms
               let embedSrc = url;
-              if (isFacebook) {
+              if (url.includes('facebook.com') || url.includes('fb.watch')) {
                 embedSrc = `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(url)}&show_text=false&width=560`;
               } else if (url.includes('instagram.com')) {
                 const match = url.match(/\/(reel|p)\/([^/?]+)/);
                 if (match) embedSrc = `https://www.instagram.com/${match[1]}/${match[2]}/embed/`;
               } else if (url.includes('youtube.com') || url.includes('youtu.be')) {
                 const match = url.match(/(?:v=|youtu\.be\/)([^&?]+)/);
-                if (match) embedSrc = `https://www.youtube.com/embed/${match[1]}`;
+                if (match) embedSrc = `https://www.youtube.com/embed/${match[1]}?controls=0&modestbranding=1&rel=0`;
               } else if (url.includes('tiktok.com')) {
                 const match = url.match(/video\/(\d+)/);
                 if (match) embedSrc = `https://www.tiktok.com/embed/v2/${match[1]}`;

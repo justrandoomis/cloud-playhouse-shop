@@ -51,6 +51,7 @@ import { useTranslation } from '@/hooks/useTranslation';
 import { Product, ProductVariant } from '@/types';
 import ImageUploader from '@/components/ImageUploader';
 import VariantImageUploader from '@/components/VariantImageUploader';
+import VideoUploader from '@/components/VideoUploader';
 
 interface ProductImage {
   id: string;
@@ -463,21 +464,25 @@ const Products = () => {
                 </div>
               )}
 
-              {/* Video URL - Facebook/Instagram embed */}
+              {/* Video Upload or URL */}
               <div>
-                <Label htmlFor="videoUrl">رابط الفيديو (فيسبوك / انستغرام)</Label>
-                <Input
-                  id="videoUrl"
+                <Label>فيديو المنتج</Label>
+                <VideoUploader
                   value={formData.videoUrl}
-                  onChange={(e) => setFormData({ ...formData, videoUrl: e.target.value })}
-                  placeholder="https://www.facebook.com/... أو https://www.instagram.com/reel/..."
-                  className="mt-1"
-                  dir="ltr"
-                  style={{ borderRadius: '15px' }}
+                  onChange={(url) => setFormData({ ...formData, videoUrl: url })}
                 />
-                <p className="text-xs text-muted-foreground mt-1">
-                  الصق رابط الفيديو من فيسبوك أو انستغرام ليظهر في تفاصيل المنتج وصفحة الريلز
-                </p>
+                <div className="mt-2">
+                  <Label htmlFor="videoUrl" className="text-xs text-muted-foreground">أو الصق رابط فيديو (يوتيوب / فيسبوك / انستغرام)</Label>
+                  <Input
+                    id="videoUrl"
+                    value={formData.videoUrl}
+                    onChange={(e) => setFormData({ ...formData, videoUrl: e.target.value })}
+                    placeholder="https://youtube.com/... أو https://facebook.com/..."
+                    className="mt-1"
+                    dir="ltr"
+                    style={{ borderRadius: '15px' }}
+                  />
+                </div>
               </div>
 
               {/* Image Upload - No limit */}

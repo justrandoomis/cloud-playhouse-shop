@@ -33,8 +33,12 @@ const extractEmbedUrl = (url: string): string => {
   if (!url) return '';
   if (isDirectVideoUrl(url)) return url;
   if (url.includes('facebook.com') || url.includes('fb.watch')) {
-    const encoded = encodeURIComponent(url);
-    return `https://www.facebook.com/plugins/video.php?href=${encoded}&show_text=false&autoplay=true&mute=false&width=560&height=1000`;
+    // Clean URL: remove extra query params, keep only the base reel/video URL
+    let cleanUrl = url.split('?')[0];
+    // For fb.watch short links, use as-is
+    if (url.includes('fb.watch')) cleanUrl = url.split('?')[0];
+    const encoded = encodeURIComponent(cleanUrl);
+    return `https://www.facebook.com/plugins/video.php?href=${encoded}&show_text=false&autoplay=true&mute=false`;
   }
   if (url.includes('instagram.com')) {
     const match = url.match(/\/(reel|p)\/([^/?]+)/);
@@ -70,6 +74,7 @@ const ReelCard = ({
   onToggleMute,
   onViewDetails,
   shouldPreload,
+  onDirectMute,
 }: {
   product: Product;
   isActive: boolean;
@@ -77,6 +82,7 @@ const ReelCard = ({
   onToggleMute: () => void;
   onViewDetails: (product: Product) => void;
   shouldPreload: boolean;
+  onDirectMute: (muted: boolean) => void;
 }) => {
   const { isFavorite, toggleFavorite } = useFavorites();
   const { t } = useLanguage();
@@ -111,13 +117,20 @@ const ReelCard = ({
     });
   }, []);
 
-  // When becoming active: sync muted + play. When inactive: pause + force mute
+  // Initialize video muted state on mount
+  useEffect(() => {
+    if (!isDirect || !videoRef.current) return;
+    videoRef.current.muted = true; // Always start muted (browser policy)
+  }, [isDirect]);
+
+  // Handle active/inactive transitions
   useEffect(() => {
     if (!isDirect || !videoRef.current) return;
     if (!isActive) {
       videoRef.current.pause();
-      videoRef.current.muted = true;
+      videoRef.current.muted = true; // Force mute inactive videos
     } else {
+      // When becoming active, sync muted state and play
       videoRef.current.muted = isMuted;
       if (!isPaused) {
         videoRef.current.play().catch(() => {});
@@ -125,13 +138,7 @@ const ReelCard = ({
     }
   }, [isActive]);
 
-  // Sync muted for active video only (won't restart since we only touch .muted property)
-  useEffect(() => {
-    if (!isDirect || !videoRef.current || !isActive) return;
-    videoRef.current.muted = isMuted;
-  }, [isMuted]);
-
-  // Play/pause toggle for active video only (won't restart, just .play()/.pause())
+  // Handle pause/play toggle - only for active video
   useEffect(() => {
     if (!isDirect || !videoRef.current || !isActive) return;
     if (isPaused) {
@@ -140,6 +147,19 @@ const ReelCard = ({
       videoRef.current.play().catch(() => {});
     }
   }, [isPaused]);
+
+  // Direct mute toggle - called from click handlers (satisfies browser autoplay policy)
+  const toggleMuteDirect = useCallback(() => {
+    if (isDirect && videoRef.current) {
+      const newMuted = !videoRef.current.muted;
+      videoRef.current.muted = newMuted;
+      onDirectMute(newMuted);
+    } else {
+      onToggleMute();
+    }
+    setShowMuteIndicator(true);
+    setTimeout(() => setShowMuteIndicator(false), 800);
+  }, [isDirect, onDirectMute, onToggleMute]);
 
   // Fetch likes
   useEffect(() => {
@@ -295,16 +315,14 @@ const ReelCard = ({
       // Double tap = play/pause toggle
       setIsPaused(prev => !prev);
     } else {
-      // Single tap (delayed to check for double tap)
+      // Single tap = mute/unmute (direct call satisfies browser policy)
       setTimeout(() => {
         if (Date.now() - lastTapRef.current >= 280) {
-          onToggleMute();
-          setShowMuteIndicator(true);
-          setTimeout(() => setShowMuteIndicator(false), 800);
+          toggleMuteDirect();
         }
       }, 300);
     }
-  }, [onToggleMute]);
+  }, [toggleMuteDirect]);
 
   const renderComment = (comment: ReelComment, isReply = false) => (
     <div key={comment.id} className={isReply ? "flex gap-2" : "space-y-2"}>
@@ -475,7 +493,7 @@ const ReelCard = ({
           </button>
 
           {/* Mute button */}
-          <button onMouseDown={(e) => e.stopPropagation()} onTouchStart={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); onToggleMute(); setShowMuteIndicator(true); setTimeout(() => setShowMuteIndicator(false), 800); }} className="flex flex-col items-center gap-0.5">
+          <button onMouseDown={(e) => e.stopPropagation()} onTouchStart={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); toggleMuteDirect(); }} className="flex flex-col items-center gap-0.5">
             <div className="w-9 h-9 rounded-full flex items-center justify-center bg-black/30 backdrop-blur-sm transition-all duration-200">
               {isMuted ? <VolumeX size={18} className="text-white/90" /> : <Volume2 size={18} className="text-white/90" />}
             </div>
@@ -609,6 +627,7 @@ const Reels = () => {
                 isActive={index === activeIndex}
                 isMuted={isMuted}
                 onToggleMute={() => setIsMuted(prev => !prev)}
+                onDirectMute={(muted) => setIsMuted(muted)}
                 onViewDetails={handleViewDetails}
                 shouldPreload={Math.abs(index - activeIndex) <= 2}
               />

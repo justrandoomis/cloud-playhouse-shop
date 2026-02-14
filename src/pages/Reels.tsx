@@ -29,12 +29,12 @@ const isDirectVideoUrl = (url: string): boolean => {
   return videoExts.some(ext => lower.includes(ext)) || lower.includes('/videos/');
 };
 
-const extractEmbedUrl = (url: string, muted: boolean): string => {
+const extractEmbedUrl = (url: string): string => {
   if (!url) return '';
   if (isDirectVideoUrl(url)) return url;
-  const muteVal = muted ? '1' : '0';
   if (url.includes('facebook.com') || url.includes('fb.watch')) {
-    return `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(url)}&show_text=false&autoplay=true&mute=${muteVal}&width=560&t=1`;
+    // Use autoplay=true, mute handled separately - don't change URL on mute toggle
+    return `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(url)}&show_text=false&autoplay=true&mute=1&width=560`;
   }
   if (url.includes('instagram.com')) {
     const match = url.match(/\/(reel|p)\/([^/?]+)/);
@@ -42,7 +42,7 @@ const extractEmbedUrl = (url: string, muted: boolean): string => {
   }
   if (url.includes('youtube.com') || url.includes('youtu.be')) {
     const match = url.match(/(?:v=|youtu\.be\/)([^&?]+)/);
-    if (match) return `https://www.youtube.com/embed/${match[1]}?autoplay=1&mute=${muteVal}&controls=0&modestbranding=1&rel=0&showinfo=0&iv_load_policy=3`;
+    if (match) return `https://www.youtube.com/embed/${match[1]}?autoplay=1&mute=1&controls=0&modestbranding=1&rel=0&showinfo=0&iv_load_policy=3&loop=1`;
   }
   if (url.includes('tiktok.com')) {
     const match = url.match(/video\/(\d+)/);
@@ -97,7 +97,7 @@ const ReelCard = ({
 
   const videoUrl = (product as any).videoUrl || '';
   const isDirect = isDirectVideoUrl(videoUrl);
-  const embedUrl = useMemo(() => extractEmbedUrl(videoUrl, isMuted), [videoUrl, isMuted]);
+  const embedUrl = useMemo(() => extractEmbedUrl(videoUrl), [videoUrl]);
   const videoRef = useRef<HTMLVideoElement>(null);
   
   // Gesture refs
@@ -408,11 +408,11 @@ const ReelCard = ({
               loop
               muted={isMuted}
               playsInline
-              preload={shouldPreload ? 'auto' : 'none'}
+              preload={shouldPreload ? 'metadata' : 'none'}
             />
           ) : embedUrl ? (
             <div className="w-full h-full overflow-hidden relative">
-              {(!isPaused && (isActive || shouldPreload)) && (
+              {isActive && !isPaused && (
                 <iframe
                   src={embedUrl}
                   className="absolute border-0 pointer-events-none"
@@ -427,7 +427,7 @@ const ReelCard = ({
                   referrerPolicy="no-referrer-when-downgrade"
                 />
               )}
-              {isPaused && (
+              {(!isActive || isPaused) && (
                 <div className="absolute inset-0 bg-black flex items-center justify-center">
                   <img src={product.image} alt={product.name} className="w-full h-full object-cover opacity-30" />
                 </div>
@@ -487,25 +487,22 @@ const ReelCard = ({
         </div>
 
         {/* Bottom product card */}
-        <div className="absolute bottom-0 left-0 right-0 z-20">
-          {/* Solid cover strip to hide iframe controls */}
-          <div className="absolute bottom-0 left-0 right-0 h-28 bg-black" />
-          {/* Gradient overlay */}
-          <div className="relative px-4 pb-5 pt-16 bg-gradient-to-t from-black via-black/95 to-transparent">
-            <div className="flex items-end gap-3">
+        <div className="absolute bottom-0 left-0 right-0 z-20 px-3 pb-3">
+          <div className="bg-card/85 backdrop-blur-md rounded-2xl p-3 border border-border/30">
+            <div className="flex items-center gap-3">
               <img
                 src={product.image}
                 alt={product.name}
-                className="w-12 h-12 rounded-lg object-cover border border-white/20 flex-shrink-0"
+                className="w-11 h-11 rounded-xl object-cover border border-border/50 flex-shrink-0"
               />
               <div className="flex-1 min-w-0">
-                <h3 className="text-white font-bold text-sm truncate">{product.name}</h3>
-                <p className="text-white/70 text-base font-bold">{product.price.toLocaleString()} {t('currency')}</p>
+                <h3 className="text-foreground font-bold text-sm truncate">{product.name}</h3>
+                <p className="text-primary text-sm font-bold">{product.price.toLocaleString()} {t('currency')}</p>
               </div>
               <Button
                 size="sm"
                 onClick={(e) => { e.stopPropagation(); onViewDetails(product); }}
-                className="gap-1.5 flex-shrink-0 rounded-full text-xs h-8 px-3"
+                className="gap-1 flex-shrink-0 rounded-full text-xs h-8 px-3"
               >
                 <ShoppingCart size={14} />
                 التفاصيل

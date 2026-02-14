@@ -33,7 +33,7 @@ const extractEmbedUrl = (url: string): string => {
   if (!url) return '';
   if (isDirectVideoUrl(url)) return url;
   if (url.includes('facebook.com') || url.includes('fb.watch')) {
-    return `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(url)}&show_text=false&autoplay=true&mute=1&width=560`;
+    return `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(url)}&show_text=false&autoplay=true&mute=0&width=560&t=1`;
   }
   if (url.includes('instagram.com')) {
     const match = url.match(/\/(reel|p)\/([^/?]+)/);
@@ -329,81 +329,81 @@ const ReelCard = ({
   );
 
   return (
-    <div className="relative w-full h-full bg-background snap-start snap-always flex items-center justify-center">
-      {/* Video area */}
-      <div className="absolute inset-0 bg-black flex items-center justify-center" onClick={handleTogglePlay}>
-        {isDirect && embedUrl ? (
-          <video
-            ref={videoRef}
-            src={embedUrl}
-            className="w-full h-full object-contain"
-            loop
-            muted={isMuted}
-            playsInline
-            preload="auto"
-          />
-        ) : embedUrl ? (
-          <div className="w-full h-full overflow-hidden relative">
-            <iframe
-              src={isActive ? embedUrl : undefined}
-              className="absolute border-0 pointer-events-none"
-              style={{
-                top: '-60px',
-                left: '-10px',
-                width: 'calc(100% + 20px)',
-                height: 'calc(100% + 120px)',
-              }}
-              allow="autoplay; encrypted-media; fullscreen"
-              allowFullScreen
-              referrerPolicy="no-referrer-when-downgrade"
+    <div className="relative w-full h-full bg-black snap-start snap-always flex items-center justify-center">
+      {/* 9:16 constrained container */}
+      <div className="relative h-full w-full max-w-[calc(100dvh*9/16)] mx-auto">
+        {/* Video area */}
+        <div className="absolute inset-0 bg-black flex items-center justify-center overflow-hidden" onClick={handleTogglePlay}>
+          {isDirect && embedUrl ? (
+            <video
+              ref={videoRef}
+              src={embedUrl}
+              className="w-full h-full object-contain"
+              loop
+              muted={isMuted}
+              playsInline
+              preload="auto"
             />
-          </div>
-        ) : (
-          <div className="flex flex-col items-center gap-4 text-muted-foreground">
-            <img src={product.image} alt={product.name} className="w-48 h-48 object-cover rounded-2xl" />
-            <p className="text-sm">لا يوجد فيديو</p>
-          </div>
-        )}
-        {isPaused && isDirect && (
-          <div className="absolute inset-0 flex items-center justify-center bg-black/30 pointer-events-none">
-            <Play size={64} className="text-white/80" />
-          </div>
-        )}
-      </div>
+          ) : embedUrl ? (
+            <div className="w-full h-full overflow-hidden relative">
+              <iframe
+                src={isActive ? embedUrl : undefined}
+                className="absolute border-0 pointer-events-none"
+                style={{
+                  top: '-80px',
+                  left: '-20px',
+                  width: 'calc(100% + 40px)',
+                  height: 'calc(100% + 160px)',
+                }}
+                allow="autoplay; encrypted-media; fullscreen"
+                allowFullScreen
+                referrerPolicy="no-referrer-when-downgrade"
+              />
+            </div>
+          ) : (
+            <div className="flex flex-col items-center gap-4 text-muted-foreground">
+              <img src={product.image} alt={product.name} className="w-48 h-48 object-cover rounded-2xl" />
+              <p className="text-sm">لا يوجد فيديو</p>
+            </div>
+          )}
+          {isPaused && isDirect && (
+            <div className="absolute inset-0 flex items-center justify-center bg-black/30 pointer-events-none">
+              <Play size={64} className="text-white/80" />
+            </div>
+          )}
+        </div>
 
-      {/* Right side actions */}
-      <div className="absolute right-3 bottom-32 flex flex-col items-center gap-5 z-20">
-        <button onClick={(e) => { e.stopPropagation(); handleToggleLike(); }} className="flex flex-col items-center gap-1">
-          <div className={`p-2.5 rounded-full ${isLiked ? 'bg-destructive/20' : 'bg-black/40'}`}>
-            <Heart size={26} className={isLiked ? 'text-destructive fill-destructive' : 'text-white'} />
-          </div>
-          <span className="text-white text-xs font-bold drop-shadow">{likesCount}</span>
-        </button>
+        {/* Right side actions */}
+        <div className="absolute right-3 bottom-32 flex flex-col items-center gap-5 z-20">
+          <button onClick={(e) => { e.stopPropagation(); handleToggleLike(); }} className="flex flex-col items-center gap-1">
+            <div className={`p-2.5 rounded-full ${isLiked ? 'bg-destructive/20' : 'bg-black/40'}`}>
+              <Heart size={26} className={isLiked ? 'text-destructive fill-destructive' : 'text-white'} />
+            </div>
+            <span className="text-white text-xs font-bold drop-shadow">{likesCount}</span>
+          </button>
 
-        <button onClick={(e) => { e.stopPropagation(); setShowComments(true); }} className="flex flex-col items-center gap-1">
-          <div className="p-2.5 rounded-full bg-black/40">
-            <MessageCircle size={26} className="text-white" />
-          </div>
-          <span className="text-white text-xs font-bold drop-shadow">{comments.length}</span>
-        </button>
+          <button onClick={(e) => { e.stopPropagation(); setShowComments(true); }} className="flex flex-col items-center gap-1">
+            <div className="p-2.5 rounded-full bg-black/40">
+              <MessageCircle size={26} className="text-white" />
+            </div>
+            <span className="text-white text-xs font-bold drop-shadow">{comments.length}</span>
+          </button>
 
-        <button onClick={(e) => { e.stopPropagation(); toggleFavorite(product.id); }} className="flex flex-col items-center gap-1">
-          <div className={`p-2.5 rounded-full ${isFavorite(product.id) ? 'bg-primary/20' : 'bg-black/40'}`}>
-            <Bookmark size={26} className={isFavorite(product.id) ? 'text-primary fill-primary' : 'text-white'} />
-          </div>
-        </button>
+          <button onClick={(e) => { e.stopPropagation(); toggleFavorite(product.id); }} className="flex flex-col items-center gap-1">
+            <div className={`p-2.5 rounded-full ${isFavorite(product.id) ? 'bg-primary/20' : 'bg-black/40'}`}>
+              <Bookmark size={26} className={isFavorite(product.id) ? 'text-primary fill-primary' : 'text-white'} />
+            </div>
+          </button>
 
-        {isDirect && (
           <button onClick={handleMuteClick} className="flex flex-col items-center gap-1">
             <div className="p-2.5 rounded-full bg-black/40">
               {isMuted ? <VolumeX size={26} className="text-white" /> : <Volume2 size={26} className="text-white" />}
             </div>
           </button>
-        )}
-      </div>
+        </div>
 
-      {/* Bottom product card */}
-      <div className="absolute bottom-0 left-0 right-0 z-20 p-4 bg-gradient-to-t from-black/80 via-black/40 to-transparent">
+        {/* Bottom product card - solid bg to hide embed buttons underneath */}
+        <div className="absolute bottom-0 left-0 right-0 z-20 p-4 pb-6 bg-gradient-to-t from-black via-black/90 to-transparent" style={{ minHeight: '120px' }}>
         <div className="flex items-end gap-3">
           <img
             src={product.image}
@@ -426,41 +426,42 @@ const ReelCard = ({
         </div>
       </div>
 
-      {/* Comments Sheet */}
-      {showComments && (
-        <div className="absolute inset-0 z-30 flex flex-col" onClick={(e) => { if (e.target === e.currentTarget) setShowComments(false); }}>
-          <div className="flex-1" onClick={() => setShowComments(false)} />
-          <div className="bg-card rounded-t-3xl max-h-[60vh] flex flex-col animate-slide-up" dir="rtl">
-            <div className="flex items-center justify-between p-4 border-b border-border">
-              <h3 className="font-bold text-foreground">التعليقات</h3>
-              <Button variant="ghost" size="icon" onClick={() => setShowComments(false)} className="rounded-full">
-                <X size={20} />
-              </Button>
-            </div>
-            <div className="flex-1 overflow-y-auto p-4 space-y-4">
-              {comments.length === 0 && (
-                <p className="text-center text-muted-foreground text-sm py-8">لا توجد تعليقات بعد</p>
-              )}
-              {comments.map((comment) => renderComment(comment))}
-            </div>
-            <div className="p-4 border-t border-border">
-              <div className="flex gap-2">
-                <Input
-                  value={newComment}
-                  onChange={(e) => setNewComment(e.target.value)}
-                  placeholder="أضف تعليقاً..."
-                  className="flex-1"
-                  style={{ borderRadius: '20px' }}
-                  onKeyDown={(e) => e.key === 'Enter' && handleAddComment()}
-                />
-                <Button onClick={() => handleAddComment()} className="rounded-full px-4" disabled={!newComment.trim()}>
-                  نشر
+        {/* Comments Sheet */}
+        {showComments && (
+          <div className="absolute inset-0 z-30 flex flex-col" onClick={(e) => { if (e.target === e.currentTarget) setShowComments(false); }}>
+            <div className="flex-1" onClick={() => setShowComments(false)} />
+            <div className="bg-card rounded-t-3xl max-h-[60vh] flex flex-col animate-slide-up" dir="rtl">
+              <div className="flex items-center justify-between p-4 border-b border-border">
+                <h3 className="font-bold text-foreground">التعليقات</h3>
+                <Button variant="ghost" size="icon" onClick={() => setShowComments(false)} className="rounded-full">
+                  <X size={20} />
                 </Button>
+              </div>
+              <div className="flex-1 overflow-y-auto p-4 space-y-4">
+                {comments.length === 0 && (
+                  <p className="text-center text-muted-foreground text-sm py-8">لا توجد تعليقات بعد</p>
+                )}
+                {comments.map((comment) => renderComment(comment))}
+              </div>
+              <div className="p-4 border-t border-border">
+                <div className="flex gap-2">
+                  <Input
+                    value={newComment}
+                    onChange={(e) => setNewComment(e.target.value)}
+                    placeholder="أضف تعليقاً..."
+                    className="flex-1"
+                    style={{ borderRadius: '20px' }}
+                    onKeyDown={(e) => e.key === 'Enter' && handleAddComment()}
+                  />
+                  <Button onClick={() => handleAddComment()} className="rounded-full px-4" disabled={!newComment.trim()}>
+                    نشر
+                  </Button>
+                </div>
               </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 };

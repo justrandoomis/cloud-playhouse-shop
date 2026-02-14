@@ -1,6 +1,6 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Heart, MessageCircle, Bookmark, Volume2, VolumeX, X, Play, ShoppingCart, ChevronDown, Loader2, Pencil, Trash2 } from 'lucide-react';
+import { Heart, MessageCircle, Bookmark, Volume2, VolumeX, X, Play, Pause, ShoppingCart, ChevronDown, Loader2, Pencil, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useProducts } from '@/hooks/useProducts';
@@ -29,11 +29,12 @@ const isDirectVideoUrl = (url: string): boolean => {
   return videoExts.some(ext => lower.includes(ext)) || lower.includes('/videos/');
 };
 
-const extractEmbedUrl = (url: string): string => {
+const extractEmbedUrl = (url: string, muted: boolean): string => {
   if (!url) return '';
   if (isDirectVideoUrl(url)) return url;
+  const muteVal = muted ? '1' : '0';
   if (url.includes('facebook.com') || url.includes('fb.watch')) {
-    return `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(url)}&show_text=false&autoplay=true&mute=0&width=560&t=1`;
+    return `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(url)}&show_text=false&autoplay=true&mute=${muteVal}&width=560&t=1`;
   }
   if (url.includes('instagram.com')) {
     const match = url.match(/\/(reel|p)\/([^/?]+)/);
@@ -41,7 +42,7 @@ const extractEmbedUrl = (url: string): string => {
   }
   if (url.includes('youtube.com') || url.includes('youtu.be')) {
     const match = url.match(/(?:v=|youtu\.be\/)([^&?]+)/);
-    if (match) return `https://www.youtube.com/embed/${match[1]}?autoplay=1&mute=1&controls=0&modestbranding=1&rel=0&showinfo=0&iv_load_policy=3`;
+    if (match) return `https://www.youtube.com/embed/${match[1]}?autoplay=1&mute=${muteVal}&controls=0&modestbranding=1&rel=0&showinfo=0&iv_load_policy=3`;
   }
   if (url.includes('tiktok.com')) {
     const match = url.match(/video\/(\d+)/);
@@ -81,8 +82,9 @@ const ReelCard = ({
 
   const videoUrl = (product as any).videoUrl || '';
   const isDirect = isDirectVideoUrl(videoUrl);
-  const embedUrl = extractEmbedUrl(videoUrl);
+  const embedUrl = useMemo(() => extractEmbedUrl(videoUrl, isMuted), [videoUrl, isMuted]);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const iframeRef = useRef<HTMLIFrameElement>(null);
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data: { user } }) => {
@@ -238,14 +240,12 @@ const ReelCard = ({
         videoRef.current.pause();
       }
     }
+    // For embeds: toggle isPaused which controls whether iframe src is set
     setIsPaused(!isPaused);
   };
 
   const handleMuteClick = (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (isDirect && videoRef.current) {
-      videoRef.current.muted = !isMuted;
-    }
     onToggleMute();
   };
 
@@ -346,19 +346,27 @@ const ReelCard = ({
             />
           ) : embedUrl ? (
             <div className="w-full h-full overflow-hidden relative">
-              <iframe
-                src={isActive ? embedUrl : undefined}
-                className="absolute border-0 pointer-events-none"
-                style={{
-                  top: '-80px',
-                  left: '-20px',
-                  width: 'calc(100% + 40px)',
-                  height: 'calc(100% + 160px)',
-                }}
-                allow="autoplay; encrypted-media; fullscreen"
-                allowFullScreen
-                referrerPolicy="no-referrer-when-downgrade"
-              />
+              {(!isPaused && isActive) && (
+                <iframe
+                  ref={iframeRef}
+                  src={embedUrl}
+                  className="absolute border-0 pointer-events-none"
+                  style={{
+                    top: '-80px',
+                    left: '-20px',
+                    width: 'calc(100% + 40px)',
+                    height: 'calc(100% + 160px)',
+                  }}
+                  allow="autoplay; encrypted-media; fullscreen"
+                  allowFullScreen
+                  referrerPolicy="no-referrer-when-downgrade"
+                />
+              )}
+              {isPaused && (
+                <div className="absolute inset-0 bg-black flex items-center justify-center">
+                  <img src={product.image} alt={product.name} className="w-full h-full object-cover opacity-40" />
+                </div>
+              )}
             </div>
           ) : (
             <div className="flex flex-col items-center gap-4 text-muted-foreground">
@@ -366,38 +374,52 @@ const ReelCard = ({
               <p className="text-sm">لا يوجد فيديو</p>
             </div>
           )}
-          {isPaused && isDirect && (
-            <div className="absolute inset-0 flex items-center justify-center bg-black/30 pointer-events-none">
-              <Play size={64} className="text-white/80" />
+          {/* Play/Pause overlay indicator */}
+          {isPaused && (
+            <div className="absolute inset-0 flex items-center justify-center bg-black/40 pointer-events-none">
+              <div className="w-20 h-20 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center">
+                <Play size={40} className="text-white ml-1" />
+              </div>
             </div>
           )}
         </div>
 
         {/* Right side actions */}
-        <div className="absolute right-3 bottom-32 flex flex-col items-center gap-5 z-20">
-          <button onClick={(e) => { e.stopPropagation(); handleToggleLike(); }} className="flex flex-col items-center gap-1">
-            <div className={`p-2.5 rounded-full ${isLiked ? 'bg-destructive/20' : 'bg-black/40'}`}>
-              <Heart size={26} className={isLiked ? 'text-destructive fill-destructive' : 'text-white'} />
+        <div className="absolute right-3 bottom-40 flex flex-col items-center gap-4 z-20">
+          {/* Like */}
+          <button onClick={(e) => { e.stopPropagation(); handleToggleLike(); }} className="flex flex-col items-center gap-1 group">
+            <div className={`w-12 h-12 rounded-full flex items-center justify-center backdrop-blur-md transition-all duration-200 ${isLiked ? 'bg-destructive/30 scale-110' : 'bg-white/10 hover:bg-white/20'}`}>
+              <Heart size={24} className={`transition-transform duration-200 group-active:scale-125 ${isLiked ? 'text-destructive fill-destructive' : 'text-white'}`} />
             </div>
-            <span className="text-white text-xs font-bold drop-shadow">{likesCount}</span>
+            <span className="text-white text-[11px] font-semibold drop-shadow">{likesCount}</span>
           </button>
 
-          <button onClick={(e) => { e.stopPropagation(); setShowComments(true); }} className="flex flex-col items-center gap-1">
-            <div className="p-2.5 rounded-full bg-black/40">
-              <MessageCircle size={26} className="text-white" />
+          {/* Comments */}
+          <button onClick={(e) => { e.stopPropagation(); setShowComments(true); }} className="flex flex-col items-center gap-1 group">
+            <div className="w-12 h-12 rounded-full flex items-center justify-center backdrop-blur-md bg-white/10 hover:bg-white/20 transition-all duration-200">
+              <MessageCircle size={24} className="text-white transition-transform duration-200 group-active:scale-125" />
             </div>
-            <span className="text-white text-xs font-bold drop-shadow">{comments.length}</span>
+            <span className="text-white text-[11px] font-semibold drop-shadow">{comments.length}</span>
           </button>
 
-          <button onClick={(e) => { e.stopPropagation(); toggleFavorite(product.id); }} className="flex flex-col items-center gap-1">
-            <div className={`p-2.5 rounded-full ${isFavorite(product.id) ? 'bg-primary/20' : 'bg-black/40'}`}>
-              <Bookmark size={26} className={isFavorite(product.id) ? 'text-primary fill-primary' : 'text-white'} />
+          {/* Bookmark */}
+          <button onClick={(e) => { e.stopPropagation(); toggleFavorite(product.id); }} className="flex flex-col items-center gap-1 group">
+            <div className={`w-12 h-12 rounded-full flex items-center justify-center backdrop-blur-md transition-all duration-200 ${isFavorite(product.id) ? 'bg-primary/30 scale-110' : 'bg-white/10 hover:bg-white/20'}`}>
+              <Bookmark size={24} className={`transition-transform duration-200 group-active:scale-125 ${isFavorite(product.id) ? 'text-primary fill-primary' : 'text-white'}`} />
             </div>
           </button>
 
-          <button onClick={handleMuteClick} className="flex flex-col items-center gap-1">
-            <div className="p-2.5 rounded-full bg-black/40">
-              {isMuted ? <VolumeX size={26} className="text-white" /> : <Volume2 size={26} className="text-white" />}
+          {/* Play/Pause */}
+          <button onClick={handleTogglePlay} className="flex flex-col items-center gap-1 group">
+            <div className="w-12 h-12 rounded-full flex items-center justify-center backdrop-blur-md bg-white/10 hover:bg-white/20 transition-all duration-200">
+              {isPaused ? <Play size={24} className="text-white ml-0.5" /> : <Pause size={24} className="text-white" />}
+            </div>
+          </button>
+
+          {/* Mute */}
+          <button onClick={handleMuteClick} className="flex flex-col items-center gap-1 group">
+            <div className="w-12 h-12 rounded-full flex items-center justify-center backdrop-blur-md bg-white/10 hover:bg-white/20 transition-all duration-200">
+              {isMuted ? <VolumeX size={24} className="text-white" /> : <Volume2 size={24} className="text-white" />}
             </div>
           </button>
         </div>

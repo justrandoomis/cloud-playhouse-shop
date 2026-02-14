@@ -29,16 +29,21 @@ const isDirectVideoUrl = (url: string): boolean => {
   return videoExts.some(ext => lower.includes(ext)) || lower.includes('/videos/');
 };
 
+const isFacebookUrl = (url: string): boolean => {
+  if (!url) return false;
+  return url.includes('facebook.com') || url.includes('fb.watch');
+};
+
+const getFacebookCleanUrl = (url: string): string => {
+  return url.split('?')[0];
+};
+
 const extractEmbedUrl = (url: string): string => {
   if (!url) return '';
   if (isDirectVideoUrl(url)) return url;
-  if (url.includes('facebook.com') || url.includes('fb.watch')) {
-    // Clean URL: remove extra query params, keep only the base reel/video URL
-    let cleanUrl = url.split('?')[0];
-    // For fb.watch short links, use as-is
-    if (url.includes('fb.watch')) cleanUrl = url.split('?')[0];
-    const encoded = encodeURIComponent(cleanUrl);
-    return `https://www.facebook.com/plugins/video.php?href=${encoded}&show_text=false&autoplay=true&mute=false`;
+  if (isFacebookUrl(url)) {
+    // Facebook embeds handled via SDK, return empty
+    return '';
   }
   if (url.includes('instagram.com')) {
     const match = url.match(/\/(reel|p)\/([^/?]+)/);
@@ -103,8 +108,12 @@ const ReelCard = ({
 
   const videoUrl = (product as any).videoUrl || '';
   const isDirect = isDirectVideoUrl(videoUrl);
+  const isFB = isFacebookUrl(videoUrl);
+  const fbCleanUrl = useMemo(() => isFB ? getFacebookCleanUrl(videoUrl) : '', [videoUrl, isFB]);
   const embedUrl = useMemo(() => extractEmbedUrl(videoUrl), [videoUrl]);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const fbContainerRef = useRef<HTMLDivElement>(null);
+  const fbInitializedRef = useRef(false);
   
   // Gesture refs
   const lastTapRef = useRef(0);
@@ -123,6 +132,58 @@ const ReelCard = ({
     videoRef.current.muted = true; // Always start muted (browser policy)
   }, [isDirect]);
 
+  // Load Facebook SDK and render FB video
+  useEffect(() => {
+    if (!isFB || !isActive || !fbContainerRef.current) return;
+    
+    // Load FB SDK if not already loaded
+    const loadFBSDK = () => {
+      if ((window as any).FB) {
+        renderFBVideo();
+        return;
+      }
+      if (document.getElementById('facebook-jssdk')) {
+        // SDK script exists but not loaded yet, wait
+        const checkInterval = setInterval(() => {
+          if ((window as any).FB) {
+            clearInterval(checkInterval);
+            renderFBVideo();
+          }
+        }, 200);
+        setTimeout(() => clearInterval(checkInterval), 10000);
+        return;
+      }
+      const script = document.createElement('script');
+      script.id = 'facebook-jssdk';
+      script.src = 'https://connect.facebook.net/en_US/sdk.js#xfbml=1&version=v22.0';
+      script.async = true;
+      script.defer = true;
+      script.crossOrigin = 'anonymous';
+      script.onload = () => {
+        const checkInterval = setInterval(() => {
+          if ((window as any).FB) {
+            clearInterval(checkInterval);
+            renderFBVideo();
+          }
+        }, 200);
+        setTimeout(() => clearInterval(checkInterval), 10000);
+      };
+      document.body.appendChild(script);
+    };
+
+    const renderFBVideo = () => {
+      if (!fbContainerRef.current || fbInitializedRef.current) return;
+      fbInitializedRef.current = true;
+      fbContainerRef.current.innerHTML = `<div class="fb-video" data-href="${fbCleanUrl}" data-width="auto" data-allowfullscreen="true" data-autoplay="true" data-show-text="false"></div>`;
+      (window as any).FB.XFBML.parse(fbContainerRef.current);
+    };
+
+    loadFBSDK();
+
+    return () => {
+      fbInitializedRef.current = false;
+    };
+  }, [isFB, isActive, fbCleanUrl]);
   // Handle active/inactive transitions
   useEffect(() => {
     if (!isDirect || !videoRef.current) return;
@@ -414,16 +475,29 @@ const ReelCard = ({
           onTouchStart={handleTouchStart}
           onTouchEnd={handleTouchEnd}
         >
-          {isDirect && embedUrl ? (
+          {isDirect ? (
             <video
               ref={videoRef}
-              src={embedUrl}
+              src={videoUrl}
               className="w-full h-full object-contain"
               loop
               playsInline
               muted
               preload={shouldPreload ? 'metadata' : 'none'}
             />
+          ) : isFB ? (
+            <div className="w-full h-full overflow-hidden relative flex items-center justify-center">
+              <div
+                ref={fbContainerRef}
+                className="w-full h-full flex items-center justify-center"
+                style={{ minHeight: '100%' }}
+              />
+              {!isActive && (
+                <div className="absolute inset-0 bg-black flex items-center justify-center">
+                  <img src={product.image} alt={product.name} className="w-full h-full object-cover opacity-30" />
+                </div>
+              )}
+            </div>
           ) : embedUrl ? (
             <div className="w-full h-full overflow-hidden relative">
               <iframe

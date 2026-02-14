@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Heart, MessageCircle, Bookmark, Volume2, VolumeX, X, Play, Pause, ShoppingCart, ChevronDown, Loader2, Pencil, Trash2 } from 'lucide-react';
+import { Heart, MessageCircle, Bookmark, Volume2, VolumeX, X, Play, ShoppingCart, ChevronDown, Loader2, Pencil, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useProducts } from '@/hooks/useProducts';
@@ -51,18 +51,32 @@ const extractEmbedUrl = (url: string, muted: boolean): string => {
   return url;
 };
 
+// Mute indicator overlay that auto-hides
+const MuteIndicator = ({ isMuted, show }: { isMuted: boolean; show: boolean }) => {
+  if (!show) return null;
+  return (
+    <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-30 pointer-events-none animate-fade-in">
+      <div className="w-16 h-16 rounded-full bg-black/50 backdrop-blur-sm flex items-center justify-center">
+        {isMuted ? <VolumeX size={28} className="text-white" /> : <Volume2 size={28} className="text-white" />}
+      </div>
+    </div>
+  );
+};
+
 const ReelCard = ({
   product,
   isActive,
   isMuted,
   onToggleMute,
   onViewDetails,
+  shouldPreload,
 }: {
   product: Product;
   isActive: boolean;
   isMuted: boolean;
   onToggleMute: () => void;
   onViewDetails: (product: Product) => void;
+  shouldPreload: boolean;
 }) => {
   const { isFavorite, toggleFavorite } = useFavorites();
   const { t } = useLanguage();
@@ -79,12 +93,17 @@ const ReelCard = ({
   const [likesCount, setLikesCount] = useState(0);
   const [userId, setUserId] = useState<string | null>(null);
   const [commentsRefreshKey, setCommentsRefreshKey] = useState(0);
+  const [showMuteIndicator, setShowMuteIndicator] = useState(false);
 
   const videoUrl = (product as any).videoUrl || '';
   const isDirect = isDirectVideoUrl(videoUrl);
   const embedUrl = useMemo(() => extractEmbedUrl(videoUrl, isMuted), [videoUrl, isMuted]);
   const videoRef = useRef<HTMLVideoElement>(null);
-  const iframeRef = useRef<HTMLIFrameElement>(null);
+  
+  // Gesture refs
+  const lastTapRef = useRef(0);
+  const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isLongPressRef = useRef(false);
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data: { user } }) => {
@@ -92,7 +111,7 @@ const ReelCard = ({
     });
   }, []);
 
-  // Sync muted state with video element
+  // Sync muted state with video element without restarting
   useEffect(() => {
     if (isDirect && videoRef.current) {
       videoRef.current.muted = isMuted;
@@ -231,22 +250,64 @@ const ReelCard = ({
     setCommentsRefreshKey(k => k + 1);
   };
 
-  const handleTogglePlay = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (isDirect && videoRef.current) {
-      if (isPaused) {
-        videoRef.current.play().catch(() => {});
-      } else {
+  // Gesture: single tap = mute toggle, double tap = play/pause, long press = pause
+  const handleTouchStart = () => {
+    isLongPressRef.current = false;
+    longPressTimerRef.current = setTimeout(() => {
+      isLongPressRef.current = true;
+      // Long press = pause
+      if (isDirect && videoRef.current) {
         videoRef.current.pause();
       }
-    }
-    // For embeds: toggle isPaused which controls whether iframe src is set
-    setIsPaused(!isPaused);
+      setIsPaused(true);
+    }, 500);
   };
 
-  const handleMuteClick = (e: React.MouseEvent) => {
+  const handleTouchEnd = () => {
+    if (longPressTimerRef.current) {
+      clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+    if (isLongPressRef.current) {
+      // Release from long press = resume
+      isLongPressRef.current = false;
+      if (isDirect && videoRef.current) {
+        videoRef.current.play().catch(() => {});
+      }
+      setIsPaused(false);
+      return;
+    }
+  };
+
+  const handleVideoClick = (e: React.MouseEvent) => {
     e.stopPropagation();
-    onToggleMute();
+    if (isLongPressRef.current) return;
+
+    const now = Date.now();
+    const timeSinceLastTap = now - lastTapRef.current;
+    lastTapRef.current = now;
+
+    if (timeSinceLastTap < 300) {
+      // Double tap = play/pause toggle
+      if (isDirect && videoRef.current) {
+        if (isPaused) {
+          videoRef.current.play().catch(() => {});
+        } else {
+          videoRef.current.pause();
+        }
+      }
+      setIsPaused(prev => !prev);
+    } else {
+      // Single tap (delayed to check for double tap)
+      setTimeout(() => {
+        if (Date.now() - lastTapRef.current >= 280) {
+          // Single tap = mute/unmute
+          onToggleMute();
+          setShowMuteIndicator(true);
+          setTimeout(() => setShowMuteIndicator(false), 800);
+        }
+      }, 300);
+    }
   };
 
   const renderComment = (comment: ReelComment, isReply = false) => (
@@ -300,14 +361,12 @@ const ReelCard = ({
             )}
           </div>
 
-          {/* Replies */}
           {!isReply && comment.replies && comment.replies.length > 0 && (
             <div className="mt-3 mr-4 space-y-2 border-r-2 border-border pr-3">
               {comment.replies.map((reply) => renderComment(reply, true))}
             </div>
           )}
 
-          {/* Reply input */}
           {!isReply && replyingTo === comment.id && (
             <div className="flex gap-2 mt-2">
               <Input
@@ -330,10 +389,17 @@ const ReelCard = ({
 
   return (
     <div className="relative w-full h-full bg-black snap-start snap-always flex items-center justify-center">
-      {/* 9:16 constrained container */}
       <div className="relative h-full w-full max-w-[calc(100dvh*9/16)] mx-auto">
         {/* Video area */}
-        <div className="absolute inset-0 bg-black flex items-center justify-center overflow-hidden" onClick={handleTogglePlay}>
+        <div
+          className="absolute inset-0 bg-black flex items-center justify-center overflow-hidden"
+          onClick={handleVideoClick}
+          onMouseDown={handleTouchStart}
+          onMouseUp={handleTouchEnd}
+          onMouseLeave={handleTouchEnd}
+          onTouchStart={handleTouchStart}
+          onTouchEnd={handleTouchEnd}
+        >
           {isDirect && embedUrl ? (
             <video
               ref={videoRef}
@@ -342,13 +408,12 @@ const ReelCard = ({
               loop
               muted={isMuted}
               playsInline
-              preload="auto"
+              preload={shouldPreload ? 'auto' : 'none'}
             />
           ) : embedUrl ? (
             <div className="w-full h-full overflow-hidden relative">
-              {(!isPaused && isActive) && (
+              {(!isPaused && (isActive || shouldPreload)) && (
                 <iframe
-                  ref={iframeRef}
                   src={embedUrl}
                   className="absolute border-0 pointer-events-none"
                   style={{
@@ -364,7 +429,7 @@ const ReelCard = ({
               )}
               {isPaused && (
                 <div className="absolute inset-0 bg-black flex items-center justify-center">
-                  <img src={product.image} alt={product.name} className="w-full h-full object-cover opacity-40" />
+                  <img src={product.image} alt={product.name} className="w-full h-full object-cover opacity-30" />
                 </div>
               )}
             </div>
@@ -374,79 +439,80 @@ const ReelCard = ({
               <p className="text-sm">لا يوجد فيديو</p>
             </div>
           )}
-          {/* Play/Pause overlay indicator */}
+
+          {/* Pause overlay */}
           {isPaused && (
-            <div className="absolute inset-0 flex items-center justify-center bg-black/40 pointer-events-none">
-              <div className="w-20 h-20 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center">
-                <Play size={40} className="text-white ml-1" />
+            <div className="absolute inset-0 flex items-center justify-center bg-black/30 pointer-events-none">
+              <div className="w-16 h-16 rounded-full bg-black/40 backdrop-blur-sm flex items-center justify-center">
+                <Play size={32} className="text-white/90 ml-1" />
               </div>
             </div>
           )}
+
+          {/* Mute indicator */}
+          <MuteIndicator isMuted={isMuted} show={showMuteIndicator} />
         </div>
 
-        {/* Right side actions */}
-        <div className="absolute right-3 bottom-40 flex flex-col items-center gap-4 z-20">
+        {/* Right side compact actions */}
+        <div className="absolute right-2 bottom-36 flex flex-col items-center gap-3 z-20">
           {/* Like */}
-          <button onClick={(e) => { e.stopPropagation(); handleToggleLike(); }} className="flex flex-col items-center gap-1 group">
-            <div className={`w-12 h-12 rounded-full flex items-center justify-center backdrop-blur-md transition-all duration-200 ${isLiked ? 'bg-destructive/30 scale-110' : 'bg-white/10 hover:bg-white/20'}`}>
-              <Heart size={24} className={`transition-transform duration-200 group-active:scale-125 ${isLiked ? 'text-destructive fill-destructive' : 'text-white'}`} />
+          <button onClick={(e) => { e.stopPropagation(); handleToggleLike(); }} className="flex flex-col items-center gap-0.5">
+            <div className={`w-9 h-9 rounded-full flex items-center justify-center transition-all duration-200 ${isLiked ? 'bg-destructive/20' : 'bg-black/30 backdrop-blur-sm'}`}>
+              <Heart size={18} className={`transition-transform duration-150 active:scale-125 ${isLiked ? 'text-destructive fill-destructive' : 'text-white/90'}`} />
             </div>
-            <span className="text-white text-[11px] font-semibold drop-shadow">{likesCount}</span>
+            <span className="text-white/80 text-[10px] font-medium">{likesCount || ''}</span>
           </button>
 
           {/* Comments */}
-          <button onClick={(e) => { e.stopPropagation(); setShowComments(true); }} className="flex flex-col items-center gap-1 group">
-            <div className="w-12 h-12 rounded-full flex items-center justify-center backdrop-blur-md bg-white/10 hover:bg-white/20 transition-all duration-200">
-              <MessageCircle size={24} className="text-white transition-transform duration-200 group-active:scale-125" />
+          <button onClick={(e) => { e.stopPropagation(); setShowComments(true); }} className="flex flex-col items-center gap-0.5">
+            <div className="w-9 h-9 rounded-full flex items-center justify-center bg-black/30 backdrop-blur-sm transition-all duration-200">
+              <MessageCircle size={18} className="text-white/90 active:scale-125 transition-transform duration-150" />
             </div>
-            <span className="text-white text-[11px] font-semibold drop-shadow">{comments.length}</span>
+            <span className="text-white/80 text-[10px] font-medium">{comments.length || ''}</span>
           </button>
 
           {/* Bookmark */}
-          <button onClick={(e) => { e.stopPropagation(); toggleFavorite(product.id); }} className="flex flex-col items-center gap-1 group">
-            <div className={`w-12 h-12 rounded-full flex items-center justify-center backdrop-blur-md transition-all duration-200 ${isFavorite(product.id) ? 'bg-primary/30 scale-110' : 'bg-white/10 hover:bg-white/20'}`}>
-              <Bookmark size={24} className={`transition-transform duration-200 group-active:scale-125 ${isFavorite(product.id) ? 'text-primary fill-primary' : 'text-white'}`} />
+          <button onClick={(e) => { e.stopPropagation(); toggleFavorite(product.id); }} className="flex flex-col items-center gap-0.5">
+            <div className={`w-9 h-9 rounded-full flex items-center justify-center transition-all duration-200 ${isFavorite(product.id) ? 'bg-primary/20' : 'bg-black/30 backdrop-blur-sm'}`}>
+              <Bookmark size={18} className={`transition-transform duration-150 active:scale-125 ${isFavorite(product.id) ? 'text-primary fill-primary' : 'text-white/90'}`} />
             </div>
           </button>
 
-          {/* Play/Pause */}
-          <button onClick={handleTogglePlay} className="flex flex-col items-center gap-1 group">
-            <div className="w-12 h-12 rounded-full flex items-center justify-center backdrop-blur-md bg-white/10 hover:bg-white/20 transition-all duration-200">
-              {isPaused ? <Play size={24} className="text-white ml-0.5" /> : <Pause size={24} className="text-white" />}
-            </div>
-          </button>
-
-          {/* Mute */}
-          <button onClick={handleMuteClick} className="flex flex-col items-center gap-1 group">
-            <div className="w-12 h-12 rounded-full flex items-center justify-center backdrop-blur-md bg-white/10 hover:bg-white/20 transition-all duration-200">
-              {isMuted ? <VolumeX size={24} className="text-white" /> : <Volume2 size={24} className="text-white" />}
+          {/* Mute indicator small */}
+          <button onClick={(e) => { e.stopPropagation(); onToggleMute(); }} className="flex flex-col items-center gap-0.5">
+            <div className="w-9 h-9 rounded-full flex items-center justify-center bg-black/30 backdrop-blur-sm transition-all duration-200">
+              {isMuted ? <VolumeX size={18} className="text-white/90" /> : <Volume2 size={18} className="text-white/90" />}
             </div>
           </button>
         </div>
 
-        {/* Bottom product card - solid bg to hide embed buttons underneath */}
-        <div className="absolute bottom-0 left-0 right-0 z-20 p-4 pb-6 bg-gradient-to-t from-black via-black/90 to-transparent" style={{ minHeight: '120px' }}>
-        <div className="flex items-end gap-3">
-          <img
-            src={product.image}
-            alt={product.name}
-            className="w-14 h-14 rounded-xl object-cover border-2 border-white/30 flex-shrink-0"
-          />
-          <div className="flex-1 min-w-0">
-            <h3 className="text-white font-bold text-sm truncate">{product.name}</h3>
-            <p className="text-white/80 text-lg font-bold">{product.price.toLocaleString()} {t('currency')}</p>
+        {/* Bottom product card */}
+        <div className="absolute bottom-0 left-0 right-0 z-20">
+          {/* Solid cover strip to hide iframe controls */}
+          <div className="absolute bottom-0 left-0 right-0 h-28 bg-black" />
+          {/* Gradient overlay */}
+          <div className="relative px-4 pb-5 pt-16 bg-gradient-to-t from-black via-black/95 to-transparent">
+            <div className="flex items-end gap-3">
+              <img
+                src={product.image}
+                alt={product.name}
+                className="w-12 h-12 rounded-lg object-cover border border-white/20 flex-shrink-0"
+              />
+              <div className="flex-1 min-w-0">
+                <h3 className="text-white font-bold text-sm truncate">{product.name}</h3>
+                <p className="text-white/70 text-base font-bold">{product.price.toLocaleString()} {t('currency')}</p>
+              </div>
+              <Button
+                size="sm"
+                onClick={(e) => { e.stopPropagation(); onViewDetails(product); }}
+                className="gap-1.5 flex-shrink-0 rounded-full text-xs h-8 px-3"
+              >
+                <ShoppingCart size={14} />
+                التفاصيل
+              </Button>
+            </div>
           </div>
-          <Button
-            size="sm"
-            onClick={(e) => { e.stopPropagation(); onViewDetails(product); }}
-            className="gap-1.5 flex-shrink-0"
-            style={{ borderRadius: '20px' }}
-          >
-            <ShoppingCart size={16} />
-            التفاصيل
-          </Button>
         </div>
-      </div>
 
         {/* Comments Sheet */}
         {showComments && (
@@ -549,8 +615,9 @@ const Reels = () => {
                 product={product}
                 isActive={index === activeIndex}
                 isMuted={isMuted}
-                onToggleMute={() => setIsMuted(!isMuted)}
+                onToggleMute={() => setIsMuted(prev => !prev)}
                 onViewDetails={handleViewDetails}
+                shouldPreload={Math.abs(index - activeIndex) <= 2}
               />
             </div>
           ))}

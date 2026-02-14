@@ -311,6 +311,9 @@ const ReelCard = ({
     }
   }, []);
 
+  // Track pending mute toggle to revert on double-tap
+  const pendingMuteRef = useRef(false);
+
   const handleVideoClick = useCallback((e: React.MouseEvent | React.TouchEvent) => {
     if (isLongPressRef.current) return;
 
@@ -320,14 +323,20 @@ const ReelCard = ({
 
     if (timeSinceLastTap < 300) {
       // Double tap = play/pause toggle
+      // Revert the mute toggle that happened on first tap
+      if (pendingMuteRef.current) {
+        pendingMuteRef.current = false;
+        toggleMuteDirect(); // undo the first tap's mute toggle
+      }
       setIsPaused(prev => !prev);
     } else {
-      // Single tap = mute/unmute (direct call satisfies browser policy)
+      // Single tap = mute/unmute IMMEDIATELY (must be synchronous for browser policy)
+      toggleMuteDirect();
+      pendingMuteRef.current = true;
+      // Clear the pending flag after double-tap window
       setTimeout(() => {
-        if (Date.now() - lastTapRef.current >= 280) {
-          toggleMuteDirect();
-        }
-      }, 300);
+        pendingMuteRef.current = false;
+      }, 350);
     }
   }, [toggleMuteDirect]);
 

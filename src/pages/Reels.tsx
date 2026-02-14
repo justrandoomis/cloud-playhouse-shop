@@ -34,7 +34,7 @@ const extractEmbedUrl = (url: string): string => {
   if (isDirectVideoUrl(url)) return url;
   if (url.includes('facebook.com') || url.includes('fb.watch')) {
     const encoded = encodeURIComponent(url);
-    return `https://www.facebook.com/plugins/video.php?href=${encoded}&show_text=0&autoplay=1&mute=0&allowfullscreen=1`;
+    return `https://www.facebook.com/plugins/video.php?href=${encoded}&show_text=false&autoplay=true&mute=false&width=560&height=1000`;
   }
   if (url.includes('instagram.com')) {
     const match = url.match(/\/(reel|p)\/([^/?]+)/);
@@ -111,28 +111,35 @@ const ReelCard = ({
     });
   }, []);
 
-  // Sync muted state imperatively via ref (React has a bug with the muted JSX attribute)
-  useEffect(() => {
-    if (videoRef.current) {
-      videoRef.current.muted = isMuted;
-    }
-  }, [isMuted]);
-
-  // Handle play/pause based on isActive - use ref to avoid restarting
+  // When becoming active: sync muted + play. When inactive: pause + force mute
   useEffect(() => {
     if (!isDirect || !videoRef.current) return;
-    const v = videoRef.current;
-    if (isActive && !isPaused) {
-      // Only play if paused, don't restart
-      if (v.paused) {
-        v.play().catch(() => {});
-      }
+    if (!isActive) {
+      videoRef.current.pause();
+      videoRef.current.muted = true;
     } else {
-      if (!v.paused) {
-        v.pause();
+      videoRef.current.muted = isMuted;
+      if (!isPaused) {
+        videoRef.current.play().catch(() => {});
       }
     }
-  }, [isActive, isPaused, isDirect]);
+  }, [isActive]);
+
+  // Sync muted for active video only (won't restart since we only touch .muted property)
+  useEffect(() => {
+    if (!isDirect || !videoRef.current || !isActive) return;
+    videoRef.current.muted = isMuted;
+  }, [isMuted]);
+
+  // Play/pause toggle for active video only (won't restart, just .play()/.pause())
+  useEffect(() => {
+    if (!isDirect || !videoRef.current || !isActive) return;
+    if (isPaused) {
+      videoRef.current.pause();
+    } else {
+      videoRef.current.play().catch(() => {});
+    }
+  }, [isPaused]);
 
   // Fetch likes
   useEffect(() => {
@@ -391,35 +398,31 @@ const ReelCard = ({
         >
           {isDirect && embedUrl ? (
             <video
-              ref={(el) => {
-                videoRef.current = el;
-                if (el) el.muted = isMuted;
-              }}
+              ref={videoRef}
               src={embedUrl}
               className="w-full h-full object-contain"
               loop
               playsInline
+              muted
               preload={shouldPreload ? 'metadata' : 'none'}
             />
           ) : embedUrl ? (
             <div className="w-full h-full overflow-hidden relative">
-              {isActive && (
-                <iframe
-                  key={embedUrl}
-                  src={embedUrl}
-                  className="absolute border-0 pointer-events-none"
-                  style={{
-                    top: '-80px',
-                    left: '-20px',
-                    width: 'calc(100% + 40px)',
-                    height: 'calc(100% + 160px)',
-                    display: isPaused ? 'none' : 'block',
-                  }}
-                  allow="autoplay; encrypted-media; fullscreen"
-                  allowFullScreen
-                  referrerPolicy="no-referrer-when-downgrade"
-                />
-              )}
+              <iframe
+                src={isActive ? embedUrl : ''}
+                className="absolute border-0"
+                style={{
+                  top: '-80px',
+                  left: '-20px',
+                  width: 'calc(100% + 40px)',
+                  height: 'calc(100% + 160px)',
+                  pointerEvents: 'none',
+                  visibility: (isActive && !isPaused) ? 'visible' : 'hidden',
+                }}
+                allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+                allowFullScreen
+                referrerPolicy="no-referrer-when-downgrade"
+              />
               {(!isActive || isPaused) && (
                 <div className="absolute inset-0 bg-black flex items-center justify-center">
                   <img src={product.image} alt={product.name} className="w-full h-full object-cover opacity-30" />

@@ -111,12 +111,12 @@ const ReelCard = ({
     });
   }, []);
 
-  // Sync muted state with video element without restarting
+  // Sync muted state with video element imperatively (no re-render restart)
   useEffect(() => {
-    if (isDirect && videoRef.current) {
+    if (videoRef.current) {
       videoRef.current.muted = isMuted;
     }
-  }, [isMuted, isDirect]);
+  }, [isMuted]);
 
   // Handle play/pause based on isActive
   useEffect(() => {
@@ -406,14 +406,15 @@ const ReelCard = ({
               src={embedUrl}
               className="w-full h-full object-contain"
               loop
-              muted={isMuted}
+              muted
               playsInline
               preload={shouldPreload ? 'metadata' : 'none'}
             />
           ) : embedUrl ? (
             <div className="w-full h-full overflow-hidden relative">
-              {isActive && !isPaused && (
+              {isActive && (
                 <iframe
+                  key={embedUrl}
                   src={embedUrl}
                   className="absolute border-0 pointer-events-none"
                   style={{
@@ -421,6 +422,7 @@ const ReelCard = ({
                     left: '-20px',
                     width: 'calc(100% + 40px)',
                     height: 'calc(100% + 160px)',
+                    display: isPaused ? 'none' : 'block',
                   }}
                   allow="autoplay; encrypted-media; fullscreen"
                   allowFullScreen
@@ -456,7 +458,7 @@ const ReelCard = ({
         {/* Right side compact actions */}
         <div className="absolute right-2 bottom-36 flex flex-col items-center gap-3 z-20">
           {/* Like */}
-          <button onClick={(e) => { e.stopPropagation(); handleToggleLike(); }} className="flex flex-col items-center gap-0.5">
+          <button onMouseDown={(e) => e.stopPropagation()} onTouchStart={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); handleToggleLike(); }} className="flex flex-col items-center gap-0.5">
             <div className={`w-9 h-9 rounded-full flex items-center justify-center transition-all duration-200 ${isLiked ? 'bg-destructive/20' : 'bg-black/30 backdrop-blur-sm'}`}>
               <Heart size={18} className={`transition-transform duration-150 active:scale-125 ${isLiked ? 'text-destructive fill-destructive' : 'text-white/90'}`} />
             </div>
@@ -464,7 +466,7 @@ const ReelCard = ({
           </button>
 
           {/* Comments */}
-          <button onClick={(e) => { e.stopPropagation(); setShowComments(true); }} className="flex flex-col items-center gap-0.5">
+          <button onMouseDown={(e) => e.stopPropagation()} onTouchStart={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); setShowComments(true); }} className="flex flex-col items-center gap-0.5">
             <div className="w-9 h-9 rounded-full flex items-center justify-center bg-black/30 backdrop-blur-sm transition-all duration-200">
               <MessageCircle size={18} className="text-white/90 active:scale-125 transition-transform duration-150" />
             </div>
@@ -472,14 +474,14 @@ const ReelCard = ({
           </button>
 
           {/* Bookmark */}
-          <button onClick={(e) => { e.stopPropagation(); toggleFavorite(product.id); }} className="flex flex-col items-center gap-0.5">
+          <button onMouseDown={(e) => e.stopPropagation()} onTouchStart={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); toggleFavorite(product.id); }} className="flex flex-col items-center gap-0.5">
             <div className={`w-9 h-9 rounded-full flex items-center justify-center transition-all duration-200 ${isFavorite(product.id) ? 'bg-primary/20' : 'bg-black/30 backdrop-blur-sm'}`}>
               <Bookmark size={18} className={`transition-transform duration-150 active:scale-125 ${isFavorite(product.id) ? 'text-primary fill-primary' : 'text-white/90'}`} />
             </div>
           </button>
 
-          {/* Mute indicator small */}
-          <button onClick={(e) => { e.stopPropagation(); onToggleMute(); }} className="flex flex-col items-center gap-0.5">
+          {/* Mute button */}
+          <button onMouseDown={(e) => e.stopPropagation()} onTouchStart={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); onToggleMute(); setShowMuteIndicator(true); setTimeout(() => setShowMuteIndicator(false), 800); }} className="flex flex-col items-center gap-0.5">
             <div className="w-9 h-9 rounded-full flex items-center justify-center bg-black/30 backdrop-blur-sm transition-all duration-200">
               {isMuted ? <VolumeX size={18} className="text-white/90" /> : <Volume2 size={18} className="text-white/90" />}
             </div>

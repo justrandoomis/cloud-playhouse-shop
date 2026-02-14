@@ -35,9 +35,8 @@ const isFacebookUrl = (url: string): boolean => {
 };
 
 const getFacebookEmbedUrl = (url: string): string => {
-  const cleanUrl = url.split('?')[0];
-  const encoded = encodeURIComponent(cleanUrl);
-  return `https://www.facebook.com/plugins/video.php?href=${encoded}&show_text=false&autoplay=true`;
+  const encoded = encodeURIComponent(url);
+  return `https://www.facebook.com/plugins/video.php?href=${encoded}&show_text=false&autoplay=true&mute=0`;
 };
 
 const extractEmbedUrl = (url: string): string => {
@@ -124,26 +123,29 @@ const ReelCard = ({
     });
   }, []);
 
-  // Initialize video muted state on mount
-  useEffect(() => {
-    if (!isDirect || !videoRef.current) return;
-    videoRef.current.muted = true; // Always start muted (browser policy)
-  }, [isDirect]);
+  // Track if interaction came from touch to prevent duplicate mouse events
+  const isTouchDeviceRef = useRef(false);
 
   // Handle active/inactive transitions
   useEffect(() => {
     if (!isDirect || !videoRef.current) return;
     if (!isActive) {
       videoRef.current.pause();
-      videoRef.current.muted = true; // Force mute inactive videos
+      videoRef.current.muted = true;
     } else {
-      // When becoming active, sync muted state and play
       videoRef.current.muted = isMuted;
       if (!isPaused) {
-        videoRef.current.play().catch(() => {});
+        videoRef.current.play().catch(() => {
+          // Autoplay blocked - try muted
+          if (videoRef.current) {
+            videoRef.current.muted = true;
+            onDirectMute(true);
+            videoRef.current.play().catch(() => {});
+          }
+        });
       }
     }
-  }, [isActive]);
+  }, [isActive, isDirect]);
 
   // Handle pause/play toggle - only for active video
   useEffect(() => {
@@ -291,7 +293,10 @@ const ReelCard = ({
   };
 
   // Gesture: single tap = mute toggle, double tap = play/pause, long press = pause
+  const singleTapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   const handleTouchStart = useCallback(() => {
+    isTouchDeviceRef.current = true;
     isLongPressRef.current = false;
     longPressTimerRef.current = setTimeout(() => {
       isLongPressRef.current = true;
@@ -307,14 +312,14 @@ const ReelCard = ({
     if (isLongPressRef.current) {
       isLongPressRef.current = false;
       setIsPaused(false);
-      return;
     }
   }, []);
 
-  // Track pending mute toggle to revert on double-tap
-  const pendingMuteRef = useRef(false);
-
   const handleVideoClick = useCallback((e: React.MouseEvent | React.TouchEvent) => {
+    // On touch devices, ignore mouse-originated clicks (they fire after touch events)
+    if ('nativeEvent' in e && e.nativeEvent instanceof MouseEvent && isTouchDeviceRef.current) {
+      return;
+    }
     if (isLongPressRef.current) return;
 
     const now = Date.now();
@@ -323,19 +328,19 @@ const ReelCard = ({
 
     if (timeSinceLastTap < 300) {
       // Double tap = play/pause toggle
-      // Revert the mute toggle that happened on first tap
-      if (pendingMuteRef.current) {
-        pendingMuteRef.current = false;
-        toggleMuteDirect(); // undo the first tap's mute toggle
+      // Cancel pending single tap (mute toggle)
+      if (singleTapTimerRef.current) {
+        clearTimeout(singleTapTimerRef.current);
+        singleTapTimerRef.current = null;
       }
       setIsPaused(prev => !prev);
     } else {
-      // Single tap = mute/unmute IMMEDIATELY (must be synchronous for browser policy)
+      // Wait to see if it's a double tap before toggling mute
+      // But we must call toggleMuteDirect synchronously for browser policy
+      // So toggle now, and revert if double tap happens
       toggleMuteDirect();
-      pendingMuteRef.current = true;
-      // Clear the pending flag after double-tap window
-      setTimeout(() => {
-        pendingMuteRef.current = false;
+      singleTapTimerRef.current = setTimeout(() => {
+        singleTapTimerRef.current = null;
       }, 350);
     }
   }, [toggleMuteDirect]);
@@ -424,9 +429,6 @@ const ReelCard = ({
         <div
           className="absolute inset-0 bg-black flex items-center justify-center overflow-hidden"
           onClick={handleVideoClick}
-          onMouseDown={handleTouchStart}
-          onMouseUp={handleTouchEnd}
-          onMouseLeave={handleTouchEnd}
           onTouchStart={handleTouchStart}
           onTouchEnd={handleTouchEnd}
         >

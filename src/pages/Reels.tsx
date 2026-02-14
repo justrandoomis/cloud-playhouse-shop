@@ -33,8 +33,8 @@ const extractEmbedUrl = (url: string): string => {
   if (!url) return '';
   if (isDirectVideoUrl(url)) return url;
   if (url.includes('facebook.com') || url.includes('fb.watch')) {
-    // Use autoplay=true, mute handled separately - don't change URL on mute toggle
-    return `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(url)}&show_text=false&autoplay=true&mute=1&width=560`;
+    const encoded = encodeURIComponent(url);
+    return `https://www.facebook.com/plugins/video.php?href=${encoded}&show_text=0&autoplay=1&mute=0&allowfullscreen=1`;
   }
   if (url.includes('instagram.com')) {
     const match = url.match(/\/(reel|p)\/([^/?]+)/);
@@ -111,20 +111,26 @@ const ReelCard = ({
     });
   }, []);
 
-  // Sync muted state with video element imperatively (no re-render restart)
+  // Sync muted state imperatively via ref (React has a bug with the muted JSX attribute)
   useEffect(() => {
     if (videoRef.current) {
       videoRef.current.muted = isMuted;
     }
   }, [isMuted]);
 
-  // Handle play/pause based on isActive
+  // Handle play/pause based on isActive - use ref to avoid restarting
   useEffect(() => {
     if (!isDirect || !videoRef.current) return;
+    const v = videoRef.current;
     if (isActive && !isPaused) {
-      videoRef.current.play().catch(() => {});
+      // Only play if paused, don't restart
+      if (v.paused) {
+        v.play().catch(() => {});
+      }
     } else {
-      videoRef.current.pause();
+      if (!v.paused) {
+        v.pause();
+      }
     }
   }, [isActive, isPaused, isDirect]);
 
@@ -251,36 +257,27 @@ const ReelCard = ({
   };
 
   // Gesture: single tap = mute toggle, double tap = play/pause, long press = pause
-  const handleTouchStart = () => {
+  const handleTouchStart = useCallback(() => {
     isLongPressRef.current = false;
     longPressTimerRef.current = setTimeout(() => {
       isLongPressRef.current = true;
-      // Long press = pause
-      if (isDirect && videoRef.current) {
-        videoRef.current.pause();
-      }
       setIsPaused(true);
     }, 500);
-  };
+  }, []);
 
-  const handleTouchEnd = () => {
+  const handleTouchEnd = useCallback(() => {
     if (longPressTimerRef.current) {
       clearTimeout(longPressTimerRef.current);
       longPressTimerRef.current = null;
     }
     if (isLongPressRef.current) {
-      // Release from long press = resume
       isLongPressRef.current = false;
-      if (isDirect && videoRef.current) {
-        videoRef.current.play().catch(() => {});
-      }
       setIsPaused(false);
       return;
     }
-  };
+  }, []);
 
-  const handleVideoClick = (e: React.MouseEvent) => {
-    e.stopPropagation();
+  const handleVideoClick = useCallback((e: React.MouseEvent | React.TouchEvent) => {
     if (isLongPressRef.current) return;
 
     const now = Date.now();
@@ -289,26 +286,18 @@ const ReelCard = ({
 
     if (timeSinceLastTap < 300) {
       // Double tap = play/pause toggle
-      if (isDirect && videoRef.current) {
-        if (isPaused) {
-          videoRef.current.play().catch(() => {});
-        } else {
-          videoRef.current.pause();
-        }
-      }
       setIsPaused(prev => !prev);
     } else {
       // Single tap (delayed to check for double tap)
       setTimeout(() => {
         if (Date.now() - lastTapRef.current >= 280) {
-          // Single tap = mute/unmute
           onToggleMute();
           setShowMuteIndicator(true);
           setTimeout(() => setShowMuteIndicator(false), 800);
         }
       }, 300);
     }
-  };
+  }, [onToggleMute]);
 
   const renderComment = (comment: ReelComment, isReply = false) => (
     <div key={comment.id} className={isReply ? "flex gap-2" : "space-y-2"}>
@@ -402,11 +391,13 @@ const ReelCard = ({
         >
           {isDirect && embedUrl ? (
             <video
-              ref={videoRef}
+              ref={(el) => {
+                videoRef.current = el;
+                if (el) el.muted = isMuted;
+              }}
               src={embedUrl}
               className="w-full h-full object-contain"
               loop
-              muted
               playsInline
               preload={shouldPreload ? 'metadata' : 'none'}
             />

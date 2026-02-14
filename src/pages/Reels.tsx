@@ -22,6 +22,7 @@ interface ReelComment {
   replies?: ReelComment[];
 }
 
+// Detect video type
 const isDirectVideoUrl = (url: string): boolean => {
   if (!url) return false;
   const videoExts = ['.mp4', '.webm', '.ogg', '.mov'];
@@ -34,24 +35,26 @@ const isFacebookUrl = (url: string): boolean => {
   return url.includes('facebook.com') || url.includes('fb.watch');
 };
 
+const isYouTubeUrl = (url: string): boolean => {
+  if (!url) return false;
+  return url.includes('youtube.com') || url.includes('youtu.be');
+};
+
+const getYouTubeVideoId = (url: string): string | null => {
+  const match = url.match(/(?:v=|youtu\.be\/)([^&?#]+)/);
+  return match ? match[1] : null;
+};
+
 const getFacebookEmbedUrl = (url: string): string => {
   const encoded = encodeURIComponent(url);
   return `https://www.facebook.com/plugins/video.php?href=${encoded}&show_text=false&autoplay=true&mute=0`;
 };
 
-const extractEmbedUrl = (url: string): string => {
+const getGenericEmbedUrl = (url: string): string => {
   if (!url) return '';
-  if (isDirectVideoUrl(url)) return url;
-  if (isFacebookUrl(url)) {
-    return getFacebookEmbedUrl(url);
-  }
   if (url.includes('instagram.com')) {
     const match = url.match(/\/(reel|p)\/([^/?]+)/);
     if (match) return `https://www.instagram.com/${match[1]}/${match[2]}/embed/`;
-  }
-  if (url.includes('youtube.com') || url.includes('youtu.be')) {
-    const match = url.match(/(?:v=|youtu\.be\/)([^&?]+)/);
-    if (match) return `https://www.youtube.com/embed/${match[1]}?autoplay=1&mute=1&controls=0&modestbranding=1&rel=0&showinfo=0&iv_load_policy=3&loop=1`;
   }
   if (url.includes('tiktok.com')) {
     const match = url.match(/video\/(\d+)/);
@@ -60,13 +63,51 @@ const extractEmbedUrl = (url: string): string => {
   return url;
 };
 
-// Mute indicator overlay that auto-hides
+// Load YouTube IFrame API once
+let ytApiLoaded = false;
+let ytApiReady = false;
+const ytReadyCallbacks: (() => void)[] = [];
+
+const loadYouTubeApi = () => {
+  if (ytApiReady) return Promise.resolve();
+  if (ytApiLoaded) {
+    return new Promise<void>(resolve => {
+      ytReadyCallbacks.push(resolve);
+    });
+  }
+  ytApiLoaded = true;
+  return new Promise<void>(resolve => {
+    ytReadyCallbacks.push(resolve);
+    const tag = document.createElement('script');
+    tag.src = 'https://www.youtube.com/iframe_api';
+    document.head.appendChild(tag);
+    (window as any).onYouTubeIframeAPIReady = () => {
+      ytApiReady = true;
+      ytReadyCallbacks.forEach(cb => cb());
+      ytReadyCallbacks.length = 0;
+    };
+  });
+};
+
+// Mute indicator overlay
 const MuteIndicator = ({ isMuted, show }: { isMuted: boolean; show: boolean }) => {
   if (!show) return null;
   return (
     <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-30 pointer-events-none animate-fade-in">
       <div className="w-16 h-16 rounded-full bg-black/50 backdrop-blur-sm flex items-center justify-center">
         {isMuted ? <VolumeX size={28} className="text-white" /> : <Volume2 size={28} className="text-white" />}
+      </div>
+    </div>
+  );
+};
+
+// Pause indicator overlay
+const PauseIndicator = ({ isPaused }: { isPaused: boolean }) => {
+  if (!isPaused) return null;
+  return (
+    <div className="absolute inset-0 flex items-center justify-center bg-black/30 pointer-events-none z-20">
+      <div className="w-16 h-16 rounded-full bg-black/40 backdrop-blur-sm flex items-center justify-center">
+        <Play size={32} className="text-white/90 ml-1" />
       </div>
     </div>
   );
@@ -109,13 +150,19 @@ const ReelCard = ({
   const videoUrl = (product as any).videoUrl || '';
   const isDirect = isDirectVideoUrl(videoUrl);
   const isFB = isFacebookUrl(videoUrl);
-  const embedUrl = useMemo(() => extractEmbedUrl(videoUrl), [videoUrl]);
+  const isYT = isYouTubeUrl(videoUrl);
+  const ytVideoId = isYT ? getYouTubeVideoId(videoUrl) : null;
+
   const videoRef = useRef<HTMLVideoElement>(null);
-  
+  const ytPlayerRef = useRef<any>(null);
+  const ytContainerRef = useRef<HTMLDivElement>(null);
+  const ytPlayerReadyRef = useRef(false);
+
   // Gesture refs
   const lastTapRef = useRef(0);
   const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isLongPressRef = useRef(false);
+  const doubleTapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data: { user } }) => {
@@ -123,10 +170,83 @@ const ReelCard = ({
     });
   }, []);
 
-  // Track if interaction came from touch to prevent duplicate mouse events
-  const isTouchDeviceRef = useRef(false);
+  // === YouTube IFrame API Player ===
+  useEffect(() => {
+    if (!isYT || !ytVideoId || !ytContainerRef.current) return;
 
-  // Handle active/inactive transitions
+    let player: any = null;
+    const containerId = `yt-player-${product.id}`;
+    
+    // Ensure container has the ID
+    if (ytContainerRef.current) {
+      ytContainerRef.current.id = containerId;
+    }
+
+    loadYouTubeApi().then(() => {
+      if (!ytContainerRef.current) return;
+      
+      player = new (window as any).YT.Player(containerId, {
+        videoId: ytVideoId,
+        playerVars: {
+          autoplay: 0,
+          controls: 0,
+          modestbranding: 1,
+          rel: 0,
+          showinfo: 0,
+          iv_load_policy: 3,
+          loop: 1,
+          playlist: ytVideoId, // Required for loop to work
+          playsinline: 1,
+          mute: 1, // Start muted for autoplay policy
+          origin: window.location.origin,
+        },
+        events: {
+          onReady: () => {
+            ytPlayerRef.current = player;
+            ytPlayerReadyRef.current = true;
+            // If this reel is active, start playing
+            if (isActive) {
+              player.playVideo();
+              if (!isMuted) {
+                player.unMute();
+                player.setVolume(100);
+              }
+            }
+          },
+        },
+      });
+    });
+
+    return () => {
+      ytPlayerReadyRef.current = false;
+      if (player && typeof player.destroy === 'function') {
+        try { player.destroy(); } catch {}
+      }
+      ytPlayerRef.current = null;
+    };
+  }, [isYT, ytVideoId, product.id]);
+
+  // === Handle active/inactive for YouTube ===
+  useEffect(() => {
+    if (!isYT || !ytPlayerReadyRef.current || !ytPlayerRef.current) return;
+    const player = ytPlayerRef.current;
+    try {
+      if (isActive) {
+        player.playVideo();
+        if (isMuted) {
+          player.mute();
+        } else {
+          player.unMute();
+          player.setVolume(100);
+        }
+      } else {
+        player.pauseVideo();
+        player.mute();
+      }
+    } catch {}
+  }, [isActive, isYT]);
+
+  // === Handle active/inactive for direct video ===
   useEffect(() => {
     if (!isDirect || !videoRef.current) return;
     if (!isActive) {
@@ -136,7 +256,6 @@ const ReelCard = ({
       videoRef.current.muted = isMuted;
       if (!isPaused) {
         videoRef.current.play().catch(() => {
-          // Autoplay blocked - try muted
           if (videoRef.current) {
             videoRef.current.muted = true;
             onDirectMute(true);
@@ -147,7 +266,7 @@ const ReelCard = ({
     }
   }, [isActive, isDirect]);
 
-  // Handle pause/play toggle - only for active video
+  // === Handle pause/play for direct video ===
   useEffect(() => {
     if (!isDirect || !videoRef.current || !isActive) return;
     if (isPaused) {
@@ -155,22 +274,46 @@ const ReelCard = ({
     } else {
       videoRef.current.play().catch(() => {});
     }
-  }, [isPaused]);
+  }, [isPaused, isDirect, isActive]);
 
-  // Direct mute toggle - called from click handlers (satisfies browser autoplay policy)
-  const toggleMuteDirect = useCallback(() => {
+  // === Handle pause/play for YouTube ===
+  useEffect(() => {
+    if (!isYT || !ytPlayerReadyRef.current || !ytPlayerRef.current || !isActive) return;
+    try {
+      if (isPaused) {
+        ytPlayerRef.current.pauseVideo();
+      } else {
+        ytPlayerRef.current.playVideo();
+      }
+    } catch {}
+  }, [isPaused, isYT, isActive]);
+
+  // === Toggle mute (works for both direct and YouTube) ===
+  const toggleMute = useCallback(() => {
     if (isDirect && videoRef.current) {
       const newMuted = !videoRef.current.muted;
       videoRef.current.muted = newMuted;
       onDirectMute(newMuted);
+    } else if (isYT && ytPlayerReadyRef.current && ytPlayerRef.current) {
+      try {
+        const player = ytPlayerRef.current;
+        if (player.isMuted()) {
+          player.unMute();
+          player.setVolume(100);
+          onDirectMute(false);
+        } else {
+          player.mute();
+          onDirectMute(true);
+        }
+      } catch {}
     } else {
       onToggleMute();
     }
     setShowMuteIndicator(true);
     setTimeout(() => setShowMuteIndicator(false), 800);
-  }, [isDirect, onDirectMute, onToggleMute]);
+  }, [isDirect, isYT, onDirectMute, onToggleMute]);
 
-  // Fetch likes
+  // === Fetch likes ===
   useEffect(() => {
     const fetchLikes = async () => {
       const { count } = await supabase
@@ -192,7 +335,7 @@ const ReelCard = ({
     fetchLikes();
   }, [product.id, userId]);
 
-  // Fetch comments
+  // === Fetch comments ===
   const fetchComments = useCallback(async () => {
     const { data } = await supabase
       .from('reels_comments' as any)
@@ -292,11 +435,9 @@ const ReelCard = ({
     setCommentsRefreshKey(k => k + 1);
   };
 
-  // Gesture: single tap = mute toggle, double tap = play/pause, long press = pause
-  const singleTapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const handleTouchStart = useCallback(() => {
-    isTouchDeviceRef.current = true;
+  // === Gestures: single tap = mute, double tap = play/pause, long press = temp pause ===
+  const handleTouchStart = useCallback((e: React.TouchEvent) => {
+    e.stopPropagation();
     isLongPressRef.current = false;
     longPressTimerRef.current = setTimeout(() => {
       isLongPressRef.current = true;
@@ -304,7 +445,8 @@ const ReelCard = ({
     }, 500);
   }, []);
 
-  const handleTouchEnd = useCallback(() => {
+  const handleTouchEnd = useCallback((e: React.TouchEvent) => {
+    e.stopPropagation();
     if (longPressTimerRef.current) {
       clearTimeout(longPressTimerRef.current);
       longPressTimerRef.current = null;
@@ -315,11 +457,9 @@ const ReelCard = ({
     }
   }, []);
 
-  const handleVideoClick = useCallback((e: React.MouseEvent | React.TouchEvent) => {
-    // On touch devices, ignore mouse-originated clicks (they fire after touch events)
-    if ('nativeEvent' in e && e.nativeEvent instanceof MouseEvent && isTouchDeviceRef.current) {
-      return;
-    }
+  const handleOverlayTap = useCallback((e: React.MouseEvent) => {
+    e.stopPropagation();
+    e.preventDefault();
     if (isLongPressRef.current) return;
 
     const now = Date.now();
@@ -327,23 +467,24 @@ const ReelCard = ({
     lastTapRef.current = now;
 
     if (timeSinceLastTap < 300) {
-      // Double tap = play/pause toggle
-      // Cancel pending single tap (mute toggle)
-      if (singleTapTimerRef.current) {
-        clearTimeout(singleTapTimerRef.current);
-        singleTapTimerRef.current = null;
+      // Double tap = play/pause
+      if (doubleTapTimerRef.current) {
+        clearTimeout(doubleTapTimerRef.current);
+        doubleTapTimerRef.current = null;
       }
+      // Undo the mute toggle from first tap
+      toggleMute();
+      // Toggle pause
       setIsPaused(prev => !prev);
     } else {
-      // Wait to see if it's a double tap before toggling mute
-      // But we must call toggleMuteDirect synchronously for browser policy
-      // So toggle now, and revert if double tap happens
-      toggleMuteDirect();
-      singleTapTimerRef.current = setTimeout(() => {
-        singleTapTimerRef.current = null;
+      // Single tap = mute/unmute (immediate for browser policy)
+      toggleMute();
+      // Set timer - if double tap comes, it will undo this
+      doubleTapTimerRef.current = setTimeout(() => {
+        doubleTapTimerRef.current = null;
       }, 350);
     }
-  }, [toggleMuteDirect]);
+  }, [toggleMute]);
 
   const renderComment = (comment: ReelComment, isReply = false) => (
     <div key={comment.id} className={isReply ? "flex gap-2" : "space-y-2"}>
@@ -422,43 +563,68 @@ const ReelCard = ({
     </div>
   );
 
+  // Determine embed URL for non-YT, non-direct, non-FB
+  const genericEmbedUrl = useMemo(() => {
+    if (isDirect || isYT || isFB) return '';
+    return getGenericEmbedUrl(videoUrl);
+  }, [videoUrl, isDirect, isYT, isFB]);
+
+  const fbEmbedUrl = useMemo(() => {
+    if (!isFB) return '';
+    return getFacebookEmbedUrl(videoUrl);
+  }, [videoUrl, isFB]);
+
   return (
     <div className="relative w-full h-full bg-black snap-start snap-always flex items-center justify-center">
       <div className="relative h-full w-full max-w-[calc(100dvh*9/16)] mx-auto">
-        {/* Video area */}
-        <div
-          className="absolute inset-0 bg-black flex items-center justify-center overflow-hidden"
-          onClick={handleVideoClick}
-          onTouchStart={handleTouchStart}
-          onTouchEnd={handleTouchEnd}
-        >
+        {/* Video layer */}
+        <div className="absolute inset-0 bg-black flex items-center justify-center overflow-hidden">
           {isDirect ? (
             <video
               ref={videoRef}
               src={videoUrl}
-              className="w-full h-full object-contain"
+              className="w-full h-full object-contain pointer-events-none"
               loop
               playsInline
               preload={shouldPreload ? 'metadata' : 'none'}
             />
-          ) : (isFB || embedUrl) ? (
+          ) : isYT && ytVideoId ? (
+            <div className="w-full h-full">
+              <div
+                ref={ytContainerRef}
+                className="w-full h-full"
+                style={{ pointerEvents: 'none' }}
+              />
+            </div>
+          ) : isFB ? (
             <div className="w-full h-full overflow-hidden relative">
-              {isActive && (
+              {isActive ? (
                 <iframe
-                  src={embedUrl}
-                  className="absolute border-0"
-                  style={{
-                    top: isFB ? '0' : '-80px',
-                    left: isFB ? '0' : '-20px',
-                    width: isFB ? '100%' : 'calc(100% + 40px)',
-                    height: isFB ? '100%' : 'calc(100% + 160px)',
-                  }}
+                  src={fbEmbedUrl}
+                  className="absolute border-0 pointer-events-none"
+                  style={{ top: 0, left: 0, width: '100%', height: '100%' }}
                   allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
                   allowFullScreen
                   referrerPolicy="no-referrer-when-downgrade"
                 />
+              ) : (
+                <div className="absolute inset-0 bg-black flex items-center justify-center">
+                  <img src={product.image} alt={product.name} className="w-full h-full object-cover opacity-30" />
+                </div>
               )}
-              {!isActive && (
+            </div>
+          ) : genericEmbedUrl ? (
+            <div className="w-full h-full overflow-hidden relative">
+              {isActive ? (
+                <iframe
+                  src={genericEmbedUrl}
+                  className="absolute border-0"
+                  style={{ top: '-80px', left: '-20px', width: 'calc(100% + 40px)', height: 'calc(100% + 160px)' }}
+                  allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+                  allowFullScreen
+                  referrerPolicy="no-referrer-when-downgrade"
+                />
+              ) : (
                 <div className="absolute inset-0 bg-black flex items-center justify-center">
                   <img src={product.image} alt={product.name} className="w-full h-full object-cover opacity-30" />
                 </div>
@@ -470,24 +636,26 @@ const ReelCard = ({
               <p className="text-sm">لا يوجد فيديو</p>
             </div>
           )}
-
-          {/* Pause overlay */}
-          {isPaused && (
-            <div className="absolute inset-0 flex items-center justify-center bg-black/30 pointer-events-none">
-              <div className="w-16 h-16 rounded-full bg-black/40 backdrop-blur-sm flex items-center justify-center">
-                <Play size={32} className="text-white/90 ml-1" />
-              </div>
-            </div>
-          )}
-
-          {/* Mute indicator */}
-          <MuteIndicator isMuted={isMuted} show={showMuteIndicator} />
         </div>
+
+        {/* Transparent gesture overlay - captures all taps ABOVE the video/iframe */}
+        <div
+          className="absolute inset-0 z-10"
+          onClick={handleOverlayTap}
+          onTouchStart={handleTouchStart}
+          onTouchEnd={handleTouchEnd}
+        />
+
+        {/* Pause overlay */}
+        <PauseIndicator isPaused={isPaused} />
+
+        {/* Mute indicator */}
+        <MuteIndicator isMuted={isMuted} show={showMuteIndicator} />
 
         {/* Right side compact actions */}
         <div className="absolute right-2 bottom-36 flex flex-col items-center gap-3 z-20">
           {/* Like */}
-          <button onMouseDown={(e) => e.stopPropagation()} onTouchStart={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); handleToggleLike(); }} className="flex flex-col items-center gap-0.5">
+          <button onTouchStart={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); handleToggleLike(); }} className="flex flex-col items-center gap-0.5">
             <div className={`w-9 h-9 rounded-full flex items-center justify-center transition-all duration-200 ${isLiked ? 'bg-destructive/20' : 'bg-black/30 backdrop-blur-sm'}`}>
               <Heart size={18} className={`transition-transform duration-150 active:scale-125 ${isLiked ? 'text-destructive fill-destructive' : 'text-white/90'}`} />
             </div>
@@ -495,7 +663,7 @@ const ReelCard = ({
           </button>
 
           {/* Comments */}
-          <button onMouseDown={(e) => e.stopPropagation()} onTouchStart={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); setShowComments(true); }} className="flex flex-col items-center gap-0.5">
+          <button onTouchStart={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); setShowComments(true); }} className="flex flex-col items-center gap-0.5">
             <div className="w-9 h-9 rounded-full flex items-center justify-center bg-black/30 backdrop-blur-sm transition-all duration-200">
               <MessageCircle size={18} className="text-white/90 active:scale-125 transition-transform duration-150" />
             </div>
@@ -503,14 +671,14 @@ const ReelCard = ({
           </button>
 
           {/* Bookmark */}
-          <button onMouseDown={(e) => e.stopPropagation()} onTouchStart={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); toggleFavorite(product.id); }} className="flex flex-col items-center gap-0.5">
+          <button onTouchStart={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); toggleFavorite(product.id); }} className="flex flex-col items-center gap-0.5">
             <div className={`w-9 h-9 rounded-full flex items-center justify-center transition-all duration-200 ${isFavorite(product.id) ? 'bg-primary/20' : 'bg-black/30 backdrop-blur-sm'}`}>
               <Bookmark size={18} className={`transition-transform duration-150 active:scale-125 ${isFavorite(product.id) ? 'text-primary fill-primary' : 'text-white/90'}`} />
             </div>
           </button>
 
           {/* Mute button */}
-          <button onMouseDown={(e) => e.stopPropagation()} onTouchStart={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); toggleMuteDirect(); }} className="flex flex-col items-center gap-0.5">
+          <button onTouchStart={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); toggleMute(); }} className="flex flex-col items-center gap-0.5">
             <div className="w-9 h-9 rounded-full flex items-center justify-center bg-black/30 backdrop-blur-sm transition-all duration-200">
               {isMuted ? <VolumeX size={18} className="text-white/90" /> : <Volume2 size={18} className="text-white/90" />}
             </div>

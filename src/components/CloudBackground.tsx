@@ -26,6 +26,11 @@ const NightBackground = () => {
         <Star key={i} index={i} />
       ))}
 
+      {/* Shooting stars */}
+      {Array.from({ length: 4 }).map((_, i) => (
+        <ShootingStar key={`shoot-${i}`} index={i} />
+      ))}
+
       {/* Crescent Moon */}
       <div
         className="absolute"
@@ -96,6 +101,33 @@ const Star = ({ index }: { index: number }) => {
         backgroundColor: `hsl(${200 + (seed % 60)} ${40 + (seed % 30)}% ${80 + (seed % 20)}%)`,
         opacity,
         animation: `twinkle ${duration}s ease-in-out ${delay}s infinite`,
+      }}
+    />
+  );
+};
+
+// Shooting star with tail
+const ShootingStar = ({ index }: { index: number }) => {
+  const seed = (index * 3571 + 9281) % 100;
+  const top = 5 + (seed % 35);
+  const left = 10 + (seed % 70);
+  const delay = 2 + index * 4.5;
+  const duration = 1.2 + (seed % 3) * 0.3;
+  const angle = 30 + (seed % 20);
+
+  return (
+    <div
+      className="absolute"
+      style={{
+        top: `${top}%`,
+        left: `${left}%`,
+        width: 80,
+        height: 2,
+        borderRadius: '2px',
+        background: `linear-gradient(90deg, transparent 0%, hsl(200 80% 90% / 0.8) 50%, hsl(0 0% 100%) 100%)`,
+        transform: `rotate(${angle}deg)`,
+        opacity: 0,
+        animation: `shootingStar ${duration}s ease-in ${delay}s infinite`,
       }}
     />
   );

@@ -408,53 +408,77 @@ Examples:
 - "ملابس" → "جلوبەرگەکان"`
       : `Translate to ${targetLang}. Only output the translation.`
 
-    const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${LOVABLE_API_KEY}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: 'google/gemini-2.5-flash',
-        messages: [
-          {
-            role: 'system',
-            content: systemPrompt
-          },
-          {
-            role: 'user',
-            content: `Translate: "${text}"`
-          }
-        ],
-        max_tokens: 200,
-      }),
-    })
+    const maxRetries = 3;
+    let lastError = '';
+    
+    for (let attempt = 0; attempt < maxRetries; attempt++) {
+      if (attempt > 0) {
+        // Exponential backoff: 1s, 2s, 4s
+        const delayMs = Math.pow(2, attempt) * 1000;
+        console.log(`Rate limited, retrying in ${delayMs}ms (attempt ${attempt + 1}/${maxRetries})`);
+        await new Promise(resolve => setTimeout(resolve, delayMs));
+      }
 
-    console.log('API response status:', response.status)
+      const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${LOVABLE_API_KEY}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          model: 'google/gemini-2.5-flash',
+          messages: [
+            {
+              role: 'system',
+              content: systemPrompt
+            },
+            {
+              role: 'user',
+              content: `Translate: "${text}"`
+            }
+          ],
+          max_tokens: 200,
+        }),
+      })
 
-    if (!response.ok) {
-      const error = await response.text()
-      console.error('Translation API error:', error)
+      console.log('API response status:', response.status)
+
+      if (response.status === 429) {
+        lastError = await response.text();
+        console.warn('Rate limited, will retry...');
+        continue;
+      }
+
+      if (!response.ok) {
+        const error = await response.text()
+        console.error('Translation API error:', error)
+        return new Response(
+          JSON.stringify({ error: 'Translation failed', details: error }),
+          { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        )
+      }
+
+      // Success - process response
+      const data = await response.json()
+      console.log('API response data:', JSON.stringify(data))
+      
+      let translatedText = data.choices?.[0]?.message?.content?.trim() || text
+      translatedText = translatedText.replace(/^["']|["']$/g, '').trim()
+      console.log('Translated text:', translatedText)
+
       return new Response(
-        JSON.stringify({ error: 'Translation failed', details: error }),
-        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        JSON.stringify({ translatedText }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       )
     }
 
-    const data = await response.json()
-    console.log('API response data:', JSON.stringify(data))
-    
-    let translatedText = data.choices?.[0]?.message?.content?.trim() || text
-    
-    // Clean up any quotes or extra formatting
-    translatedText = translatedText.replace(/^["']|["']$/g, '').trim()
-    
-    console.log('Translated text:', translatedText)
-
+    // All retries exhausted - return original text as fallback instead of error
+    console.warn('All retries exhausted, returning original text as fallback');
     return new Response(
-      JSON.stringify({ translatedText }),
+      JSON.stringify({ translatedText: text }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     )
+
 
   } catch (error) {
     console.error('Translation error:', error)

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Cloud, Search, Eye, Trash2, ShoppingBag, Loader2, Edit, Plus, Minus, X } from 'lucide-react';
+import { Cloud, Search, Eye, Trash2, ShoppingBag, Loader2, Edit, Plus, Minus, X, PackagePlus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
@@ -36,7 +36,7 @@ import { useProducts } from '@/hooks/useProducts';
 import { useCustomers } from '@/hooks/useCustomers';
 import { useDeliveryPrices } from '@/hooks/useDeliveryPrices';
 import { supabase } from '@/integrations/supabase/client';
-import { Order, OrderStatus, ORDER_STATUS_LABELS, ORDER_STATUS_COLORS, IRAQI_PROVINCES, Product } from '@/types';
+import { Order, OrderStatus, ORDER_STATUS_LABELS, ORDER_STATUS_COLORS, IRAQI_PROVINCES, Product, CartItem, ProductVariant } from '@/types';
 import { format } from 'date-fns';
 import { ar } from 'date-fns/locale';
 
@@ -61,7 +61,15 @@ const Orders = () => {
     customerAddress: '',
     province: '',
     notes: '',
+    deliveryPrice: 0,
   });
+  const [editItems, setEditItems] = useState<CartItem[]>([]);
+  const [editProductSearch, setEditProductSearch] = useState('');
+  const [showEditProductSearch, setShowEditProductSearch] = useState(false);
+
+  const editFilteredProducts = products.filter(p => 
+    p.name.includes(editProductSearch) || p.category.includes(editProductSearch)
+  ).slice(0, 5);
 
   // Manual order state
   const [showManualOrder, setShowManualOrder] = useState(false);
@@ -230,24 +238,75 @@ const Orders = () => {
       customerAddress: order.customerAddress,
       province: order.province,
       notes: order.notes || '',
+      deliveryPrice: order.deliveryPrice,
     });
+    setEditItems(order.items.map(item => ({ ...item })));
+    setEditProductSearch('');
+    setShowEditProductSearch(false);
   };
 
   const handleSaveEdit = async () => {
     if (!editingOrder) return;
     
+    const editSubtotal = editItems.reduce((sum, item) => {
+      const price = item.selectedVariant?.price ?? item.product.price;
+      return sum + price * item.quantity;
+    }, 0);
+    const editTotalCost = editItems.reduce((sum, item) => {
+      const cost = item.selectedVariant?.cost ?? item.product.cost;
+      return sum + cost * item.quantity;
+    }, 0);
+    const totalPrice = editSubtotal + editForm.deliveryPrice;
+
     const success = await updateOrderDetails(editingOrder.id, {
       customerName: editForm.customerName,
       customerPhone: editForm.customerPhone,
       customerAddress: editForm.customerAddress,
       province: editForm.province,
       notes: editForm.notes,
+      deliveryPrice: editForm.deliveryPrice,
+      totalPrice,
+      totalCost: editTotalCost,
+      items: editItems,
     });
 
     if (success) {
       toast({ title: 'تم تحديث تفاصيل الطلب' });
       setEditingOrder(null);
     }
+  };
+
+  const updateEditItemPrice = (index: number, newPrice: number) => {
+    setEditItems(prev => prev.map((item, i) => {
+      if (i !== index) return item;
+      if (item.selectedVariant) {
+        return { ...item, selectedVariant: { ...item.selectedVariant, price: newPrice } };
+      }
+      return { ...item, product: { ...item.product, price: newPrice } };
+    }));
+  };
+
+  const updateEditItemQuantity = (index: number, newQuantity: number) => {
+    if (newQuantity <= 0) {
+      setEditItems(prev => prev.filter((_, i) => i !== index));
+    } else {
+      setEditItems(prev => prev.map((item, i) => i === index ? { ...item, quantity: newQuantity } : item));
+    }
+  };
+
+  const removeEditItem = (index: number) => {
+    setEditItems(prev => prev.filter((_, i) => i !== index));
+  };
+
+  const addProductToEditOrder = (product: Product, variant?: ProductVariant) => {
+    const newItem: CartItem = {
+      product,
+      quantity: 1,
+      selectedVariant: variant,
+    };
+    setEditItems(prev => [...prev, newItem]);
+    setEditProductSearch('');
+    setShowEditProductSearch(false);
   };
 
   const statusOptions: OrderStatus[] = ['pending', 'processing', 'shipped', 'delivered', 'cancelled', 'returned'];
@@ -566,7 +625,7 @@ const Orders = () => {
       {/* Edit Order Dialog */}
       <Dialog open={!!editingOrder} onOpenChange={() => setEditingOrder(null)}>
         <DialogContent 
-          className="max-w-lg"
+          className="max-w-2xl max-h-[90vh] overflow-y-auto"
           style={{ borderRadius: '25px' }}
         >
           <DialogHeader>
@@ -578,63 +637,62 @@ const Orders = () => {
 
           {editingOrder && (
             <div className="space-y-4">
-              <div>
-                <Label htmlFor="customerName">اسم العميل</Label>
-                <Input
-                  id="customerName"
-                  value={editForm.customerName}
-                  onChange={(e) => setEditForm({ ...editForm, customerName: e.target.value })}
-                  className="mt-1"
-                  style={{ borderRadius: '15px' }}
-                />
+              {/* Customer Info */}
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label>اسم العميل</Label>
+                  <Input
+                    value={editForm.customerName}
+                    onChange={(e) => setEditForm({ ...editForm, customerName: e.target.value })}
+                    className="mt-1"
+                    style={{ borderRadius: '15px' }}
+                  />
+                </div>
+                <div>
+                  <Label>رقم الهاتف</Label>
+                  <Input
+                    value={editForm.customerPhone}
+                    onChange={(e) => setEditForm({ ...editForm, customerPhone: e.target.value })}
+                    className="mt-1"
+                    dir="ltr"
+                    style={{ borderRadius: '15px' }}
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label>المحافظة</Label>
+                  <Select
+                    value={editForm.province}
+                    onValueChange={(value) => setEditForm({ ...editForm, province: value })}
+                  >
+                    <SelectTrigger className="mt-1" style={{ borderRadius: '15px' }}>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent style={{ borderRadius: '15px' }}>
+                      {Object.keys(IRAQI_PROVINCES).map((province) => (
+                        <SelectItem key={province} value={province}>
+                          {province}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label>العنوان التفصيلي</Label>
+                  <Input
+                    value={editForm.customerAddress}
+                    onChange={(e) => setEditForm({ ...editForm, customerAddress: e.target.value })}
+                    className="mt-1"
+                    style={{ borderRadius: '15px' }}
+                  />
+                </div>
               </div>
 
               <div>
-                <Label htmlFor="customerPhone">رقم الهاتف</Label>
-                <Input
-                  id="customerPhone"
-                  value={editForm.customerPhone}
-                  onChange={(e) => setEditForm({ ...editForm, customerPhone: e.target.value })}
-                  className="mt-1"
-                  dir="ltr"
-                  style={{ borderRadius: '15px' }}
-                />
-              </div>
-
-              <div>
-                <Label htmlFor="province">المحافظة</Label>
-                <Select
-                  value={editForm.province}
-                  onValueChange={(value) => setEditForm({ ...editForm, province: value })}
-                >
-                  <SelectTrigger className="mt-1" style={{ borderRadius: '15px' }}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent style={{ borderRadius: '15px' }}>
-                    {Object.keys(IRAQI_PROVINCES).map((province) => (
-                      <SelectItem key={province} value={province}>
-                        {province}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div>
-                <Label htmlFor="customerAddress">العنوان التفصيلي</Label>
+                <Label>ملاحظات</Label>
                 <Textarea
-                  id="customerAddress"
-                  value={editForm.customerAddress}
-                  onChange={(e) => setEditForm({ ...editForm, customerAddress: e.target.value })}
-                  className="mt-1"
-                  style={{ borderRadius: '15px' }}
-                />
-              </div>
-
-              <div>
-                <Label htmlFor="notes">ملاحظات</Label>
-                <Textarea
-                  id="notes"
                   value={editForm.notes}
                   onChange={(e) => setEditForm({ ...editForm, notes: e.target.value })}
                   className="mt-1"
@@ -642,28 +700,222 @@ const Orders = () => {
                 />
               </div>
 
-              {/* Order summary (read-only) */}
-              <div className="bg-secondary/50 p-4" style={{ borderRadius: '15px' }}>
-                <h4 className="font-bold mb-2 text-sm">ملخص الطلب (للعرض فقط)</h4>
-                <div className="space-y-1 text-sm text-muted-foreground">
-                  <div className="flex justify-between">
-                    <span>تكلفة المنتجات</span>
-                    <span>{editingOrder.totalCost.toLocaleString()} د.ع</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>سعر التوصيل</span>
-                    <span>{editingOrder.deliveryPrice.toLocaleString()} د.ع</span>
-                  </div>
-                  <div className="flex justify-between font-bold text-foreground">
-                    <span>المجموع الكلي</span>
-                    <span>{editingOrder.totalPrice.toLocaleString()} د.ع</span>
-                  </div>
+              {/* Order Items - Editable */}
+              <div>
+                <div className="flex items-center justify-between mb-3">
+                  <Label className="text-base font-bold">المنتجات</Label>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setShowEditProductSearch(!showEditProductSearch)}
+                    style={{ borderRadius: '15px' }}
+                  >
+                    <PackagePlus size={16} className="ml-1" />
+                    إضافة منتج
+                  </Button>
                 </div>
+
+                {/* Add Product Search */}
+                {showEditProductSearch && (
+                  <div className="relative mb-3">
+                    <Input
+                      value={editProductSearch}
+                      onChange={(e) => setEditProductSearch(e.target.value)}
+                      placeholder="بحث عن منتج لإضافته..."
+                      style={{ borderRadius: '15px' }}
+                      autoFocus
+                    />
+                    {editProductSearch && editFilteredProducts.length > 0 && (
+                      <div 
+                        className="absolute z-10 w-full mt-1 bg-card border border-border shadow-lg max-h-60 overflow-y-auto"
+                        style={{ borderRadius: '15px' }}
+                      >
+                        {editFilteredProducts.map(product => (
+                          <div key={product.id} className="border-b border-border/50 last:border-0">
+                            {/* If product has variants, show each variant */}
+                            {product.variants && product.variants.length > 0 ? (
+                              product.variants.map(variant => (
+                                <button
+                                  key={variant.id}
+                                  onClick={() => addProductToEditOrder(product, variant)}
+                                  className="w-full text-right p-3 hover:bg-muted transition-colors flex items-center gap-3"
+                                >
+                                  <img src={variant.image || product.image} alt={product.name} className="w-10 h-10 object-cover rounded-lg" />
+                                  <div className="flex-1">
+                                    <p className="font-medium text-sm">{product.name}</p>
+                                    <p className="text-xs text-muted-foreground flex items-center gap-1">
+                                      {variant.color && (
+                                        <span className="inline-block w-3 h-3 rounded-full border border-border" style={{ backgroundColor: variant.color }} />
+                                      )}
+                                      {variant.name} - {variant.price.toLocaleString()} د.ع
+                                    </p>
+                                  </div>
+                                  <span className="text-xs text-muted-foreground">مخزون: {variant.stock}</span>
+                                </button>
+                              ))
+                            ) : (
+                              <button
+                                onClick={() => addProductToEditOrder(product)}
+                                className="w-full text-right p-3 hover:bg-muted transition-colors flex items-center gap-3"
+                              >
+                                <img src={product.image} alt={product.name} className="w-10 h-10 object-cover rounded-lg" />
+                                <div className="flex-1">
+                                  <p className="font-medium text-sm">{product.name}</p>
+                                  <p className="text-xs text-primary">{product.price.toLocaleString()} د.ع</p>
+                                </div>
+                                <span className="text-xs text-muted-foreground">مخزون: {product.stock}</span>
+                              </button>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Items List */}
+                <div className="space-y-2">
+                  {editItems.map((item, index) => {
+                    const itemPrice = item.selectedVariant?.price ?? item.product.price;
+                    return (
+                      <div 
+                        key={`${item.product.id}-${item.selectedVariant?.id || 'default'}-${index}`}
+                        className="bg-secondary/30 p-3"
+                        style={{ borderRadius: '12px' }}
+                      >
+                        <div className="flex items-center gap-3">
+                          <img
+                            src={item.selectedVariant?.image || item.product.image}
+                            alt={item.product.name}
+                            className="w-12 h-12 object-cover rounded-lg shrink-0"
+                          />
+                          <div className="flex-1 min-w-0">
+                            <p className="font-medium text-sm truncate">{item.product.name}</p>
+                            {item.selectedVariant && (
+                              <p className="text-xs text-muted-foreground flex items-center gap-1">
+                                {item.selectedVariant.color && (
+                                  <span className="inline-block w-2.5 h-2.5 rounded-full border border-border" style={{ backgroundColor: item.selectedVariant.color }} />
+                                )}
+                                {item.selectedVariant.name}
+                              </p>
+                            )}
+                          </div>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-7 w-7 text-destructive shrink-0"
+                            onClick={() => removeEditItem(index)}
+                          >
+                            <X size={14} />
+                          </Button>
+                        </div>
+                        
+                        {/* Price and quantity row */}
+                        <div className="flex items-center gap-3 mt-2">
+                          <div className="flex-1">
+                            <Label className="text-xs text-muted-foreground">السعر</Label>
+                            <Input
+                              type="number"
+                              value={itemPrice}
+                              onChange={(e) => updateEditItemPrice(index, Number(e.target.value))}
+                              className="h-8 text-sm mt-0.5"
+                              style={{ borderRadius: '10px' }}
+                              dir="ltr"
+                            />
+                          </div>
+                          <div>
+                            <Label className="text-xs text-muted-foreground">الكمية</Label>
+                            <div className="flex items-center gap-1 mt-0.5">
+                              <Button
+                                variant="outline"
+                                size="icon"
+                                className="h-8 w-8 rounded-full"
+                                onClick={() => updateEditItemQuantity(index, item.quantity - 1)}
+                              >
+                                <Minus size={12} />
+                              </Button>
+                              <span className="w-8 text-center font-bold text-sm">{item.quantity}</span>
+                              <Button
+                                variant="outline"
+                                size="icon"
+                                className="h-8 w-8 rounded-full"
+                                onClick={() => updateEditItemQuantity(index, item.quantity + 1)}
+                              >
+                                <Plus size={12} />
+                              </Button>
+                            </div>
+                          </div>
+                          <div className="text-left shrink-0">
+                            <Label className="text-xs text-muted-foreground">الإجمالي</Label>
+                            <p className="font-bold text-sm text-primary mt-0.5">
+                              {(itemPrice * item.quantity).toLocaleString()} د.ع
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Delivery Price - Editable */}
+              <div>
+                <Label>تكلفة التوصيل</Label>
+                <Input
+                  type="number"
+                  value={editForm.deliveryPrice}
+                  onChange={(e) => setEditForm({ ...editForm, deliveryPrice: Number(e.target.value) })}
+                  className="mt-1"
+                  style={{ borderRadius: '15px' }}
+                  dir="ltr"
+                />
+              </div>
+
+              {/* Order Summary */}
+              <div className="bg-secondary/50 p-4 space-y-2" style={{ borderRadius: '15px' }}>
+                <h4 className="font-bold text-sm mb-2">ملخص الطلب</h4>
+                {(() => {
+                  const editSubtotal = editItems.reduce((sum, item) => {
+                    const price = item.selectedVariant?.price ?? item.product.price;
+                    return sum + price * item.quantity;
+                  }, 0);
+                  const editTotalCost = editItems.reduce((sum, item) => {
+                    const cost = item.selectedVariant?.cost ?? item.product.cost;
+                    return sum + cost * item.quantity;
+                  }, 0);
+                  const editTotal = editSubtotal + editForm.deliveryPrice;
+                  const editProfit = editTotal - editForm.deliveryPrice - editTotalCost;
+                  return (
+                    <div className="space-y-1 text-sm">
+                      <div className="flex justify-between text-muted-foreground">
+                        <span>المجموع الفرعي</span>
+                        <span>{editSubtotal.toLocaleString()} د.ع</span>
+                      </div>
+                      <div className="flex justify-between text-muted-foreground">
+                        <span>تكلفة المنتجات</span>
+                        <span>{editTotalCost.toLocaleString()} د.ع</span>
+                      </div>
+                      <div className="flex justify-between text-muted-foreground">
+                        <span>التوصيل</span>
+                        <span>{editForm.deliveryPrice === 0 ? 'مجاني' : `${editForm.deliveryPrice.toLocaleString()} د.ع`}</span>
+                      </div>
+                      <div className="flex justify-between text-success">
+                        <span>الربح</span>
+                        <span>{editProfit.toLocaleString()} د.ع</span>
+                      </div>
+                      <div className="flex justify-between font-bold text-foreground border-t pt-2 mt-1">
+                        <span>المجموع الكلي</span>
+                        <span className="text-primary">{editTotal.toLocaleString()} د.ع</span>
+                      </div>
+                    </div>
+                  );
+                })()}
               </div>
 
               <Button 
                 onClick={handleSaveEdit}
                 className="w-full"
+                disabled={editItems.length === 0}
                 style={{ borderRadius: '20px' }}
               >
                 حفظ التغييرات

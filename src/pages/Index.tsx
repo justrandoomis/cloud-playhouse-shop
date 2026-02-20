@@ -9,6 +9,7 @@ import CategoryFilter from '@/components/CategoryFilter';
 import BannerCarousel from '@/components/BannerCarousel';
 import LCPPreloader from '@/components/LCPPreloader';
 import InstallBanner from '@/components/InstallBanner';
+import DealsSection from '@/components/DealsSection';
 import NotificationPermissionCard from '@/components/NotificationPermissionCard';
 import { useProducts } from '@/hooks/useProducts';
 import { Product } from '@/types';
@@ -38,6 +39,13 @@ const Index = () => {
   }, []);
 
   const filteredProducts = products.filter((product) => {
+    // Handle special deal filters
+    if (selectedCategory === 'super_deals_filter') {
+      return (product as any).dealType === 'super_deals';
+    }
+    if (selectedCategory === 'choice_filter') {
+      return (product as any).dealType === 'choice';
+    }
     const matchesCategory = !selectedCategory || product.category === selectedCategory;
     const matchesSearch = !searchQuery || 
       product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -106,6 +114,12 @@ const Index = () => {
         <BannerCarousel />
 
         <CategoryFilter selectedCategory={selectedCategory} onSelectCategory={setSelectedCategory} />
+
+        <DealsSection 
+          products={products} 
+          onSelectCategory={setSelectedCategory}
+          onViewDetails={handleViewDetails}
+        />
 
         <section>
           <div className="flex items-center gap-2 mb-6">

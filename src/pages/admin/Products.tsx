@@ -86,6 +86,7 @@ const Products = () => {
     stock: '',
     barcode: '',
     videoUrl: '',
+    dealType: '' as '' | 'super_deals' | 'choice',
   });
 
   const [productImages, setProductImages] = useState<ProductImage[]>([]);
@@ -128,6 +129,7 @@ const Products = () => {
       stock: '',
       barcode: '',
       videoUrl: '',
+      dealType: '',
     });
     setProductImages([]);
     setVariants([]);
@@ -154,6 +156,7 @@ const Products = () => {
       stock: product.stock.toString(),
       barcode: (product as any).barcode || '',
       videoUrl: (product as any).videoUrl || '',
+      dealType: (product as any).dealType || '',
     });
     if (product.image) {
       setProductImages([{ id: 'existing', url: product.image, isMain: true }]);
@@ -263,6 +266,7 @@ const Products = () => {
       variants: variants.length > 0 ? variants : undefined,
       barcode: formData.barcode || undefined,
       videoUrl: formData.videoUrl || null,
+      dealType: formData.dealType || null,
     };
 
     if (editingProduct) {
@@ -449,7 +453,24 @@ const Products = () => {
                 </div>
               </div>
 
-              {/* Barcode - Readonly generated */}
+              {/* Deal Type */}
+              <div>
+                <Label>قسم العروض (اختياري)</Label>
+                <Select
+                  value={formData.dealType || 'none'}
+                  onValueChange={(value) => setFormData({ ...formData, dealType: value === 'none' ? '' : value as 'super_deals' | 'choice' })}
+                >
+                  <SelectTrigger className="mt-1" style={{ borderRadius: '15px' }}>
+                    <SelectValue placeholder="بدون عرض" />
+                  </SelectTrigger>
+                  <SelectContent style={{ borderRadius: '15px' }}>
+                    <SelectItem value="none">بدون عرض</SelectItem>
+                    <SelectItem value="super_deals">🔥 Super Deals</SelectItem>
+                    <SelectItem value="choice">⭐ Choice</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
               {editingProduct && (editingProduct as any).barcode && (
                 <div>
                   <Label htmlFor="barcode">الباركود (تلقائي)</Label>

@@ -30,6 +30,7 @@ const mapDbProductToProduct = (dbProduct: any): Product => ({
   createdAt: new Date(dbProduct.created_at),
   variants: (dbProduct.variants as ProductVariant[]) || [],
   videoUrl: dbProduct.video_url || '',
+  dealType: dbProduct.deal_type || null,
 } as any);
 
 export const useProducts = (adminMode = false) => {
@@ -95,6 +96,7 @@ export const useProducts = (adminMode = false) => {
         variants: product.variants || [],
         barcode: barcode,
         video_url: (product as any).videoUrl || null,
+        deal_type: (product as any).dealType || null,
       };
 
       const { data, error: insertError } = await supabase
@@ -133,6 +135,7 @@ export const useProducts = (adminMode = false) => {
       if (updates.variants !== undefined) updateData.variants = updates.variants;
       if ((updates as any).barcode !== undefined) updateData.barcode = (updates as any).barcode;
       if ((updates as any).videoUrl !== undefined) updateData.video_url = (updates as any).videoUrl || null;
+      if ((updates as any).dealType !== undefined) updateData.deal_type = (updates as any).dealType || null;
 
       const { error: updateError } = await supabase
         .from('products')

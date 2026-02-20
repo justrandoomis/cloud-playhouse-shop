@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { ChevronLeft, ChevronRight, Copy } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { useBanners } from '@/hooks/useBanners';
 import { useStore } from '@/context/StoreContext';
@@ -82,21 +83,23 @@ const BannerImage = ({
 
 const BannerCarousel = () => {
   const { banners, loading } = useBanners();
-  const { products, setSelectedProduct } = useStore();
+  const { products } = useStore();
   const { toast } = useToast();
+  const [, setSearchParams] = useSearchParams();
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isAutoPlaying, setIsAutoPlaying] = useState(true);
 
   const activeBanners = banners.filter(b => b.isActive);
 
-  const handleBannerClick = (banner: typeof activeBanners[0]) => {
+  const handleBannerClick = (banner: typeof activeBanners[0], e: React.MouseEvent) => {
+    e.stopPropagation();
     if (!banner.linkUrl) return;
 
     if (banner.linkUrl.startsWith('product:')) {
       const productId = banner.linkUrl.replace('product:', '');
       const product = products.find(p => p.id === productId);
       if (product) {
-        setSelectedProduct(product);
+        setSearchParams({ product: product.id });
       }
     } else if (banner.linkUrl.startsWith('coupon:')) {
       const couponCode = banner.linkUrl.replace('coupon:', '');
@@ -166,7 +169,7 @@ const BannerCarousel = () => {
               key={banner.id}
               className={`absolute inset-0 shrink-0 ${banner.linkUrl ? 'cursor-pointer' : ''}`}
               style={{ transform: `translateX(-${index * 100}%)` }}
-              onClick={() => handleBannerClick(banner)}
+              onClick={(e) => handleBannerClick(banner, e)}
             >
               <BannerImage 
                 src={getOptimizedImageUrl(banner.imageUrl, index === 0 ? BANNER_IMAGE_SIZES.desktop : BANNER_IMAGE_SIZES.mobile)}

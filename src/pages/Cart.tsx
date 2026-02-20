@@ -72,7 +72,7 @@ const Cart = () => {
   const totalCost = cart.reduce((sum, item) => {
     const cost = item.selectedVariant?.cost ?? item.product.cost ?? 0;
     return sum + cost * item.quantity;
-  }, 0);
+  }, 0) || 0;
 
   const getItemKey = (productId: string, variantId?: string) => {
     return `${productId}-${variantId || 'default'}`;
@@ -146,7 +146,7 @@ const Cart = () => {
           id: item.product.id,
           name: item.product.name,
           price: item.selectedVariant?.price ?? item.product.price,
-          cost: item.selectedVariant?.cost ?? item.product.cost,
+          cost: item.selectedVariant?.cost ?? item.product.cost ?? 0,
           image: item.product.image,
         },
         quantity: item.quantity,
@@ -173,7 +173,7 @@ const Cart = () => {
         notes: orderNoteWithCoupon || null,
         status: 'pending',
         total_price: total,
-        total_cost: totalCost,
+        total_cost: totalCost ?? 0,
         items: itemsForDb,
         user_id: user?.id || null,
       });

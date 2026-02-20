@@ -188,7 +188,9 @@ export const useAdminOrders = () => {
       province?: string;
       deliveryPrice?: number;
       totalPrice?: number;
+      totalCost?: number;
       notes?: string;
+      items?: CartItem[];
     }
   ) => {
     try {
@@ -199,7 +201,9 @@ export const useAdminOrders = () => {
       if (updates.province !== undefined) updateData.province = updates.province;
       if (updates.deliveryPrice !== undefined) updateData.delivery_price = updates.deliveryPrice;
       if (updates.totalPrice !== undefined) updateData.total_price = updates.totalPrice;
+      if (updates.totalCost !== undefined) updateData.total_cost = updates.totalCost;
       if (updates.notes !== undefined) updateData.notes = updates.notes;
+      if (updates.items !== undefined) updateData.items = updates.items;
 
       const { error: updateError } = await supabase
         .from('orders')

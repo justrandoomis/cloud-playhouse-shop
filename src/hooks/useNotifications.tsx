@@ -147,9 +147,21 @@ export const useNotifications = () => {
               if (exists) return prev;
               return [newNotif, ...prev];
             });
-            // Show toast for new notification
+            // Show toast + browser notification for new notification
             if (newNotif.createdBy !== user.id) {
               toast({ title: newNotif.title, description: newNotif.message });
+              // Send browser push notification
+              if ('Notification' in window && Notification.permission === 'granted') {
+                try {
+                  new Notification(newNotif.title, {
+                    body: newNotif.message,
+                    icon: '/logo.png',
+                    badge: '/logo.png',
+                  });
+                } catch (e) {
+                  console.error('Browser notification failed:', e);
+                }
+              }
             }
           }
         }

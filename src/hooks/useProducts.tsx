@@ -132,7 +132,7 @@ export const useProducts = (adminMode = false) => {
       if (updates.stock !== undefined) updateData.stock = updates.stock;
       if (updates.variants !== undefined) updateData.variants = updates.variants;
       if ((updates as any).barcode !== undefined) updateData.barcode = (updates as any).barcode;
-      if ((updates as any).videoUrl !== undefined) updateData.video_url = (updates as any).videoUrl;
+      if ((updates as any).videoUrl !== undefined) updateData.video_url = (updates as any).videoUrl || null;
 
       const { error: updateError } = await supabase
         .from('products')

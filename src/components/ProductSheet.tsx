@@ -96,7 +96,14 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
     const videos: string[] = [];
     const images: string[] = [];
     
-    // Add images from the images array first
+    // Add video URL first if exists
+    const videoUrl = (product as any).videoUrl;
+    if (videoUrl && !seen.has(videoUrl)) {
+      seen.add(videoUrl);
+      videos.push(videoUrl);
+    }
+    
+    // Add images from the images array
     if (product.images && Array.isArray(product.images)) {
       for (const url of product.images as string[]) {
         if (!seen.has(url)) {
@@ -116,13 +123,7 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
       images.unshift(product.image);
     }
     
-    // Video(0), Main image(1), Other images(2,3,4...)
     const result = [...videos, ...images];
-    // If main image is at index 0 and there are videos, ensure main image comes after videos
-    if (videos.length > 0 && product.image && !isVideoUrl(product.image)) {
-      // Already handled: videos first, then images (main image first among images)
-    }
-    
     return result.length > 0 ? result : ['/placeholder.svg'];
   };
 
@@ -130,7 +131,37 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
     if (!url) return false;
     const videoExtensions = ['.mp4', '.webm', '.ogg', '.mov'];
     const lowerUrl = url.toLowerCase();
-    return videoExtensions.some(ext => lowerUrl.includes(ext));
+    if (videoExtensions.some(ext => lowerUrl.includes(ext))) return true;
+    if (lowerUrl.includes('/videos/')) return true;
+    // External video platforms
+    if (lowerUrl.includes('youtube.com') || lowerUrl.includes('youtu.be')) return true;
+    if (lowerUrl.includes('tiktok.com')) return true;
+    if (lowerUrl.includes('facebook.com') || lowerUrl.includes('fb.watch')) return true;
+    if (lowerUrl.includes('instagram.com')) return true;
+    return false;
+  };
+
+  const isDirectVideo = (url: string): boolean => {
+    if (!url) return false;
+    const videoExtensions = ['.mp4', '.webm', '.ogg', '.mov'];
+    const lowerUrl = url.toLowerCase();
+    return videoExtensions.some(ext => lowerUrl.includes(ext)) || lowerUrl.includes('/videos/');
+  };
+
+  const getEmbedUrl = (url: string): string => {
+    if (url.includes('facebook.com') || url.includes('fb.watch')) {
+      return `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(url)}&show_text=false&width=560`;
+    } else if (url.includes('instagram.com')) {
+      const match = url.match(/\/(reel|p)\/([^/?]+)/);
+      if (match) return `https://www.instagram.com/${match[1]}/${match[2]}/embed/`;
+    } else if (url.includes('youtube.com') || url.includes('youtu.be')) {
+      const match = url.match(/(?:v=|youtu\.be\/)([^&?]+)/);
+      if (match) return `https://www.youtube.com/embed/${match[1]}?controls=1&modestbranding=1&rel=0`;
+    } else if (url.includes('tiktok.com')) {
+      const match = url.match(/video\/(\d+)/);
+      if (match) return `https://www.tiktok.com/embed/v2/${match[1]}`;
+    }
+    return url;
   };
 
   const productImages = getProductImages();
@@ -359,12 +390,42 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
             <div 
               className="aspect-square w-full overflow-hidden relative rounded-2xl border border-border/50"
             >
-              <ProductDetailImage
-                src={selectedVariant?.image || productImages[currentImageIndex]}
-                alt={productName}
-                isMain={true}
-                className="w-full h-full"
-              />
+              {(() => {
+                const currentSrc = selectedVariant?.image || productImages[currentImageIndex];
+                if (isVideoUrl(currentSrc) && !selectedVariant?.image) {
+                  if (isDirectVideo(currentSrc)) {
+                    return (
+                      <video
+                        src={currentSrc}
+                        controls
+                        playsInline
+                        autoPlay
+                        loop
+                        muted
+                        className="w-full h-full object-contain p-2"
+                      />
+                    );
+                  } else {
+                    return (
+                      <iframe
+                        src={getEmbedUrl(currentSrc)}
+                        className="w-full h-full border-0"
+                        allow="autoplay; encrypted-media; fullscreen"
+                        allowFullScreen
+                        referrerPolicy="no-referrer-when-downgrade"
+                      />
+                    );
+                  }
+                }
+                return (
+                  <ProductDetailImage
+                    src={currentSrc}
+                    alt={productName}
+                    isMain={true}
+                    className="w-full h-full"
+                  />
+                );
+              })()}
               
               {productImages.length > 1 && (
                 <>
@@ -390,18 +451,24 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
                   <button
                     key={index}
                     onClick={() => setCurrentImageIndex(index)}
-                    className={`w-14 h-14 rounded-lg overflow-hidden border-2 transition-all ${
+                    className={`w-14 h-14 rounded-lg overflow-hidden border-2 transition-all relative ${
                       index === currentImageIndex 
                         ? 'border-primary shadow-md scale-105' 
                         : 'border-border/50 opacity-70 hover:opacity-100 hover:border-primary/50'
                     }`}
                   >
-                    <ProductDetailImage
-                      src={img}
-                      alt={`${productName} - ${index + 1}`}
-                      isMain={false}
-                      className="w-full h-full"
-                    />
+                    {isVideoUrl(img) ? (
+                      <div className="w-full h-full bg-secondary/50 flex items-center justify-center">
+                        <span className="text-lg">🎬</span>
+                      </div>
+                    ) : (
+                      <ProductDetailImage
+                        src={img}
+                        alt={`${productName} - ${index + 1}`}
+                        isMain={false}
+                        className="w-full h-full"
+                      />
+                    )}
                   </button>
                 ))}
               </div>
@@ -446,69 +513,6 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
               )}
             </div>
 
-            {/* Product Video */}
-            {(product as any).videoUrl && (() => {
-              const url = (product as any).videoUrl;
-              const videoExts = ['.mp4', '.webm', '.ogg', '.mov'];
-              const isDirect = videoExts.some(ext => url.toLowerCase().includes(ext)) || url.includes('/videos/');
-
-              if (isDirect) {
-                return (
-                  <div className="mb-6">
-                    <h3 className="text-sm font-medium text-foreground mb-3 flex items-center gap-2">
-                      <span>🎬</span> {t('video') || 'فيديو المنتج'}
-                    </h3>
-                    <div className="relative w-full rounded-2xl overflow-hidden border border-border/50" style={{ aspectRatio: '9/16', maxHeight: '400px' }}>
-                      <video
-                        src={url}
-                        className="w-full h-full object-contain"
-                        controls
-                        playsInline
-                        loop
-                      />
-                    </div>
-                  </div>
-                );
-              }
-
-              // Embed URL for external platforms
-              let embedSrc = url;
-              if (url.includes('facebook.com') || url.includes('fb.watch')) {
-                embedSrc = `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(url)}&show_text=false&width=560`;
-              } else if (url.includes('instagram.com')) {
-                const match = url.match(/\/(reel|p)\/([^/?]+)/);
-                if (match) embedSrc = `https://www.instagram.com/${match[1]}/${match[2]}/embed/`;
-              } else if (url.includes('youtube.com') || url.includes('youtu.be')) {
-                const match = url.match(/(?:v=|youtu\.be\/)([^&?]+)/);
-                if (match) embedSrc = `https://www.youtube.com/embed/${match[1]}?controls=0&modestbranding=1&rel=0`;
-              } else if (url.includes('tiktok.com')) {
-                const match = url.match(/video\/(\d+)/);
-                if (match) embedSrc = `https://www.tiktok.com/embed/v2/${match[1]}`;
-              }
-
-              return (
-                <div className="mb-6">
-                  <h3 className="text-sm font-medium text-foreground mb-3 flex items-center gap-2">
-                    <span>🎬</span> {t('video') || 'فيديو المنتج'}
-                  </h3>
-                  <div className="relative w-full rounded-2xl overflow-hidden border border-border/50" style={{ aspectRatio: '9/16', maxHeight: '400px' }}>
-                    <iframe
-                      src={embedSrc}
-                      className="absolute border-0 pointer-events-none"
-                      style={{
-                        top: '-60px',
-                        left: '-10px',
-                        width: 'calc(100% + 20px)',
-                        height: 'calc(100% + 120px)',
-                      }}
-                      allow="autoplay; encrypted-media; fullscreen"
-                      allowFullScreen
-                      referrerPolicy="no-referrer-when-downgrade"
-                    />
-                  </div>
-                </div>
-              );
-            })()}
 
             {/* Variants Selection */}
             {product.variants && product.variants.length > 0 && (

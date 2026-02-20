@@ -28,6 +28,7 @@ export interface Product {
   barcode?: string;
   createdAt: Date;
   variants?: ProductVariant[];
+  dealType?: 'super_deals' | 'choice' | null;
 }
 
 export interface CartItem {

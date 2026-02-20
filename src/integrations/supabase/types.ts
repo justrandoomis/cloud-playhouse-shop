@@ -385,6 +385,7 @@ export type Database = {
           category: string
           cost: number
           created_at: string
+          deal_type: string | null
           description: string | null
           description_en: string | null
           description_ku: string | null
@@ -405,6 +406,7 @@ export type Database = {
           category: string
           cost: number
           created_at?: string
+          deal_type?: string | null
           description?: string | null
           description_en?: string | null
           description_ku?: string | null
@@ -425,6 +427,7 @@ export type Database = {
           category?: string
           cost?: number
           created_at?: string
+          deal_type?: string | null
           description?: string | null
           description_en?: string | null
           description_ku?: string | null

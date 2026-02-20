@@ -57,7 +57,8 @@ const Header = () => {
               alt="Cute Smile"
               width={40}
               height={40}
-              className="h-10 w-10 object-contain group-hover:scale-110 transition-transform"
+              className="h-10 w-10 object-contain group-hover:scale-110 transition-transform rounded-full dark:brightness-110 dark:drop-shadow-[0_0_4px_hsl(var(--primary)/0.3)]"
+              style={{ background: 'transparent' }}
             />
           </Link>
 

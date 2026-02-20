@@ -491,7 +491,7 @@ const Cart = () => {
                       <MapPin size={14} />
                       {t('deliveryFee')} ({selectedAddress?.province || t('notSpecified')})
                     </span>
-                    <span>{deliveryPrice.toLocaleString()} {t('currency')}</span>
+                    <span>{deliveryPrice === 0 ? (t('free') || 'مجاني') : `${deliveryPrice.toLocaleString()} ${t('currency')}`}</span>
                   </div>
                   <div className="border-t pt-3">
                     <div className="flex justify-between font-bold text-lg">

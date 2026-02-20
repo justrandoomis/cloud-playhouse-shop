@@ -94,11 +94,9 @@ const Index = () => {
           }}
         >
           <div className="inline-flex items-center gap-3 mb-4">
-            <Cloud size={48} className="text-primary fill-primary/30 animate-float" />
             <h1 className="text-4xl sm:text-5xl font-bold text-foreground">
               Cute <span className="text-primary">Smile</span>
             </h1>
-            <Cloud size={48} className="text-primary fill-primary/30 animate-float-slow" />
           </div>
           <p className="text-lg text-muted-foreground max-w-md mx-auto">
             اكتشف عالماً من المرح والإبداع مع أفضل الألعاب والدمى للأطفال

@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { StoreProvider } from "@/context/StoreContext";
 import { LanguageProvider } from "@/context/LanguageContext";
+import { FavoritesProvider } from "@/context/FavoritesContext";
 import { AuthProvider } from "@/hooks/useAuth";
 import { MusicProvider } from "@/hooks/useMusic";
 import { ThemeProvider } from "@/hooks/useTheme";
@@ -53,6 +54,7 @@ const App = () => (
       <LanguageProvider>
         <AuthProvider>
           <MusicProvider>
+            <FavoritesProvider>
             <StoreProvider>
               <TooltipProvider>
                 <Toaster />
@@ -93,6 +95,7 @@ const App = () => (
                 </BrowserRouter>
               </TooltipProvider>
             </StoreProvider>
+            </FavoritesProvider>
           </MusicProvider>
         </AuthProvider>
       </LanguageProvider>

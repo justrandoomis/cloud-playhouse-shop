@@ -19,7 +19,7 @@ import {
 } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useAddresses } from '@/hooks/useAddresses';
-import { useDeliveryPrices } from '@/hooks/useDeliveryPrices';
+
 import { useAuth } from '@/hooks/useAuth';
 import { useLanguage } from '@/context/LanguageContext';
 import { DeliveryAddress, IRAQI_PROVINCES } from '@/types';
@@ -48,7 +48,7 @@ const AddressManager: React.FC<AddressManagerProps> = ({
     setDefaultAddress, 
     getDefaultAddress 
   } = useAddresses();
-  const { getDeliveryPrice } = useDeliveryPrices();
+  
   
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingAddress, setEditingAddress] = useState<DeliveryAddress | null>(null);
@@ -248,9 +248,6 @@ const AddressManager: React.FC<AddressManagerProps> = ({
                     {address.fullAddress && (
                       <p className="text-sm text-muted-foreground mt-1">{address.fullAddress}</p>
                     )}
-                    <p className="text-xs text-primary mt-2">
-                      {t('deliveryPrice')} {getDeliveryPrice(address.province).toLocaleString()} {t('currency')}
-                    </p>
                   </div>
                   
                   <div className="flex items-center gap-1">

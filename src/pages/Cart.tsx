@@ -47,11 +47,9 @@ const Cart = () => {
     removeFromCart, 
     clearCart, 
     getCartTotal,
-    addresses,
-    getDefaultAddress,
   } = useStore();
   
-  const [selectedAddress, setSelectedAddress] = useState<DeliveryAddress | undefined>(getDefaultAddress());
+  const [selectedAddress, setSelectedAddress] = useState<DeliveryAddress | undefined>(undefined);
   const [orderNotes, setOrderNotes] = useState('');
   const [itemNotes, setItemNotes] = useState<Record<string, string>>({});
   const [openNoteItems, setOpenNoteItems] = useState<Record<string, boolean>>({});

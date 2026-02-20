@@ -262,7 +262,7 @@ const Products = () => {
       stock: parseInt(formData.stock) || 0,
       variants: variants.length > 0 ? variants : undefined,
       barcode: formData.barcode || undefined,
-      videoUrl: formData.videoUrl || undefined,
+      videoUrl: formData.videoUrl || null,
     };
 
     if (editingProduct) {

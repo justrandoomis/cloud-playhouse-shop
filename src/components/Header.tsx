@@ -7,6 +7,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useFavorites } from '@/hooks/useFavorites';
 import { useLanguage } from '@/context/LanguageContext';
 import { useMusic } from '@/hooks/useMusic';
+import { useNotifications } from '@/hooks/useNotifications';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -25,13 +26,13 @@ import { ar, enUS } from 'date-fns/locale';
 
 const Header = () => {
   const navigate = useNavigate();
-  const { getCartItemsCount, notifications, markNotificationRead, markAllNotificationsRead, getUnreadCount } = useStore();
+  const { getCartItemsCount } = useStore();
   const { user, isAdmin, signOut } = useAuth();
   const { favoritesCount } = useFavorites();
   const { t, language } = useLanguage();
   const { tracks, isPlaying, toggle, currentTrack } = useMusic();
+  const { notifications: dbNotifications, unreadCount: dbUnreadCount, markAsRead: markDbRead, markAllAsRead: markAllDbRead } = useNotifications();
   const itemsCount = getCartItemsCount();
-  const unreadCount = getUnreadCount();
   const [showAuthSheet, setShowAuthSheet] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
 
@@ -87,9 +88,9 @@ const Header = () => {
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="icon" className="p-0 h-auto w-auto min-w-0 relative">
                   <CloudIcon icon={User} size={16} />
-                  {unreadCount > 0 && (
+                  {dbUnreadCount > 0 && (
                     <span className="absolute -top-1 -right-1 bg-destructive text-destructive-foreground text-[10px] rounded-full h-4 w-4 flex items-center justify-center">
-                      {unreadCount > 9 ? '9+' : unreadCount}
+                      {dbUnreadCount > 9 ? '9+' : dbUnreadCount}
                     </span>
                   )}
                 </Button>
@@ -143,36 +144,36 @@ const Header = () => {
                     >
                       <Bell size={16} className="text-primary" />
                       {t('notifications')}
-                      {unreadCount > 0 && (
+                      {dbUnreadCount > 0 && (
                         <span className="mr-auto bg-primary/10 text-primary text-xs px-2 py-0.5 rounded-full">
-                          {unreadCount}
+                          {dbUnreadCount}
                         </span>
                       )}
                     </DropdownMenuItem>
                     
                     {showNotifications && (
                       <div className="px-2 py-1 max-h-48 overflow-y-auto bg-muted/30 rounded-lg mx-1 mb-1">
-                        {notifications.length === 0 ? (
+                        {dbNotifications.length === 0 ? (
                           <p className="text-xs text-muted-foreground text-center py-2">{t('noNotifications')}</p>
                         ) : (
                           <>
-                            {unreadCount > 0 && (
+                            {dbUnreadCount > 0 && (
                               <button 
-                                onClick={markAllNotificationsRead}
+                                onClick={markAllDbRead}
                                 className="text-xs text-primary hover:underline w-full text-center py-1"
                               >
                                 {t('readAll')}
                               </button>
                             )}
-                            {notifications.slice(0, 5).map((notification) => (
+                            {dbNotifications.slice(0, 10).map((notification) => (
                               <div
                                 key={notification.id}
-                                onClick={() => markNotificationRead(notification.id)}
+                                onClick={() => markDbRead(notification.id)}
                                 className={`p-2 rounded-lg cursor-pointer text-xs mb-1 ${
-                                  !notification.read ? 'bg-primary/10' : 'bg-background'
+                                  !notification.isRead ? 'bg-primary/10' : 'bg-background'
                                 }`}
                               >
-                                <p className={`${!notification.read ? 'font-bold' : ''}`}>
+                                <p className={`${!notification.isRead ? 'font-bold' : ''}`}>
                                   {notification.title}
                                 </p>
                                 <p className="text-muted-foreground line-clamp-1">{notification.message}</p>

@@ -60,16 +60,10 @@ import { useDeliveryPrices } from '@/hooks/useDeliveryPrices';
 import { useProducts } from '@/hooks/useProducts';
 import { useImageUpload } from '@/hooks/useImageUpload';
 import { useMusic } from '@/hooks/useMusic';
+import { useNotifications } from '@/hooks/useNotifications';
+import { useRegisteredUsers } from '@/hooks/useRegisteredUsers';
 
-interface Notification {
-  id: string;
-  title: string;
-  message: string;
-  target: 'all' | 'specific';
-  targetUserId?: string;
-  sentAt: Date;
-  status: 'sent' | 'pending';
-}
+// Removed local Notification interface - now using DB-backed notifications
 
 const Settings = () => {
   const { toast } = useToast();
@@ -79,6 +73,8 @@ const Settings = () => {
   const { products } = useProducts(true);
   const { uploadImage, uploading } = useImageUpload();
   const { tracks, addTrack, deleteTrack, fetchTracks } = useMusic();
+  const { notifications: dbNotifications, sendNotification, loading: notificationsLoading } = useNotifications();
+  const { users: registeredUsers } = useRegisteredUsers();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const musicFileInputRef = useRef<HTMLInputElement>(null);
   
@@ -112,8 +108,8 @@ const Settings = () => {
   });
 
   // Notifications State
-  const [notifications, setNotifications] = useState<Notification[]>([]);
   const [notificationDialogOpen, setNotificationDialogOpen] = useState(false);
+  const [sendingNotification, setSendingNotification] = useState(false);
   const [newNotification, setNewNotification] = useState({
     title: '',
     message: '',
@@ -304,24 +300,35 @@ const Settings = () => {
     }
   };
 
-  const handleSendNotification = () => {
+  const handleSendNotification = async () => {
     if (!newNotification.title || !newNotification.message) {
       toast({ title: 'خطأ', description: 'يرجى ملء الحقول المطلوبة', variant: 'destructive' });
       return;
     }
-    const notification: Notification = {
-      id: Date.now().toString(),
-      title: newNotification.title,
-      message: newNotification.message,
-      target: newNotification.target,
-      targetUserId: newNotification.targetUserId || undefined,
-      sentAt: new Date(),
-      status: 'sent',
-    };
-    setNotifications(prev => [notification, ...prev]);
-    setNewNotification({ title: '', message: '', target: 'all', targetUserId: '' });
-    setNotificationDialogOpen(false);
-    toast({ title: 'تم إرسال الإشعار بنجاح' });
+    setSendingNotification(true);
+    
+    const targetUserId = newNotification.target === 'specific' ? newNotification.targetUserId || null : null;
+    const result = await sendNotification(
+      newNotification.title,
+      newNotification.message,
+      'system',
+      targetUserId
+    );
+    
+    setSendingNotification(false);
+    if (result.success) {
+      setNewNotification({ title: '', message: '', target: 'all', targetUserId: '' });
+      setNotificationDialogOpen(false);
+      toast({ title: 'تم إرسال الإشعار بنجاح' });
+      
+      // Also send browser notification if granted
+      if ('Notification' in window && Notification.permission === 'granted') {
+        new Notification(newNotification.title, {
+          body: newNotification.message,
+          icon: '/logo.png',
+        });
+      }
+    }
   };
 
   const getBannerLinkInfo = (linkUrl?: string) => {
@@ -756,9 +763,9 @@ const Settings = () => {
                         <Input value={newNotification.targetUserId} onChange={(e) => setNewNotification({ ...newNotification, targetUserId: e.target.value })} placeholder="07xxxxxxxxx" className="mt-1" dir="ltr" style={{ borderRadius: '12px' }} />
                       </div>
                     )}
-                    <Button onClick={handleSendNotification} className="w-full gap-2" style={{ borderRadius: '15px' }}>
-                      <Send size={18} />
-                      إرسال الإشعار
+                    <Button onClick={handleSendNotification} disabled={sendingNotification} className="w-full gap-2" style={{ borderRadius: '15px' }}>
+                      {sendingNotification ? <Loader2 size={18} className="animate-spin" /> : <Send size={18} />}
+                      {sendingNotification ? 'جاري الإرسال...' : 'إرسال الإشعار'}
                     </Button>
                   </div>
                 </DialogContent>
@@ -766,10 +773,10 @@ const Settings = () => {
             </CardHeader>
             <CardContent>
               <div className="space-y-3">
-                {notifications.map(notification => (
+                {dbNotifications.map(notification => (
                   <div key={notification.id} className="flex items-start gap-4 p-4 bg-muted/30 border" style={{ borderRadius: '15px' }}>
                     <div className="p-2 bg-primary/10" style={{ borderRadius: '10px' }}>
-                      {notification.target === 'all' ? <Users size={20} className="text-primary" /> : <User size={20} className="text-primary" />}
+                      {notification.userId === null ? <Users size={20} className="text-primary" /> : <User size={20} className="text-primary" />}
                     </div>
                     <div className="flex-1">
                       <div className="flex items-center gap-2">
@@ -778,14 +785,14 @@ const Settings = () => {
                       </div>
                       <p className="text-sm text-muted-foreground mt-1">{notification.message}</p>
                       <div className="flex items-center gap-3 mt-2 text-xs text-muted-foreground">
-                        <span>{notification.target === 'all' ? 'جميع المستخدمين' : `مستخدم: ${notification.targetUserId}`}</span>
+                        <span>{notification.userId === null ? 'جميع المستخدمين' : `مستخدم محدد`}</span>
                         <span>•</span>
-                        <span>{notification.sentAt.toLocaleString('ar-IQ')}</span>
+                        <span>{notification.createdAt.toLocaleString('ar-IQ')}</span>
                       </div>
                     </div>
                   </div>
                 ))}
-                {notifications.length === 0 && <div className="text-center py-8 text-muted-foreground">لم يتم إرسال أي إشعارات بعد</div>}
+                {dbNotifications.length === 0 && <div className="text-center py-8 text-muted-foreground">لم يتم إرسال أي إشعارات بعد</div>}
               </div>
             </CardContent>
           </Card>

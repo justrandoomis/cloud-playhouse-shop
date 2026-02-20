@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { Product, CartItem, Order, DeliveryAddress, Notification, IRAQI_PROVINCES } from '@/types';
+import { Product, CartItem, Order, DeliveryAddress, IRAQI_PROVINCES } from '@/types';
 import { mockOrders } from '@/data/mockData';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -29,9 +29,9 @@ interface StoreContextType {
   setDefaultAddress: (addressId: string) => void;
   getDefaultAddress: () => DeliveryAddress | undefined;
   
-  // Notifications
-  notifications: Notification[];
-  addNotification: (notification: Omit<Notification, 'id' | 'createdAt' | 'read'>) => void;
+  // Notifications (kept for backward compatibility, now just delegates)
+  notifications: { id: string; title: string; message: string; type: string; read: boolean; createdAt: Date }[];
+  addNotification: (notification: { title: string; message: string; type: string }) => void;
   markNotificationRead: (notificationId: string) => void;
   markAllNotificationsRead: () => void;
   getUnreadCount: () => number;
@@ -102,8 +102,8 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
     }
   }, [cart]);
   const [addresses, setAddresses] = useState<DeliveryAddress[]>([]);
-  // Start with no default notifications - only real ones should appear
-  const [notifications, setNotifications] = useState<Notification[]>([]);
+  // Local notifications (for non-DB notifications like order placed)
+  const [notifications, setNotifications] = useState<{ id: string; title: string; message: string; type: string; read: boolean; createdAt: Date }[]>([]);
   const [deliveryPrices, setDeliveryPrices] = useState<Record<string, number>>(IRAQI_PROVINCES);
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -217,7 +217,7 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
   const getDefaultAddress = () => addresses.find((a) => a.isDefault) || addresses[0];
 
   // Notification functions
-  const addNotification = (notification: Omit<Notification, 'id' | 'createdAt' | 'read'>) => {
+  const addNotification = (notification: { title: string; message: string; type: string }) => {
     setNotifications((prev) => [
       {
         ...notification,

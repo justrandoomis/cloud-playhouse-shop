@@ -795,6 +795,7 @@ export type Database = {
           barcode: string | null
           category: string | null
           created_at: string | null
+          deal_type: string | null
           description: string | null
           description_en: string | null
           description_ku: string | null
@@ -814,6 +815,7 @@ export type Database = {
           barcode?: string | null
           category?: string | null
           created_at?: string | null
+          deal_type?: string | null
           description?: string | null
           description_en?: string | null
           description_ku?: string | null
@@ -833,6 +835,7 @@ export type Database = {
           barcode?: string | null
           category?: string | null
           created_at?: string | null
+          deal_type?: string | null
           description?: string | null
           description_en?: string | null
           description_ku?: string | null

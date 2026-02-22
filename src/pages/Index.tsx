@@ -1,6 +1,6 @@
 import { useState, lazy, Suspense, useEffect } from 'react';
-import { useSearchParams, useNavigate } from 'react-router-dom';
-import { Cloud, Play } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
+import { Cloud } from 'lucide-react';
 import CloudBackground from '@/components/CloudBackground';
 import Header from '@/components/Header';
 import ProductCard from '@/components/ProductCard';
@@ -26,7 +26,7 @@ const Index = () => {
   const { searchQuery, setSearchQuery } = useStore();
   const { t } = useLanguage();
   const [searchParams, setSearchParams] = useSearchParams();
-  const navigate = useNavigate();
+  
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
@@ -81,7 +81,7 @@ const Index = () => {
   };
 
   return (
-    <div className="min-h-screen relative">
+    <div className="min-h-screen relative pb-20 md:pb-0">
       <LCPPreloader />
       
       <CloudBackground />
@@ -156,21 +156,6 @@ const Index = () => {
         <SupportChat />
         <SpecialOrderButton />
       </Suspense>
-
-      {/* Reels FAB - above support chat */}
-      <button
-        onClick={() => navigate('/reels')}
-        className="fixed bottom-24 left-6 z-40 flex items-center justify-center bg-gradient-to-br from-primary to-accent text-primary-foreground shadow-lg hover:scale-105 transition-transform duration-200"
-        style={{
-          width: 52,
-          height: 44,
-          borderRadius: '60% 50% 60% 50% / 50% 60% 40% 50%',
-          boxShadow: '0 8px 30px -10px hsl(var(--primary) / 0.5)',
-        }}
-        aria-label="ريلز"
-      >
-        <Play size={20} fill="currentColor" />
-      </button>
 
       <InstallBanner />
       <NotificationPermissionCard />

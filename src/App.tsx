@@ -11,6 +11,7 @@ import { AuthProvider } from "@/hooks/useAuth";
 import { MusicProvider } from "@/hooks/useMusic";
 import { ThemeProvider } from "@/hooks/useTheme";
 import ProtectedRoute from "@/components/ProtectedRoute";
+import BottomNav from "@/components/BottomNav";
 
 // Critical pages - loaded immediately
 import Index from "./pages/Index";
@@ -91,6 +92,7 @@ const App = () => (
                       </Route>
                       <Route path="*" element={<NotFound />} />
                     </Routes>
+                    <BottomNav />
                   </Suspense>
                 </BrowserRouter>
               </TooltipProvider>

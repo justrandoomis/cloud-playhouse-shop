@@ -117,7 +117,7 @@ const SupportChat = () => {
       {!isOpen && (
         <button
           onClick={() => setIsOpen(true)}
-          className="fixed bottom-6 left-6 z-40 flex items-center justify-center bg-primary text-primary-foreground shadow-lg hover:scale-105 transition-transform duration-200"
+          className="fixed bottom-20 md:bottom-6 left-6 z-40 flex items-center justify-center bg-primary text-primary-foreground shadow-lg hover:scale-105 transition-transform duration-200"
           style={{
             width: 56,
             height: 48,
@@ -133,7 +133,7 @@ const SupportChat = () => {
       {/* Chat Window */}
       {isOpen && (
         <div
-          className="fixed bottom-6 left-6 z-40 w-80 sm:w-96 bg-card border border-border shadow-2xl animate-scale-in overflow-hidden"
+          className="fixed bottom-20 md:bottom-6 left-6 z-40 w-80 sm:w-96 bg-card border border-border shadow-2xl animate-scale-in overflow-hidden"
           style={{
             borderRadius: '30px 30px 10px 30px',
             maxHeight: 'calc(100vh - 100px)',

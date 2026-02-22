@@ -1,10 +1,16 @@
 import { Link, useLocation } from 'react-router-dom';
-import { Home, ShoppingCart, Heart, Play, User, Bell } from 'lucide-react';
+import { Home, ShoppingCart, Heart, Play, User } from 'lucide-react';
 import { useStore } from '@/context/StoreContext';
 import { useFavorites } from '@/hooks/useFavorites';
 import { useLanguage } from '@/context/LanguageContext';
 import { useNotifications } from '@/hooks/useNotifications';
 import { useAuth } from '@/hooks/useAuth';
+
+const triggerHaptic = () => {
+  if (navigator.vibrate) {
+    navigator.vibrate(8);
+  }
+};
 
 const BottomNav = () => {
   const location = useLocation();
@@ -42,6 +48,7 @@ const BottomNav = () => {
             <Link
               key={item.path}
               to={item.path}
+              onClick={triggerHaptic}
               className="relative flex flex-col items-center justify-center flex-1 h-full group"
             >
               {/* Active indicator pill */}

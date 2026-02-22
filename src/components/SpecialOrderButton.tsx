@@ -7,9 +7,9 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 
-const SpecialOrderButton = () => {
+const SpecialOrderButton = ({ autoOpen = false, onClose }: { autoOpen?: boolean; onClose?: () => void }) => {
   const { toast } = useToast();
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(autoOpen);
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
     customerName: '',
@@ -64,7 +64,7 @@ const SpecialOrderButton = () => {
 
       toast({ title: 'تم إرسال طلبك الخاص بنجاح!', description: `رقم الطلب: ${orderNumber}` });
       setFormData({ customerName: '', customerPhone: '', description: '', referenceLink: '' });
-      setIsOpen(false);
+      handleClose();
     } catch (err: any) {
       console.error('Error submitting special order:', err);
       toast({ title: 'حدث خطأ', description: 'فشل في إرسال الطلب', variant: 'destructive' });
@@ -73,10 +73,15 @@ const SpecialOrderButton = () => {
     }
   };
 
+  const handleClose = () => {
+    setIsOpen(false);
+    onClose?.();
+  };
+
   return (
     <>
-      {/* Floating Button */}
-      {!isOpen && (
+      {/* Floating Button - only show when not opened from bottom nav */}
+      {!isOpen && !autoOpen && (
         <button
           onClick={() => setIsOpen(true)}
           className="fixed bottom-20 md:bottom-6 right-6 z-40 flex items-center gap-2 bg-secondary text-secondary-foreground shadow-lg hover:scale-105 transition-transform duration-200 px-4 py-3"
@@ -120,7 +125,7 @@ const SpecialOrderButton = () => {
             <Button 
               variant="ghost" 
               size="icon"
-              onClick={() => setIsOpen(false)}
+              onClick={handleClose}
               className="text-secondary-foreground hover:bg-secondary-foreground/20"
             >
               <X size={20} />

@@ -24,7 +24,7 @@ import { useToast } from '@/hooks/use-toast';
 import CloudBackground from '@/components/CloudBackground';
 import Header from '@/components/Header';
 import AddressManager from '@/components/AddressManager';
-import SupportChat from '@/components/SupportChat';
+
 import { useStore } from '@/context/StoreContext';
 import { useAuth } from '@/hooks/useAuth';
 import { useAddresses } from '@/hooks/useAddresses';
@@ -255,7 +255,6 @@ const Cart = () => {
             </CardContent>
           </Card>
         </main>
-        <SupportChat />
       </div>
     );
   }
@@ -523,7 +522,7 @@ const Cart = () => {
         )}
       </main>
 
-      <SupportChat />
+      
 
       {/* Confirmation Dialog */}
       <AlertDialog open={showConfirmDialog} onOpenChange={setShowConfirmDialog}>

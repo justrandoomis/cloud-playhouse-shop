@@ -18,8 +18,6 @@ import { useLanguage } from '@/context/LanguageContext';
 
 // Lazy load heavy components
 const ProductSheet = lazy(() => import('@/components/ProductSheet'));
-const SupportChat = lazy(() => import('@/components/SupportChat'));
-const SpecialOrderButton = lazy(() => import('@/components/SpecialOrderButton'));
 
 const Index = () => {
   const { products, loading: productsLoading } = useProducts();
@@ -153,8 +151,6 @@ const Index = () => {
 
       <Suspense fallback={null}>
         <ProductSheet product={selectedProduct} isOpen={isSheetOpen} onClose={handleCloseSheet} />
-        <SupportChat />
-        <SpecialOrderButton />
       </Suspense>
 
       <InstallBanner />

@@ -22,7 +22,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import CloudBackground from '@/components/CloudBackground';
 import Header from '@/components/Header';
 import AddressManager from '@/components/AddressManager';
-import SupportChat from '@/components/SupportChat';
+
 import { useUserOrders } from '@/hooks/useOrders';
 import { useToast } from '@/hooks/use-toast';
 import { useLanguage } from '@/context/LanguageContext';
@@ -506,7 +506,7 @@ const Profile = () => {
         </Dialog>
       </main>
       
-      <SupportChat />
+      
     </div>
   );
 };

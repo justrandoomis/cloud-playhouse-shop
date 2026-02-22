@@ -22,6 +22,8 @@ const Profile = lazy(() => import("./pages/Profile"));
 const Favorites = lazy(() => import("./pages/Favorites"));
 const Auth = lazy(() => import("./pages/Auth"));
 const Reels = lazy(() => import("./pages/Reels"));
+const SupportPage = lazy(() => import("./pages/Support"));
+const SpecialOrderPage = lazy(() => import("./pages/SpecialOrder"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
 // Admin pages - lazy loaded (heavy bundle)
@@ -67,6 +69,8 @@ const App = () => (
                       <Route path="/cart" element={<Cart />} />
                       <Route path="/favorites" element={<Favorites />} />
                       <Route path="/reels" element={<Reels />} />
+                      <Route path="/support" element={<SupportPage />} />
+                      <Route path="/special-order" element={<SpecialOrderPage />} />
                       <Route path="/auth" element={<Auth />} />
                       <Route path="/profile" element={
                         <ProtectedRoute>

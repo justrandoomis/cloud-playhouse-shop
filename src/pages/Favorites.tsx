@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import CloudBackground from '@/components/CloudBackground';
 import Header from '@/components/Header';
-import SupportChat from '@/components/SupportChat';
+
 import ProductSheet from '@/components/ProductSheet';
 import { useFavorites } from '@/hooks/useFavorites';
 import { useProducts } from '@/hooks/useProducts';
@@ -88,7 +88,7 @@ const Favorites = () => {
         )}
       </main>
       
-      <SupportChat />
+      
       
       {/* Product Sheet */}
       <ProductSheet

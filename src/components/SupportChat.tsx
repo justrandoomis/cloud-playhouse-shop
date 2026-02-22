@@ -8,10 +8,10 @@ import { useLanguage } from '@/context/LanguageContext';
 import { supabase } from '@/integrations/supabase/client';
 import { Link } from 'react-router-dom';
 
-const SupportChat = () => {
+const SupportChat = ({ autoOpen = false, onClose }: { autoOpen?: boolean; onClose?: () => void }) => {
   const { toast } = useToast();
   const { t } = useLanguage();
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(autoOpen);
   const [message, setMessage] = useState('');
   const [userName, setUserName] = useState('');
   const [userId, setUserId] = useState<string | undefined>(undefined);
@@ -111,10 +111,15 @@ const SupportChat = () => {
     }
   };
 
+  const handleClose = () => {
+    setIsOpen(false);
+    onClose?.();
+  };
+
   return (
     <>
-      {/* Floating Button */}
-      {!isOpen && (
+      {/* Floating Button - only show when not opened from bottom nav */}
+      {!isOpen && !autoOpen && (
         <button
           onClick={() => setIsOpen(true)}
           className="fixed bottom-20 md:bottom-6 left-6 z-40 flex items-center justify-center bg-primary text-primary-foreground shadow-lg hover:scale-105 transition-transform duration-200"
@@ -161,7 +166,7 @@ const SupportChat = () => {
             <Button 
               variant="ghost" 
               size="icon"
-              onClick={() => setIsOpen(false)}
+              onClick={handleClose}
               className="text-primary-foreground hover:bg-primary-foreground/20"
             >
               <X size={20} />

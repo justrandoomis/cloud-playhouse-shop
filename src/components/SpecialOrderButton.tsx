@@ -79,7 +79,7 @@ const SpecialOrderButton = () => {
       {!isOpen && (
         <button
           onClick={() => setIsOpen(true)}
-          className="fixed bottom-6 right-6 z-40 flex items-center gap-2 bg-secondary text-secondary-foreground shadow-lg hover:scale-105 transition-transform duration-200 px-4 py-3"
+          className="fixed bottom-20 md:bottom-6 right-6 z-40 flex items-center gap-2 bg-secondary text-secondary-foreground shadow-lg hover:scale-105 transition-transform duration-200 px-4 py-3"
           style={{
             borderRadius: '25px',
             boxShadow: '0 8px 30px -10px hsl(var(--secondary) / 0.5)',
@@ -94,7 +94,7 @@ const SpecialOrderButton = () => {
       {/* Form Window */}
       {isOpen && (
         <div
-          className="fixed bottom-6 right-6 z-40 w-80 sm:w-96 bg-card border border-border shadow-2xl animate-scale-in overflow-hidden"
+          className="fixed bottom-20 md:bottom-6 right-6 z-40 w-80 sm:w-96 bg-card border border-border shadow-2xl animate-scale-in overflow-hidden"
           style={{
             borderRadius: '30px 30px 30px 10px',
             maxHeight: 'calc(100vh - 100px)',

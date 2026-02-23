@@ -519,6 +519,16 @@ const Cart = () => {
                     </div>
                   )}
 
+                  {autoDiscount > 0 && (
+                    <div className="flex justify-between text-amber-600 dark:text-amber-400">
+                      <span className="flex items-center gap-1">
+                        <Sparkles size={14} />
+                        {t('autoDiscount')}
+                      </span>
+                      <span>-{autoDiscount.toLocaleString()} {t('currency')}</span>
+                    </div>
+                  )}
+
                   <div className="flex justify-between text-muted-foreground">
                     <span className="flex items-center gap-1">
                       <MapPin size={14} />
@@ -556,15 +566,6 @@ const Cart = () => {
         )}
       </main>
 
-                  {autoDiscount > 0 && (
-                    <div className="flex justify-between text-amber-600 dark:text-amber-400">
-                      <span className="flex items-center gap-1">
-                        <Sparkles size={14} />
-                        {t('autoDiscount')}
-                      </span>
-                      <span>-{autoDiscount.toLocaleString()} {t('currency')}</span>
-                    </div>
-                  )}
 
 
       {/* Confirmation Dialog */}

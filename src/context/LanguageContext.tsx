@@ -246,7 +246,11 @@ export const translations: Translations = {
   'bestDeliveryOffer': { ar: 'حصلت على أفضل عرض توصيل!', ku: 'باشترین ئۆفەری گەیاندنت بەدەستهێنا!', en: 'You got the best delivery offer!' },
   'allOffersUnlocked': { ar: 'حصلت على جميع المزايا!', ku: 'هەموو تایبەتمەندییەکانت بەدەستهێنا!', en: 'All offers unlocked!' },
   'milestone': { ar: 'المرحلة', ku: 'قۆناغ', en: 'Step' },
-  'autoDiscount': { ar: 'خصم تلقائي', ku: 'داشکاندنی ئۆتۆماتیکی', en: 'Auto Discount' },
+  'autoDiscount': { ar: 'خصم إضافي', ku: 'داشکاندنی زیادە', en: 'Extra Discount' },
+  'deliveryDiscount': { ar: 'خصم توصيل', ku: 'داشکاندنی گەیاندن', en: 'Delivery Discount' },
+  'deliveryDiscountUnlocked': { ar: '🎉 تم تفعيل خصم التوصيل!', ku: '🎉 داشکاندنی گەیاندن چالاک کرا!', en: '🎉 Delivery discount unlocked!' },
+  'extraDiscount': { ar: 'خصم إضافي', ku: 'داشکاندنی زیادە', en: 'Extra Discount' },
+  'extraDiscountUnlocked': { ar: '🎉 تم تفعيل الخصم الإضافي', ku: '🎉 داشکاندنی زیادە چالاک کرا', en: '🎉 Extra discount unlocked' },
 
   // Review reminder (order success)
   'dontForgetReview': { ar: 'لا تنسَ تقييم المنتجات!', ku: 'هەڵسەنگاندنی بەرهەمەکان لەبیر مەکە!', en: "Don't forget to review products!" },

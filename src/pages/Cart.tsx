@@ -466,16 +466,24 @@ const Cart = () => {
                     <span>{t('itemsCount')}</span>
                     <span>{cart.reduce((sum, item) => sum + item.quantity, 0)}</span>
                   </div>
-                  <div className="flex justify-between text-muted-foreground">
+                  <div className="flex justify-between items-center text-muted-foreground">
                     <span>{t('subtotal')}</span>
-                    <span className="flex items-center gap-1.5">
-                      {autoDiscount > 0 && (
-                        <span className="line-through text-[11px] opacity-50">{subtotal.toLocaleString()}</span>
-                      )}
-                      <span className={autoDiscount > 0 ? 'font-semibold text-amber-600 dark:text-amber-400' : ''}>
-                        {(subtotal - autoDiscount).toLocaleString()} {t('currency')}
-                      </span>
-                    </span>
+                    {autoDiscount > 0 ? (
+                      <div className="flex items-center gap-2">
+                        <div className="relative">
+                          <span className="text-[11px] text-muted-foreground/60">{subtotal.toLocaleString()}</span>
+                          <div className="absolute top-1/2 left-0 right-0 h-[1.5px] bg-destructive/60 -rotate-[8deg] rounded-full" />
+                        </div>
+                        <div className="flex items-center gap-1 bg-gradient-to-r from-amber-500/15 to-orange-500/10 border border-amber-500/20 px-2 py-0.5 rounded-full animate-scale-in">
+                          <Sparkles size={11} className="text-amber-500" />
+                          <span className="font-bold text-amber-600 dark:text-amber-400 text-sm">
+                            {(subtotal - autoDiscount).toLocaleString()} {t('currency')}
+                          </span>
+                        </div>
+                      </div>
+                    ) : (
+                      <span>{subtotal.toLocaleString()} {t('currency')}</span>
+                    )}
                   </div>
 
                   {/* Coupon Section */}
@@ -535,14 +543,24 @@ const Cart = () => {
                       <MapPin size={14} />
                       {t('deliveryFee')} ({selectedAddress?.province || t('notSpecified')})
                     </span>
-                    <span className="flex items-center gap-1.5">
-                      {hasDeliveryDiscount && (
-                        <span className="line-through text-[11px] opacity-50">{baseDeliveryPrice.toLocaleString()}</span>
-                      )}
-                      <span className={hasDeliveryDiscount ? 'font-semibold text-emerald-600 dark:text-emerald-400' : ''}>
+                    {hasDeliveryDiscount ? (
+                      <div className="flex items-center gap-2">
+                        <div className="relative">
+                          <span className="text-[11px] text-muted-foreground/60">{baseDeliveryPrice.toLocaleString()}</span>
+                          <div className="absolute top-1/2 left-0 right-0 h-[1.5px] bg-destructive/60 -rotate-[8deg] rounded-full" />
+                        </div>
+                        <div className="flex items-center gap-1 bg-gradient-to-r from-emerald-500/15 to-teal-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full animate-scale-in">
+                          <Sparkles size={11} className="text-emerald-500" />
+                          <span className="font-bold text-emerald-600 dark:text-emerald-400 text-sm">
+                            {deliveryPrice === 0 ? (t('free') || 'مجاني') : `${deliveryPrice.toLocaleString()} ${t('currency')}`}
+                          </span>
+                        </div>
+                      </div>
+                    ) : (
+                      <span>
                         {deliveryPrice === 0 ? (t('free') || 'مجاني') : `${deliveryPrice.toLocaleString()} ${t('currency')}`}
                       </span>
-                    </span>
+                    )}
                   </div>
                   <div className="border-t pt-3">
                     <div className="flex justify-between font-bold text-lg">

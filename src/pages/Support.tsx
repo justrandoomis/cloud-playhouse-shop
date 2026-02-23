@@ -1,11 +1,12 @@
 import { useState, useEffect, useRef } from 'react';
 import { Send, Cloud, MessageCircle, ImagePlus, Loader2, LogIn, Sparkles, ArrowRight, Headphones } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { useSupportMessages } from '@/hooks/useSupportMessages';
 import { useLanguage } from '@/context/LanguageContext';
+import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import BottomNav from '@/components/BottomNav';
 
@@ -20,6 +21,8 @@ const quickReplies = [
 const SupportPage = () => {
   const { toast } = useToast();
   const { t } = useLanguage();
+  const { user, isAdmin, isLoading: authLoading } = useAuth();
+  const navigate = useNavigate();
   const [message, setMessage] = useState('');
   const [userName, setUserName] = useState('');
   const [userPhone, setUserPhone] = useState('');
@@ -33,6 +36,13 @@ const SupportPage = () => {
 
   // Only init hook AFTER userId is set to prevent fetching all messages
   const { messages, sendMessage, loading } = useSupportMessages(userId, false);
+
+  // Redirect admin to admin support panel
+  useEffect(() => {
+    if (!authLoading && isAdmin) {
+      navigate('/cloud-admin-panel/support', { replace: true });
+    }
+  }, [authLoading, isAdmin, navigate]);
 
   useEffect(() => {
     const checkUser = async () => {

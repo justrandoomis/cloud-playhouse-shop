@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ShoppingCart, Trash2, Minus, Plus, Cloud, ArrowRight, MapPin, StickyNote, ChevronDown, Loader2, CheckCircle, Tag, X, Star, Sparkles } from 'lucide-react';
+import { ShoppingCart, Trash2, Minus, Plus, Cloud, ArrowRight, MapPin, StickyNote, ChevronDown, Loader2, CheckCircle, Tag, X, Star } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
@@ -474,12 +474,9 @@ const Cart = () => {
                           <span className="text-[11px] text-muted-foreground/60">{subtotal.toLocaleString()}</span>
                           <div className="absolute top-1/2 left-0 right-0 h-[1.5px] bg-destructive/60 -rotate-[8deg] rounded-full" />
                         </div>
-                        <div className="flex items-center gap-1 bg-gradient-to-r from-amber-500/15 to-orange-500/10 border border-amber-500/20 px-2 py-0.5 rounded-full animate-scale-in">
-                          <Sparkles size={11} className="text-amber-500" />
-                          <span className="font-bold text-amber-600 dark:text-amber-400 text-sm">
-                            {(subtotal - autoDiscount).toLocaleString()} {t('currency')}
-                          </span>
-                        </div>
+                        <span className="font-bold text-amber-600 dark:text-amber-400 text-sm">
+                          {(subtotal - autoDiscount).toLocaleString()} {t('currency')}
+                        </span>
                       </div>
                     ) : (
                       <span>{subtotal.toLocaleString()} {t('currency')}</span>
@@ -549,12 +546,9 @@ const Cart = () => {
                           <span className="text-[11px] text-muted-foreground/60">{baseDeliveryPrice.toLocaleString()}</span>
                           <div className="absolute top-1/2 left-0 right-0 h-[1.5px] bg-destructive/60 -rotate-[8deg] rounded-full" />
                         </div>
-                        <div className="flex items-center gap-1 bg-gradient-to-r from-emerald-500/15 to-teal-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full animate-scale-in">
-                          <Sparkles size={11} className="text-emerald-500" />
-                          <span className="font-bold text-emerald-600 dark:text-emerald-400 text-sm">
-                            {deliveryPrice === 0 ? (t('free') || 'مجاني') : `${deliveryPrice.toLocaleString()} ${t('currency')}`}
-                          </span>
-                        </div>
+                        <span className="font-bold text-emerald-600 dark:text-emerald-400 text-sm">
+                          {deliveryPrice === 0 ? (t('free') || 'مجاني') : `${deliveryPrice.toLocaleString()} ${t('currency')}`}
+                        </span>
                       </div>
                     ) : (
                       <span>

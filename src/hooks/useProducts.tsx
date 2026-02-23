@@ -31,6 +31,8 @@ const mapDbProductToProduct = (dbProduct: any): Product => ({
   variants: (dbProduct.variants as ProductVariant[]) || [],
   videoUrl: dbProduct.video_url || '',
   dealType: dbProduct.deal_type || null,
+  isHidden: dbProduct.is_hidden || false,
+  shelfCode: dbProduct.shelf_code || '',
 } as any);
 
 export const useProducts = (adminMode = false) => {
@@ -97,6 +99,8 @@ export const useProducts = (adminMode = false) => {
         barcode: barcode,
         video_url: (product as any).videoUrl || null,
         deal_type: (product as any).dealType || null,
+        is_hidden: (product as any).isHidden || false,
+        shelf_code: (product as any).shelfCode || null,
       };
 
       const { data, error: insertError } = await supabase
@@ -136,6 +140,8 @@ export const useProducts = (adminMode = false) => {
       if ((updates as any).barcode !== undefined) updateData.barcode = (updates as any).barcode;
       if ((updates as any).videoUrl !== undefined) updateData.video_url = (updates as any).videoUrl || null;
       if ((updates as any).dealType !== undefined) updateData.deal_type = (updates as any).dealType || null;
+      if ((updates as any).isHidden !== undefined) updateData.is_hidden = (updates as any).isHidden;
+      if ((updates as any).shelfCode !== undefined) updateData.shelf_code = (updates as any).shelfCode || null;
 
       const { error: updateError } = await supabase
         .from('products')

@@ -587,9 +587,20 @@ const Orders = () => {
                       />
                       <div className="flex-1">
                         <p className="font-medium">{item.product.name}</p>
-                        <p className="text-sm text-muted-foreground">
-                          {item.quantity} × {item.product.price.toLocaleString()} د.ع
-                        </p>
+                        <div className="flex items-center gap-2">
+                          <p className="text-sm text-muted-foreground">
+                            {item.quantity} × {item.product.price.toLocaleString()} د.ع
+                          </p>
+                          {(() => {
+                            const matchedProduct = products.find(p => p.id === item.product.id);
+                            const shelfCode = matchedProduct && (matchedProduct as any).shelfCode;
+                            return shelfCode ? (
+                              <span className="text-xs px-1.5 py-0.5 bg-primary/10 text-primary font-mono font-bold" style={{ borderRadius: '6px' }}>
+                                📍 {shelfCode}
+                              </span>
+                            ) : null;
+                          })()}
+                        </div>
                       </div>
                       <span className="font-bold">{(item.quantity * item.product.price).toLocaleString()} د.ع</span>
                     </div>

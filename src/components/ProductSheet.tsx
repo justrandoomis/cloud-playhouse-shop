@@ -9,6 +9,7 @@ import { useLanguage } from '@/context/LanguageContext';
 import { useProductTranslation } from '@/hooks/useProductTranslation';
 import { useVariantTranslation } from '@/hooks/useVariantTranslation';
 import ProductDetailImage from './ProductDetailImage';
+import ProductReviews from './ProductReviews';
 
 interface ProductSheetProps {
   product: Product | null;
@@ -742,6 +743,9 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
                 </div>
               )}
             </div>
+
+            {/* Reviews Section */}
+            <ProductReviews productId={product.id} productName={productName} />
           </div>
         </div>
       </div>

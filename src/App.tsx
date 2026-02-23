@@ -38,6 +38,7 @@ const Customers = lazy(() => import("./pages/admin/Customers"));
 const Purchases = lazy(() => import("./pages/admin/Purchases"));
 const SpecialOrders = lazy(() => import("./pages/admin/SpecialOrders"));
 const Invoices = lazy(() => import("./pages/admin/Invoices"));
+const AdminReviews = lazy(() => import("./pages/admin/Reviews"));
 
 const queryClient = new QueryClient();
 
@@ -93,6 +94,7 @@ const App = () => (
                         <Route path="reports" element={<Reports />} />
                         <Route path="settings" element={<Settings />} />
                         <Route path="categories" element={<Categories />} />
+                        <Route path="reviews" element={<AdminReviews />} />
                       </Route>
                       <Route path="*" element={<NotFound />} />
                     </Routes>

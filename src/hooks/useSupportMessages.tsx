@@ -26,7 +26,7 @@ const mapDbMessageToMessage = (dbMessage: any): SupportMessage => ({
   createdAt: new Date(dbMessage.created_at),
 });
 
-export const useSupportMessages = (userId?: string) => {
+export const useSupportMessages = (userId?: string, isAdmin = false) => {
   const { toast } = useToast();
   const [messages, setMessages] = useState<SupportMessage[]>([]);
   const [loading, setLoading] = useState(true);
@@ -40,7 +40,9 @@ export const useSupportMessages = (userId?: string) => {
         .select('*')
         .order('created_at', { ascending: true });
 
-      if (userId) {
+      // For regular users, ALWAYS filter by their userId
+      // For admins, fetch all messages (no filter)
+      if (!isAdmin && userId) {
         query = query.eq('user_id', userId);
       }
 
@@ -145,8 +147,9 @@ export const useSupportMessages = (userId?: string) => {
         },
         (payload) => {
           const newMessage = mapDbMessageToMessage(payload.new);
-          // Avoid duplicates by checking if message already exists
-          if (!userId || newMessage.userId === userId) {
+          // For regular users: only show their own messages
+          // For admins: show all messages
+          if (isAdmin || newMessage.userId === userId) {
             setMessages(prev => {
               const exists = prev.some(m => m.id === newMessage.id);
               if (exists) return prev;
@@ -160,7 +163,7 @@ export const useSupportMessages = (userId?: string) => {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [userId]);
+  }, [userId, isAdmin]);
 
   return { 
     messages, 

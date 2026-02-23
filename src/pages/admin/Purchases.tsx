@@ -23,7 +23,7 @@ import { exportPurchasesToCSV, exportPurchasesToPrintablePDF } from '@/lib/purch
 const Purchases = () => {
   const { toast } = useToast();
   const { purchases, loading, addPurchase, updatePurchase, deletePurchase } = usePurchases();
-  const { products } = useProducts(true);
+  const { products, refetch: refetchProducts } = useProducts(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingPurchase, setEditingPurchase] = useState<Purchase | null>(null);
@@ -470,7 +470,7 @@ const Purchases = () => {
         </TabsContent>
 
         <TabsContent value="shelves">
-          <ShelfView products={products} />
+          <ShelfView products={products} onProductsUpdated={() => refetchProducts(true)} />
         </TabsContent>
 
         <TabsContent value="lowstock" className="space-y-3">

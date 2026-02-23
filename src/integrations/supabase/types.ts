@@ -392,10 +392,12 @@ export type Database = {
           id: string
           image: string | null
           images: Json | null
+          is_hidden: boolean
           name: string
           name_en: string | null
           name_ku: string | null
           price: number
+          shelf_code: string | null
           stock: number | null
           updated_at: string
           variants: Json | null
@@ -413,10 +415,12 @@ export type Database = {
           id?: string
           image?: string | null
           images?: Json | null
+          is_hidden?: boolean
           name: string
           name_en?: string | null
           name_ku?: string | null
           price: number
+          shelf_code?: string | null
           stock?: number | null
           updated_at?: string
           variants?: Json | null
@@ -434,10 +438,12 @@ export type Database = {
           id?: string
           image?: string | null
           images?: Json | null
+          is_hidden?: boolean
           name?: string
           name_en?: string | null
           name_ku?: string | null
           price?: number
+          shelf_code?: string | null
           stock?: number | null
           updated_at?: string
           variants?: Json | null

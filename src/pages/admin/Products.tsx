@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Plus, Pencil, Trash2, Cloud, Search, Package, Palette, ChevronDown, ChevronUp, Filter, CheckCircle, XCircle, Grid3X3, List } from 'lucide-react';
+import { Plus, Pencil, Trash2, Cloud, Search, Package, Palette, ChevronDown, ChevronUp, Filter, CheckCircle, XCircle, Grid3X3, List, EyeOff, Eye, MapPin } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -52,6 +52,7 @@ import { Product, ProductVariant } from '@/types';
 import ImageUploader from '@/components/ImageUploader';
 import VariantImageUploader from '@/components/VariantImageUploader';
 import VideoUploader from '@/components/VideoUploader';
+import { Switch } from '@/components/ui/switch';
 
 interface ProductImage {
   id: string;
@@ -87,6 +88,8 @@ const Products = () => {
     barcode: '',
     videoUrl: '',
     dealType: '' as '' | 'super_deals' | 'choice',
+    shelfCode: '',
+    isHidden: false,
   });
 
   const [productImages, setProductImages] = useState<ProductImage[]>([]);
@@ -130,6 +133,8 @@ const Products = () => {
       barcode: '',
       videoUrl: '',
       dealType: '',
+      shelfCode: '',
+      isHidden: false,
     });
     setProductImages([]);
     setVariants([]);
@@ -157,6 +162,8 @@ const Products = () => {
       barcode: (product as any).barcode || '',
       videoUrl: (product as any).videoUrl || '',
       dealType: (product as any).dealType || '',
+      shelfCode: (product as any).shelfCode || '',
+      isHidden: (product as any).isHidden || false,
     });
     if (product.image) {
       setProductImages([{ id: 'existing', url: product.image, isMain: true }]);
@@ -267,6 +274,8 @@ const Products = () => {
       barcode: formData.barcode || undefined,
       videoUrl: formData.videoUrl || null,
       dealType: formData.dealType || null,
+      shelfCode: formData.shelfCode || null,
+      isHidden: formData.isHidden,
     };
 
     if (editingProduct) {
@@ -469,6 +478,38 @@ const Products = () => {
                     <SelectItem value="choice">⭐ Choice</SelectItem>
                   </SelectContent>
                 </Select>
+               </div>
+
+              {/* Shelf Code */}
+              <div>
+                <Label htmlFor="shelfCode" className="flex items-center gap-2">
+                  <MapPin size={14} className="text-primary" />
+                  رمز الرف (للوصول السريع)
+                </Label>
+                <Input
+                  id="shelfCode"
+                  value={formData.shelfCode}
+                  onChange={(e) => setFormData({ ...formData, shelfCode: e.target.value.toUpperCase() })}
+                  placeholder="مثال: A1, B3, C2"
+                  className="mt-1"
+                  dir="ltr"
+                  style={{ borderRadius: '15px' }}
+                />
+              </div>
+
+              {/* Hide Product Toggle */}
+              <div className="flex items-center justify-between p-3 bg-muted/50" style={{ borderRadius: '15px' }}>
+                <div>
+                  <Label className="flex items-center gap-2 cursor-pointer">
+                    <EyeOff size={14} className="text-warning" />
+                    إخفاء المنتج عن المستخدمين
+                  </Label>
+                  <p className="text-xs text-muted-foreground mt-1">المنتج لن يظهر في المتجر لكن يبقى محفوظاً</p>
+                </div>
+                <Switch
+                  checked={formData.isHidden}
+                  onCheckedChange={(checked) => setFormData({ ...formData, isHidden: checked })}
+                />
               </div>
 
               {editingProduct && (editingProduct as any).barcode && (
@@ -953,7 +994,7 @@ const Products = () => {
           {filteredProducts.map((product) => (
             <Card 
               key={product.id} 
-              className="overflow-hidden hover:shadow-md transition-shadow"
+              className={`overflow-hidden hover:shadow-md transition-shadow ${(product as any).isHidden ? 'opacity-60' : ''}`}
               style={{ borderRadius: '20px' }}
             >
               <CardContent className="p-3">
@@ -990,6 +1031,16 @@ const Products = () => {
                       <span className={`text-xs px-1.5 py-0.5 ${product.stock > 0 ? 'bg-success/10 text-success' : 'bg-destructive/10 text-destructive'}`} style={{ borderRadius: '6px' }}>
                         {product.stock > 0 ? `${product.stock}` : 'نفذ'}
                       </span>
+                      {(product as any).isHidden && (
+                        <span className="text-xs px-1.5 py-0.5 bg-warning/10 text-warning flex items-center gap-0.5" style={{ borderRadius: '6px' }}>
+                          <EyeOff size={10} /> مخفي
+                        </span>
+                      )}
+                      {(product as any).shelfCode && (
+                        <span className="text-xs px-1.5 py-0.5 bg-primary/10 text-primary font-mono font-bold" style={{ borderRadius: '6px' }}>
+                          📍 {(product as any).shelfCode}
+                        </span>
+                      )}
                     </div>
                     
                     {/* Prices - Mobile */}
@@ -1001,6 +1052,19 @@ const Products = () => {
 
                   {/* Actions */}
                   <div className="flex flex-col gap-1 shrink-0">
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      className={`h-8 w-8 ${(product as any).isHidden ? 'text-warning' : ''}`}
+                      onClick={async () => {
+                        await updateProduct(product.id, { isHidden: !(product as any).isHidden } as any);
+                        toast({ title: (product as any).isHidden ? 'تم إظهار المنتج' : 'تم إخفاء المنتج' });
+                      }}
+                      style={{ borderRadius: '10px' }}
+                      title={(product as any).isHidden ? 'إظهار المنتج' : 'إخفاء المنتج'}
+                    >
+                      {(product as any).isHidden ? <Eye size={14} /> : <EyeOff size={14} />}
+                    </Button>
                     <Button
                       variant="outline"
                       size="icon"

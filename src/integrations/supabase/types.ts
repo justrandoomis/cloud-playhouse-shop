@@ -209,6 +209,33 @@ export type Database = {
         }
         Relationships: []
       }
+      discount_tiers: {
+        Row: {
+          created_at: string
+          discount_fixed: number
+          discount_percentage: number
+          id: string
+          is_active: boolean
+          min_order_value: number
+        }
+        Insert: {
+          created_at?: string
+          discount_fixed?: number
+          discount_percentage?: number
+          id?: string
+          is_active?: boolean
+          min_order_value?: number
+        }
+        Update: {
+          created_at?: string
+          discount_fixed?: number
+          discount_percentage?: number
+          id?: string
+          is_active?: boolean
+          min_order_value?: number
+        }
+        Relationships: []
+      }
       manual_invoices: {
         Row: {
           created_at: string

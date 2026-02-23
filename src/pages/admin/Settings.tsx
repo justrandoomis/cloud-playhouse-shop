@@ -62,6 +62,7 @@ import { useImageUpload } from '@/hooks/useImageUpload';
 import { useMusic } from '@/hooks/useMusic';
 import { useNotifications } from '@/hooks/useNotifications';
 import { useRegisteredUsers } from '@/hooks/useRegisteredUsers';
+import { useDiscountTiers } from '@/hooks/useDiscountTiers';
 
 // Removed local Notification interface - now using DB-backed notifications
 
@@ -75,6 +76,7 @@ const Settings = () => {
   const { tracks, addTrack, deleteTrack, fetchTracks } = useMusic();
   const { notifications: dbNotifications, sendNotification, loading: notificationsLoading } = useNotifications();
   const { users: registeredUsers } = useRegisteredUsers();
+  const { discountTiers: dTiers, addDiscountTier, deleteDiscountTier: deleteDiscTier } = useDiscountTiers();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const musicFileInputRef = useRef<HTMLInputElement>(null);
   
@@ -84,6 +86,10 @@ const Settings = () => {
   // Province exception form
   const [exceptionProvince, setExceptionProvince] = useState('');
   const [exceptionPrice, setExceptionPrice] = useState('');
+  // Discount tier form
+  const [newDiscMin, setNewDiscMin] = useState('');
+  const [newDiscPercent, setNewDiscPercent] = useState('');
+  const [newDiscFixed, setNewDiscFixed] = useState('');
 
   // Coupons State
   const [couponDialogOpen, setCouponDialogOpen] = useState(false);
@@ -357,10 +363,14 @@ const Settings = () => {
       </div>
 
       <Tabs defaultValue="delivery" className="space-y-6">
-        <TabsList className="grid grid-cols-5 w-full" style={{ borderRadius: '20px' }}>
+        <TabsList className="grid grid-cols-6 w-full" style={{ borderRadius: '20px' }}>
           <TabsTrigger value="delivery" className="gap-2" style={{ borderRadius: '15px' }}>
             <Truck size={16} />
             <span className="hidden sm:inline">التوصيل</span>
+          </TabsTrigger>
+          <TabsTrigger value="discounts" className="gap-2" style={{ borderRadius: '15px' }}>
+            <Percent size={16} />
+            <span className="hidden sm:inline">الخصومات</span>
           </TabsTrigger>
           <TabsTrigger value="coupons" className="gap-2" style={{ borderRadius: '15px' }}>
             <Tag size={16} />
@@ -468,6 +478,65 @@ const Settings = () => {
               </CardContent>
             </Card>
           </div>
+        </TabsContent>
+
+        {/* Discount Tiers Tab */}
+        <TabsContent value="discounts">
+          <Card style={{ borderRadius: '25px' }}>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Percent size={20} className="text-primary" />
+                شرائح الخصم التلقائي
+              </CardTitle>
+              <CardDescription>خصومات تُطبَّق تلقائياً عند وصول قيمة السلة لمبلغ معين</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {dTiers.map((tier) => (
+                <div key={tier.id} className="flex items-center justify-between p-3 bg-secondary/30" style={{ borderRadius: '12px' }}>
+                  <div>
+                    <span className="font-medium">من {tier.minOrderValue.toLocaleString()} د.ع</span>
+                    <span className="mx-2 text-muted-foreground">←</span>
+                    <span className="font-bold text-primary">
+                      {tier.discountPercentage > 0 && `${tier.discountPercentage}%`}
+                      {tier.discountPercentage > 0 && tier.discountFixed > 0 && ' + '}
+                      {tier.discountFixed > 0 && `${tier.discountFixed.toLocaleString()} د.ع`}
+                    </span>
+                  </div>
+                  <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => deleteDiscTier(tier.id)}>
+                    <Trash2 size={14} />
+                  </Button>
+                </div>
+              ))}
+              <div className="flex gap-2 items-end flex-wrap">
+                <div className="flex-1 min-w-[120px]">
+                  <Label>الحد الأدنى (د.ع)</Label>
+                  <Input type="number" value={newDiscMin} onChange={(e) => setNewDiscMin(e.target.value)} placeholder="50000" dir="ltr" className="mt-1" style={{ borderRadius: '12px' }} />
+                </div>
+                <div className="flex-1 min-w-[100px]">
+                  <Label>خصم نسبة %</Label>
+                  <Input type="number" value={newDiscPercent} onChange={(e) => setNewDiscPercent(e.target.value)} placeholder="5" dir="ltr" className="mt-1" style={{ borderRadius: '12px' }} />
+                </div>
+                <div className="flex-1 min-w-[100px]">
+                  <Label>خصم ثابت (د.ع)</Label>
+                  <Input type="number" value={newDiscFixed} onChange={(e) => setNewDiscFixed(e.target.value)} placeholder="0" dir="ltr" className="mt-1" style={{ borderRadius: '12px' }} />
+                </div>
+                <Button onClick={async () => {
+                  if (!newDiscMin || (!newDiscPercent && !newDiscFixed)) {
+                    toast({ title: 'خطأ', description: 'يرجى ملء الحقول المطلوبة', variant: 'destructive' });
+                    return;
+                  }
+                  const result = await addDiscountTier(parseInt(newDiscMin), parseFloat(newDiscPercent || '0'), parseFloat(newDiscFixed || '0'));
+                  if (result.success) {
+                    toast({ title: 'تم إضافة شريحة الخصم' });
+                    setNewDiscMin(''); setNewDiscPercent(''); setNewDiscFixed('');
+                  }
+                }} style={{ borderRadius: '12px' }}>
+                  <Plus size={18} />
+                </Button>
+              </div>
+              {dTiers.length === 0 && <div className="text-center py-4 text-muted-foreground text-sm">لا توجد شرائح خصم - أضف شريحة لتفعيل الخصم التلقائي</div>}
+            </CardContent>
+          </Card>
         </TabsContent>
 
         {/* Coupons Tab */}

@@ -28,7 +28,7 @@ const BottomNav = () => {
   if (location.pathname === '/reels') return null;
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 md:hidden">
+    <nav className="fixed bottom-0 left-0 right-0 z-50">
       <div className="absolute inset-0 bg-card/85 backdrop-blur-xl border-t border-border/40" />
       
       <div className="relative flex items-center justify-around h-[64px] px-1">

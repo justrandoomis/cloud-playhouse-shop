@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ShoppingCart, Trash2, Minus, Plus, Cloud, ArrowRight, MapPin, StickyNote, ChevronDown, Loader2, CheckCircle, Tag, X, Star } from 'lucide-react';
+import { ShoppingCart, Trash2, Minus, Plus, Cloud, ArrowRight, MapPin, StickyNote, ChevronDown, Loader2, CheckCircle, Tag, X, Star, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
@@ -30,6 +30,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useAddresses } from '@/hooks/useAddresses';
 import { useDeliveryPrices } from '@/hooks/useDeliveryPrices';
 import { useValidateCoupon, CouponValidation } from '@/hooks/useValidateCoupon';
+import { useDiscountTiers } from '@/hooks/useDiscountTiers';
 import { useLanguage } from '@/context/LanguageContext';
 import { supabase } from '@/integrations/supabase/client';
 import { Order, DeliveryAddress, CartItem } from '@/types';
@@ -42,6 +43,7 @@ const Cart = () => {
   const { t } = useLanguage();
   const { deliveryPrices, loading: deliveryLoading, getDeliveryPrice: getDbDeliveryPrice } = useDeliveryPrices();
   const { validateCoupon, applyCoupon, incrementUsage, loading: couponLoading } = useValidateCoupon();
+  const { calculateAutoDiscount } = useDiscountTiers();
   const { 
     cart, 
     updateCartQuantity, 
@@ -69,7 +71,8 @@ const Cart = () => {
   const deliveryPrice = selectedAddress ? getDbDeliveryPrice(selectedAddress.province, subtotal) : 0;
   
   const couponDiscount = couponValidation ? applyCoupon(subtotal, couponValidation) : 0;
-  const total = subtotal - couponDiscount + deliveryPrice;
+  const autoDiscount = calculateAutoDiscount(subtotal);
+  const total = subtotal - couponDiscount - autoDiscount + deliveryPrice;
   const totalCost = cart.reduce((sum, item) => {
     const cost = item.selectedVariant?.cost ?? item.product.cost ?? 0;
     return sum + cost * item.quantity;
@@ -159,10 +162,14 @@ const Cart = () => {
         } : undefined,
       }));
 
-      // Save order to database - note includes coupon info if applied
-      const orderNoteWithCoupon = couponValidation?.isValid 
-        ? `${allNotes ? allNotes + ' | ' : ''}كوبون: ${couponValidation.code} (خصم ${couponDiscount.toLocaleString()} د.ع)`
-        : allNotes;
+      // Save order to database - note includes coupon and auto discount info
+      let orderNoteWithCoupon = allNotes || '';
+      if (couponValidation?.isValid) {
+        orderNoteWithCoupon += `${orderNoteWithCoupon ? ' | ' : ''}كوبون: ${couponValidation.code} (خصم ${couponDiscount.toLocaleString()} د.ع)`;
+      }
+      if (autoDiscount > 0) {
+        orderNoteWithCoupon += `${orderNoteWithCoupon ? ' | ' : ''}خصم تلقائي: ${autoDiscount.toLocaleString()} د.ع`;
+      }
 
       const { error: dbError } = await supabase.from('orders').insert({
         order_number: orderId,
@@ -549,7 +556,16 @@ const Cart = () => {
         )}
       </main>
 
-      
+                  {autoDiscount > 0 && (
+                    <div className="flex justify-between text-amber-600 dark:text-amber-400">
+                      <span className="flex items-center gap-1">
+                        <Sparkles size={14} />
+                        {t('autoDiscount')}
+                      </span>
+                      <span>-{autoDiscount.toLocaleString()} {t('currency')}</span>
+                    </div>
+                  )}
+
 
       {/* Confirmation Dialog */}
       <AlertDialog open={showConfirmDialog} onOpenChange={setShowConfirmDialog}>

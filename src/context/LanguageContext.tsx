@@ -244,7 +244,9 @@ export const translations: Translations = {
   'addAmount': { ar: 'أضف', ku: 'زیاد بکە', en: 'Add' },
   'toGet': { ar: 'للحصول على', ku: 'بۆ بەدەستهێنانی', en: 'to get' },
   'bestDeliveryOffer': { ar: 'حصلت على أفضل عرض توصيل!', ku: 'باشترین ئۆفەری گەیاندنت بەدەستهێنا!', en: 'You got the best delivery offer!' },
+  'allOffersUnlocked': { ar: 'حصلت على جميع المزايا!', ku: 'هەموو تایبەتمەندییەکانت بەدەستهێنا!', en: 'All offers unlocked!' },
   'milestone': { ar: 'المرحلة', ku: 'قۆناغ', en: 'Step' },
+  'autoDiscount': { ar: 'خصم تلقائي', ku: 'داشکاندنی ئۆتۆماتیکی', en: 'Auto Discount' },
 
   // Review reminder (order success)
   'dontForgetReview': { ar: 'لا تنسَ تقييم المنتجات!', ku: 'هەڵسەنگاندنی بەرهەمەکان لەبیر مەکە!', en: "Don't forget to review products!" },

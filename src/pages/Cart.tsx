@@ -468,7 +468,14 @@ const Cart = () => {
                   </div>
                   <div className="flex justify-between text-muted-foreground">
                     <span>{t('subtotal')}</span>
-                    <span>{subtotal.toLocaleString()} {t('currency')}</span>
+                    <span className="flex items-center gap-1.5">
+                      {autoDiscount > 0 && (
+                        <span className="line-through text-[11px] opacity-50">{subtotal.toLocaleString()}</span>
+                      )}
+                      <span className={autoDiscount > 0 ? 'font-semibold text-amber-600 dark:text-amber-400' : ''}>
+                        {(subtotal - autoDiscount).toLocaleString()} {t('currency')}
+                      </span>
+                    </span>
                   </div>
 
                   {/* Coupon Section */}
@@ -522,15 +529,6 @@ const Cart = () => {
                     </div>
                   )}
 
-                  {autoDiscount > 0 && (
-                    <div className="flex justify-between text-amber-600 dark:text-amber-400">
-                      <span className="flex items-center gap-1">
-                      <Sparkles size={14} />
-                        {t('extraDiscount')}
-                      </span>
-                      <span>-{autoDiscount.toLocaleString()} {t('currency')}</span>
-                    </div>
-                  )}
 
                   <div className="flex justify-between text-muted-foreground">
                     <span className="flex items-center gap-1">

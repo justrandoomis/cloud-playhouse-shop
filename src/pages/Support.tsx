@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { Send, Cloud, MessageCircle, ImagePlus, Loader2, LogIn, Sparkles, ArrowRight } from 'lucide-react';
+import { Send, Cloud, MessageCircle, ImagePlus, Loader2, LogIn, Sparkles, ArrowRight, Headphones } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -22,6 +22,7 @@ const SupportPage = () => {
   const { t } = useLanguage();
   const [message, setMessage] = useState('');
   const [userName, setUserName] = useState('');
+  const [userPhone, setUserPhone] = useState('');
   const [userId, setUserId] = useState<string | undefined>(undefined);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -30,6 +31,7 @@ const SupportPage = () => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
+  // Only init hook AFTER userId is set to prevent fetching all messages
   const { messages, sendMessage, loading } = useSupportMessages(userId, false);
 
   useEffect(() => {
@@ -40,10 +42,11 @@ const SupportPage = () => {
         setIsLoggedIn(true);
         const { data: profile } = await supabase
           .from('profiles')
-          .select('full_name')
+          .select('full_name, phone')
           .eq('user_id', user.id)
           .maybeSingle();
         if (profile?.full_name) setUserName(profile.full_name);
+        if (profile?.phone) setUserPhone(profile.phone);
       }
       setAuthChecked(true);
     };
@@ -58,9 +61,8 @@ const SupportPage = () => {
     const content = text || message.trim();
     if (!content) return;
     try {
-      await sendMessage(content, userName || 'زائر');
+      await sendMessage(content, userName || 'زائر', userPhone || undefined);
       setMessage('');
-      // Re-focus input after sending
       setTimeout(() => inputRef.current?.focus(), 100);
     } catch {
       toast({ title: 'خطأ', description: 'فشل في إرسال الرسالة', variant: 'destructive' });
@@ -71,7 +73,7 @@ const SupportPage = () => {
     const file = e.target.files?.[0];
     if (!file) return;
     if (file.size > 5 * 1024 * 1024) {
-      toast({ title: 'خطأ', description: 'حجم الصورة كبير جداً', variant: 'destructive' });
+      toast({ title: 'خطأ', description: 'حجم الصورة كبير جداً (الحد 5MB)', variant: 'destructive' });
       return;
     }
     setUploading(true);
@@ -81,7 +83,7 @@ const SupportPage = () => {
       const { error: uploadError } = await supabase.storage.from('images').upload(fileName, file);
       if (uploadError) throw uploadError;
       const { data: { publicUrl } } = supabase.storage.from('images').getPublicUrl(fileName);
-      await sendMessage('صورة مرفقة', userName || 'زائر', undefined, false, undefined, publicUrl);
+      await sendMessage('📷 صورة مرفقة', userName || 'زائر', userPhone || undefined, false, undefined, publicUrl);
     } catch {
       toast({ title: 'خطأ', description: 'فشل في رفع الصورة', variant: 'destructive' });
     } finally {
@@ -102,14 +104,18 @@ const SupportPage = () => {
     return (
       <>
         <div className="min-h-screen bg-background flex flex-col items-center justify-center p-4 pb-24">
-          <div className="text-center max-w-sm space-y-5">
-            <div className="w-20 h-20 mx-auto rounded-full bg-primary/10 flex items-center justify-center">
-              <MessageCircle size={36} className="text-primary" />
+          <div className="text-center max-w-sm space-y-6">
+            <div className="w-24 h-24 mx-auto rounded-3xl bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center shadow-lg shadow-primary/10">
+              <Headphones size={40} className="text-primary" />
             </div>
-            <h1 className="text-2xl font-bold text-foreground">مركز الدعم</h1>
-            <p className="text-muted-foreground text-sm">سجّل دخولك للتواصل مع فريق الدعم</p>
+            <div>
+              <h1 className="text-2xl font-bold text-foreground mb-2">مركز الدعم</h1>
+              <p className="text-muted-foreground text-sm leading-relaxed">
+                سجّل دخولك للتواصل مع فريق الدعم والحصول على المساعدة
+              </p>
+            </div>
             <Link to="/auth">
-              <Button size="lg" className="gap-2 rounded-2xl px-8 h-12 shadow-lg shadow-primary/20 mt-2">
+              <Button size="lg" className="gap-2 px-8 h-12 shadow-lg shadow-primary/20 mt-2" style={{ borderRadius: '20px' }}>
                 <LogIn size={18} />
                 تسجيل الدخول
               </Button>
@@ -123,56 +129,58 @@ const SupportPage = () => {
 
   return (
     <>
-      {/* Full-height layout that accounts for bottom nav on mobile */}
       <div className="flex flex-col bg-background" style={{ height: '100dvh' }}>
         {/* Top Bar */}
-        <div className="shrink-0 border-b border-border bg-card/90 backdrop-blur-md px-4 py-3">
+        <header className="shrink-0 border-b border-border bg-card/95 backdrop-blur-xl px-4 py-3 z-10">
           <div className="max-w-2xl mx-auto flex items-center gap-3">
             <Link to="/">
-              <Button variant="ghost" size="icon" className="rounded-full h-9 w-9">
+              <Button variant="ghost" size="icon" className="h-9 w-9" style={{ borderRadius: '12px' }}>
                 <ArrowRight size={18} />
               </Button>
             </Link>
             <div className="relative">
-              <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center shadow-md">
-                <Cloud size={20} className="text-primary-foreground" />
+              <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center shadow-md shadow-primary/20">
+                <Headphones size={20} className="text-primary-foreground" />
               </div>
-              <div className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full border-2 border-card bg-emerald-500" />
+              <div className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full border-2 border-card bg-emerald-500 animate-pulse" />
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-sm font-bold text-foreground">فريق الدعم</p>
-              <p className="text-[11px] font-medium flex items-center gap-1 text-emerald-500">
+              <p className="text-[11px] font-medium flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
                 <Sparkles size={10} />
-                متصل الآن
+                متصل الآن · يرد خلال دقائق
               </p>
             </div>
           </div>
-        </div>
+        </header>
 
         {/* Messages Area */}
         <div className="flex-1 overflow-y-auto min-h-0">
           <div className="max-w-2xl mx-auto px-4 py-4 space-y-3">
-            {loading && (
+            {loading && messages.length === 0 && (
               <div className="flex justify-center py-16">
                 <Loader2 size={28} className="animate-spin text-primary" />
               </div>
             )}
 
             {messages.length === 0 && !loading && (
-              <div className="flex flex-col items-center justify-center py-12 gap-3">
-                <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center">
-                  <MessageCircle size={28} className="text-primary" />
+              <div className="flex flex-col items-center justify-center py-12 gap-4">
+                <div className="w-20 h-20 rounded-3xl bg-gradient-to-br from-primary/15 to-primary/5 flex items-center justify-center">
+                  <MessageCircle size={32} className="text-primary" />
                 </div>
-                <p className="text-base text-foreground font-semibold">
-                  مرحباً {userName || ''} 👋
-                </p>
-                <p className="text-sm text-muted-foreground">كيف يمكننا مساعدتك اليوم؟</p>
-                <div className="flex flex-wrap justify-center gap-2 mt-4 max-w-md">
+                <div className="text-center">
+                  <p className="text-lg text-foreground font-bold">
+                    مرحباً {userName || ''} 👋
+                  </p>
+                  <p className="text-sm text-muted-foreground mt-1">كيف يمكننا مساعدتك اليوم؟</p>
+                </div>
+                <div className="flex flex-wrap justify-center gap-2 mt-2 max-w-md">
                   {quickReplies.map((qr) => (
                     <button
                       key={qr.text}
                       onClick={() => handleSend(qr.text)}
-                      className="text-xs px-4 py-2.5 rounded-2xl border border-border bg-card hover:bg-primary/10 hover:border-primary/30 text-foreground transition-all flex items-center gap-1.5 shadow-sm"
+                      className="text-xs px-4 py-2.5 border border-border bg-card hover:bg-primary/5 hover:border-primary/30 text-foreground transition-all flex items-center gap-1.5 shadow-sm"
+                      style={{ borderRadius: '20px' }}
                     >
                       <span>{qr.emoji}</span>
                       {qr.text}
@@ -182,47 +190,65 @@ const SupportPage = () => {
               </div>
             )}
 
-            {messages.map((msg) => (
-              <div key={msg.id} className={`flex ${msg.isFromAdmin ? 'justify-start' : 'justify-end'} animate-fade-in`}>
-                {msg.isFromAdmin && (
-                  <div className="w-7 h-7 rounded-full bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center shrink-0 mt-1 ml-2">
-                    <Cloud size={13} className="text-primary-foreground" />
+            {/* Date separator helper */}
+            {messages.map((msg, i) => {
+              const showDate = i === 0 || 
+                msg.createdAt.toDateString() !== messages[i - 1].createdAt.toDateString();
+              
+              return (
+                <div key={msg.id}>
+                  {showDate && (
+                    <div className="flex items-center gap-3 my-4">
+                      <div className="flex-1 h-px bg-border" />
+                      <span className="text-[10px] text-muted-foreground font-medium px-2">
+                        {msg.createdAt.toLocaleDateString('ar-IQ', { weekday: 'long', month: 'short', day: 'numeric' })}
+                      </span>
+                      <div className="flex-1 h-px bg-border" />
+                    </div>
+                  )}
+                  <div className={`flex ${msg.isFromAdmin ? 'justify-start' : 'justify-end'}`}>
+                    {msg.isFromAdmin && (
+                      <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center shrink-0 mt-1 ml-2 shadow-sm">
+                        <Cloud size={13} className="text-primary-foreground" />
+                      </div>
+                    )}
+                    <div
+                      className={`max-w-[78%] px-4 py-2.5 text-sm leading-relaxed shadow-sm ${
+                        msg.isFromAdmin
+                          ? 'bg-muted/70 text-foreground rounded-t-2xl rounded-br-2xl rounded-bl-md'
+                          : 'bg-gradient-to-br from-primary to-primary/80 text-primary-foreground rounded-t-2xl rounded-bl-2xl rounded-br-md shadow-primary/15'
+                      }`}
+                    >
+                      {msg.imageUrl && (
+                        <a href={msg.imageUrl} target="_blank" rel="noopener noreferrer">
+                          <img src={msg.imageUrl} alt="" className="max-w-full rounded-xl mb-2 hover:opacity-90 transition-opacity" style={{ maxHeight: 200 }} />
+                        </a>
+                      )}
+                      {msg.message && !msg.message.includes('صورة مرفقة') && (
+                        <p className="whitespace-pre-wrap">{msg.message}</p>
+                      )}
+                      <p className={`text-[10px] mt-1.5 ${msg.isFromAdmin ? 'text-muted-foreground' : 'opacity-60'}`}>
+                        {msg.createdAt.toLocaleTimeString('ar-IQ', { hour: '2-digit', minute: '2-digit' })}
+                      </p>
+                    </div>
                   </div>
-                )}
-                <div
-                  className={`max-w-[75%] px-4 py-2.5 text-sm leading-relaxed shadow-sm ${
-                    msg.isFromAdmin
-                      ? 'bg-muted/60 text-foreground rounded-t-2xl rounded-br-2xl rounded-bl-md'
-                      : 'bg-gradient-to-br from-primary to-primary/85 text-primary-foreground rounded-t-2xl rounded-bl-2xl rounded-br-md'
-                  }`}
-                >
-                  {msg.imageUrl && (
-                    <a href={msg.imageUrl} target="_blank" rel="noopener noreferrer">
-                      <img src={msg.imageUrl} alt="" className="max-w-full rounded-lg mb-2 hover:opacity-90 transition-opacity" style={{ maxHeight: 200 }} />
-                    </a>
-                  )}
-                  {msg.message && msg.message !== 'صورة مرفقة' && (
-                    <p>{msg.message}</p>
-                  )}
-                  <p className={`text-[10px] mt-1.5 ${msg.isFromAdmin ? 'text-muted-foreground' : 'opacity-60'}`}>
-                    {msg.createdAt.toLocaleTimeString('ar-IQ', { hour: '2-digit', minute: '2-digit' })}
-                  </p>
                 </div>
-              </div>
-            ))}
+              );
+            })}
             <div ref={messagesEndRef} />
           </div>
         </div>
 
         {/* Quick Replies strip */}
         {messages.length > 0 && (
-          <div className="shrink-0 border-t border-border/30 bg-card/40 px-4 py-2">
+          <div className="shrink-0 border-t border-border/40 bg-card/50 px-4 py-2">
             <div className="max-w-2xl mx-auto flex gap-2 overflow-x-auto no-scrollbar">
               {quickReplies.map((qr) => (
                 <button
                   key={qr.text}
                   onClick={() => handleSend(qr.text)}
-                  className="text-[11px] px-3 py-1.5 rounded-full border border-border/60 bg-background/60 hover:bg-primary/10 hover:border-primary/30 text-muted-foreground hover:text-foreground whitespace-nowrap transition-all shrink-0"
+                  className="text-[11px] px-3 py-1.5 border border-border/60 bg-background/60 hover:bg-primary/10 hover:border-primary/30 text-muted-foreground hover:text-foreground whitespace-nowrap transition-all shrink-0"
+                  style={{ borderRadius: '20px' }}
                 >
                   {qr.emoji} {qr.text}
                 </button>
@@ -231,8 +257,8 @@ const SupportPage = () => {
           </div>
         )}
 
-        {/* Input Bar - with bottom padding for mobile nav */}
-        <div className="shrink-0 border-t border-border bg-card/90 backdrop-blur-md px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:pb-3 mb-16 md:mb-0">
+        {/* Input Bar */}
+        <div className="shrink-0 border-t border-border bg-card/95 backdrop-blur-xl px-4 py-3 mb-16 md:mb-0" style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom))' }}>
           <form
             onSubmit={(e) => { e.preventDefault(); handleSend(); }}
             className="max-w-2xl mx-auto flex items-center gap-2"
@@ -244,7 +270,8 @@ const SupportPage = () => {
               size="icon"
               onClick={() => fileInputRef.current?.click()}
               disabled={uploading}
-              className="shrink-0 h-10 w-10 rounded-full text-muted-foreground hover:text-primary hover:bg-primary/10"
+              className="shrink-0 h-10 w-10 text-muted-foreground hover:text-primary hover:bg-primary/10"
+              style={{ borderRadius: '12px' }}
             >
               {uploading ? <Loader2 size={18} className="animate-spin" /> : <ImagePlus size={18} />}
             </Button>
@@ -253,14 +280,16 @@ const SupportPage = () => {
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               placeholder="اكتب رسالتك..."
-              className="flex-1 rounded-full border-border/50 bg-background/60 focus:bg-background h-10 text-sm px-4"
+              className="flex-1 border-border/50 bg-background/60 focus:bg-background h-10 text-sm px-4"
+              style={{ borderRadius: '20px' }}
               autoComplete="off"
             />
             <Button
               type="submit"
               size="icon"
               disabled={!message.trim() || uploading}
-              className="shrink-0 h-10 w-10 rounded-full shadow-md shadow-primary/20 disabled:shadow-none"
+              className="shrink-0 h-10 w-10 shadow-md shadow-primary/20 disabled:shadow-none"
+              style={{ borderRadius: '14px' }}
             >
               <Send size={16} />
             </Button>

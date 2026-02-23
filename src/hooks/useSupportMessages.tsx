@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from './use-toast';
 
@@ -32,7 +32,14 @@ export const useSupportMessages = (userId?: string, isAdmin = false) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchMessages = async () => {
+  const fetchMessages = useCallback(async () => {
+    // Don't fetch if regular user without userId - prevents loading all messages
+    if (!isAdmin && !userId) {
+      setMessages([]);
+      setLoading(false);
+      return;
+    }
+
     try {
       setLoading(true);
       let query = supabase
@@ -40,14 +47,12 @@ export const useSupportMessages = (userId?: string, isAdmin = false) => {
         .select('*')
         .order('created_at', { ascending: true });
 
-      // For regular users, ALWAYS filter by their userId
-      // For admins, fetch all messages (no filter)
-      if (!isAdmin && userId) {
+      // CRITICAL: Regular users MUST filter by their own userId
+      if (!isAdmin) {
         query = query.eq('user_id', userId);
       }
 
       const { data, error: fetchError } = await query;
-
       if (fetchError) throw fetchError;
 
       setMessages((data || []).map(mapDbMessageToMessage));
@@ -58,19 +63,26 @@ export const useSupportMessages = (userId?: string, isAdmin = false) => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [userId, isAdmin]);
 
-  const sendMessage = async (message: string, userName?: string, userPhone?: string, isAdmin = false, targetUserId?: string, imageUrl?: string) => {
+  const sendMessage = async (
+    message: string,
+    userName?: string,
+    userPhone?: string,
+    isAdminSender = false,
+    targetUserId?: string,
+    imageUrl?: string
+  ) => {
     try {
       const { data: { user } } = await supabase.auth.getUser();
-      
+
       const insertData: any = {
         message,
-        is_from_admin: isAdmin,
+        is_from_admin: isAdminSender,
         is_read: false,
       };
 
-      if (isAdmin && targetUserId) {
+      if (isAdminSender && targetUserId) {
         insertData.user_id = targetUserId;
       } else if (user) {
         insertData.user_id = user.id;
@@ -90,8 +102,14 @@ export const useSupportMessages = (userId?: string, isAdmin = false) => {
 
       const newMessage = mapDbMessageToMessage(data);
 
-      // Send Telegram notification for user messages
-      if (!isAdmin) {
+      // Optimistically add message
+      setMessages(prev => {
+        if (prev.some(m => m.id === newMessage.id)) return prev;
+        return [...prev, newMessage];
+      });
+
+      // Telegram notification for user messages
+      if (!isAdminSender) {
         try {
           await supabase.functions.invoke('telegram-notify', {
             body: {
@@ -124,38 +142,58 @@ export const useSupportMessages = (userId?: string, isAdmin = false) => {
 
       if (updateError) throw updateError;
 
-      setMessages(prev => prev.map(m => 
-        m.id === messageId ? { ...m, isRead: true } : m
-      ));
+      setMessages(prev =>
+        prev.map(m => (m.id === messageId ? { ...m, isRead: true } : m))
+      );
     } catch (err: any) {
       console.error('Error marking message as read:', err);
     }
   };
 
-  // Set up realtime subscription
   useEffect(() => {
     fetchMessages();
 
+    // Unique channel name per user/admin to avoid conflicts
+    const channelName = isAdmin
+      ? 'support_admin_realtime'
+      : `support_user_${userId || 'none'}`;
+
     const channel = supabase
-      .channel('support_messages_changes')
+      .channel(channelName)
       .on(
         'postgres_changes',
         {
           event: 'INSERT',
           schema: 'public',
           table: 'support_messages',
+          // For regular users, filter at subscription level too
+          ...((!isAdmin && userId) ? { filter: `user_id=eq.${userId}` } : {}),
         },
         (payload) => {
           const newMessage = mapDbMessageToMessage(payload.new);
-          // For regular users: only show their own messages
-          // For admins: show all messages
-          if (isAdmin || newMessage.userId === userId) {
-            setMessages(prev => {
-              const exists = prev.some(m => m.id === newMessage.id);
-              if (exists) return prev;
-              return [...prev, newMessage];
-            });
-          }
+          // Double-check: regular users only see their own messages
+          if (!isAdmin && newMessage.userId !== userId) return;
+
+          setMessages(prev => {
+            if (prev.some(m => m.id === newMessage.id)) return prev;
+            return [...prev, newMessage];
+          });
+        }
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'support_messages',
+          ...((!isAdmin && userId) ? { filter: `user_id=eq.${userId}` } : {}),
+        },
+        (payload) => {
+          const updated = mapDbMessageToMessage(payload.new);
+          if (!isAdmin && updated.userId !== userId) return;
+          setMessages(prev =>
+            prev.map(m => (m.id === updated.id ? updated : m))
+          );
         }
       )
       .subscribe();
@@ -163,13 +201,13 @@ export const useSupportMessages = (userId?: string, isAdmin = false) => {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [userId, isAdmin]);
+  }, [userId, isAdmin, fetchMessages]);
 
-  return { 
-    messages, 
-    loading, 
-    error, 
-    refetch: fetchMessages, 
+  return {
+    messages,
+    loading,
+    error,
+    refetch: fetchMessages,
     sendMessage,
     markAsRead,
     unreadCount: messages.filter(m => !m.isRead && m.isFromAdmin).length,

@@ -60,7 +60,29 @@ const CartProgressBar = ({ subtotal }: CartProgressBarProps) => {
 
   const milestones = [nextDeliveryMilestone, nextDiscountMilestone].filter(Boolean) as MilestoneItem[];
 
-  if (milestones.length === 0) return null;
+  // Show completion message when all milestones reached
+  const allReached = milestones.length === 0;
+
+  // Check if there are ANY tiers configured at all
+  const hasAnyDeliveryTiers = deliveryTiers.length > 1;
+  const hasAnyDiscountTiers = discountTiers.filter(t => t.isActive).length > 0;
+
+  if (!hasAnyDeliveryTiers && !hasAnyDiscountTiers) return null;
+
+  if (allReached) {
+    return (
+      <div dir={dir} className="rounded-xl border border-border/40 bg-card/90 backdrop-blur-sm overflow-hidden">
+        <div className="px-3 py-3 flex items-center gap-2 justify-center">
+          <div className="w-6 h-6 rounded-full flex items-center justify-center bg-emerald-500/15 text-emerald-500">
+            <Check size={14} />
+          </div>
+          <p className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+            {t('allOffersUnlocked') || '🎉 تم فتح جميع العروض!'}
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   const currency = t('currency');
 

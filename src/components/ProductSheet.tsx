@@ -380,7 +380,7 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
         {/* Content - scrollable */}
         <div 
           ref={contentRef} 
-          className="flex-1 overflow-y-auto overscroll-y-contain pb-8 px-4"
+          className="flex-1 overflow-y-auto overscroll-y-contain pb-28 px-4"
           style={{
             WebkitOverflowScrolling: 'touch',
           }}

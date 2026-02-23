@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ShoppingCart, Trash2, Minus, Plus, Cloud, ArrowRight, MapPin, StickyNote, ChevronDown, Loader2, CheckCircle, Tag, X } from 'lucide-react';
+import { ShoppingCart, Trash2, Minus, Plus, Cloud, ArrowRight, MapPin, StickyNote, ChevronDown, Loader2, CheckCircle, Tag, X, Star } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
@@ -33,6 +33,7 @@ import { useValidateCoupon, CouponValidation } from '@/hooks/useValidateCoupon';
 import { useLanguage } from '@/context/LanguageContext';
 import { supabase } from '@/integrations/supabase/client';
 import { Order, DeliveryAddress, CartItem } from '@/types';
+import CartProgressBar from '@/components/CartProgressBar';
 
 const Cart = () => {
   const navigate = useNavigate();
@@ -237,8 +238,8 @@ const Cart = () => {
         <main className="relative z-10 container mx-auto px-4 py-8">
           <Card className="max-w-md mx-auto text-center py-12" style={{ borderRadius: '25px' }}>
             <CardContent className="space-y-6">
-              <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto">
-                <CheckCircle size={48} className="text-green-600" />
+              <div className="w-20 h-20 bg-primary/10 rounded-full flex items-center justify-center mx-auto">
+                <CheckCircle size={48} className="text-primary" />
               </div>
               <div>
                 <h2 className="text-2xl font-bold text-foreground mb-2">{t('orderSuccess')}</h2>
@@ -247,6 +248,29 @@ const Cart = () => {
               <p className="text-sm text-muted-foreground">
                 {t('willContactYou')}
               </p>
+
+              {/* Review reminder */}
+              <div className="bg-gradient-to-br from-amber-500/10 via-orange-500/5 to-amber-500/10 border border-amber-500/20 rounded-2xl p-4 text-right space-y-2">
+                <div className="flex items-center gap-2 justify-center">
+                  <Star size={20} className="text-amber-500 fill-amber-500" />
+                  <h3 className="font-bold text-foreground text-sm">لا تنسَ تقييم المنتجات!</h3>
+                  <Star size={20} className="text-amber-500 fill-amber-500" />
+                </div>
+                <p className="text-xs text-muted-foreground leading-relaxed text-center">
+                  عند وصول طلبك، قم بتقييم المنتجات واحصل على <span className="text-primary font-bold">خصومات وهدايا</span> مميزة!
+                </p>
+                <div className="flex items-center justify-center gap-4 pt-1">
+                  <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                    <span>📸</span>
+                    <span>صور = هدية</span>
+                  </div>
+                  <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                    <span>🎬</span>
+                    <span>فيديو = هدية أكبر!</span>
+                  </div>
+                </div>
+              </div>
+
               <Link to="/">
                 <Button size="lg" style={{ borderRadius: '20px' }}>
                   {t('backToShop')}
@@ -415,6 +439,9 @@ const Cart = () => {
                   />
                 </CardContent>
               </Card>
+
+              {/* Progress Bar */}
+              <CartProgressBar subtotal={subtotal} />
 
               {/* Order Summary */}
               <Card style={{ borderRadius: '25px' }}>

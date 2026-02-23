@@ -236,6 +236,22 @@ export const translations: Translations = {
   'installApp': { ar: 'أضف التطبيق للشاشة الرئيسية', ku: 'ئەپڵیکەیشن زیاد بکە بۆ شاشەی سەرەکی', en: 'Add app to home screen' },
   'installAppDesc': { ar: 'وصول أسرع بدون متصفح', ku: 'دەستگەیشتنی خێراتر بێ وێبگەڕ', en: 'Faster access without browser' },
   'install': { ar: 'تثبيت', ku: 'دامەزراندن', en: 'Install' },
+
+  // Cart Progress Bar
+  'freeDelivery': { ar: 'توصيل مجاني!', ku: 'گەیاندنی بەلاش!', en: 'Free Delivery!' },
+  'whenOrderReaches': { ar: 'عند الطلب بـ', ku: 'کاتێک داواکاری دەگاتە', en: 'When order reaches' },
+  'saveOnDelivery': { ar: 'وفّر بالتوصيل', ku: 'لە گەیاندن پاشەکەوت بکە', en: 'Save on delivery' },
+  'addAmount': { ar: 'أضف', ku: 'زیاد بکە', en: 'Add' },
+  'toGet': { ar: 'للحصول على', ku: 'بۆ بەدەستهێنانی', en: 'to get' },
+  'bestDeliveryOffer': { ar: 'حصلت على أفضل عرض توصيل!', ku: 'باشترین ئۆفەری گەیاندنت بەدەستهێنا!', en: 'You got the best delivery offer!' },
+  'milestone': { ar: 'المرحلة', ku: 'قۆناغ', en: 'Step' },
+
+  // Review reminder (order success)
+  'dontForgetReview': { ar: 'لا تنسَ تقييم المنتجات!', ku: 'هەڵسەنگاندنی بەرهەمەکان لەبیر مەکە!', en: "Don't forget to review products!" },
+  'reviewRewardHint': { ar: 'عند وصول طلبك، قم بتقييم المنتجات واحصل على خصومات وهدايا مميزة!', ku: 'کاتێک داواکاریەکەت دەگات، بەرهەمەکان هەڵبسەنگێنە و داشکاندن و دیارییەکی تایبەت بەدەستبهێنە!', en: 'When your order arrives, review the products and get special discounts and gifts!' },
+  'discountsAndGifts': { ar: 'خصومات وهدايا', ku: 'داشکاندن و دیاری', en: 'discounts and gifts' },
+  'photosEqualGift': { ar: 'صور = هدية', ku: 'وێنە = دیاری', en: 'Photos = Gift' },
+  'videoEqualBiggerGift': { ar: 'فيديو = هدية أكبر!', ku: 'ڤیدیۆ = دیاریەکی گەورەتر!', en: 'Video = Bigger Gift!' },
 };
 
 interface LanguageContextType {

@@ -121,27 +121,35 @@ const ProductReviews = ({ productId, productName }: ProductReviewsProps) => {
 
               <p className="text-sm text-foreground leading-relaxed">{review.content}</p>
 
-              {/* Review Images */}
+              {/* Review Images - clickable to open full size */}
               {review.images.length > 0 && (
                 <div className="flex gap-2 overflow-x-auto pb-1">
                   {review.images.map((img: string, i: number) => (
-                    <img
+                    <a
                       key={i}
-                      src={img}
-                      alt="صورة التقييم"
-                      className="w-16 h-16 rounded-xl object-cover border border-border/50 flex-shrink-0"
-                    />
+                      href={img}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <img
+                        src={img}
+                        alt="صورة التقييم"
+                        className="w-20 h-20 rounded-xl object-cover border border-border/50 flex-shrink-0 cursor-pointer hover:opacity-80 transition-opacity"
+                        loading="lazy"
+                      />
+                    </a>
                   ))}
                 </div>
               )}
 
-              {/* Review Video */}
+              {/* Review Video - with controls and poster */}
               {review.video_url && (
                 <video
                   src={review.video_url}
                   controls
-                  className="w-full max-h-48 rounded-xl object-cover"
+                  playsInline
                   preload="metadata"
+                  className="w-full max-h-64 rounded-xl bg-black"
                 />
               )}
 

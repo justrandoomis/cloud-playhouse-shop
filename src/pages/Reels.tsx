@@ -789,58 +789,63 @@ const ReelCard = ({
   );
 };
 
-// User Experience Card for review media
+// User Experience Card for review media - Full screen vertical layout
 const UserExperienceCard = ({ review, products, onViewDetails }: { review: any; products: Product[]; onViewDetails: (p: Product) => void }) => {
   const product = products.find(p => p.id === review.product_id);
   const { t } = useLanguage();
+  const [showAllImages, setShowAllImages] = useState(false);
   
   return (
-    <div className="bg-card border border-border/50 rounded-2xl overflow-hidden">
-      {/* Media */}
+    <div className="relative w-full bg-black rounded-2xl overflow-hidden" style={{ height: '75dvh' }}>
+      {/* Full-screen media */}
       {review.video_url ? (
         <video
           src={review.video_url}
           controls
           playsInline
           preload="metadata"
-          className="w-full aspect-[9/12] object-cover"
+          className="absolute inset-0 w-full h-full object-contain bg-black"
         />
       ) : review.images?.[0] ? (
         <img
           src={review.images[0]}
           alt="تجربة مستخدم"
-          className="w-full aspect-[9/12] object-cover"
+          className="absolute inset-0 w-full h-full object-contain bg-black"
         />
       ) : null}
 
-      {/* Review Content */}
-      <div className="p-3 space-y-2">
+      {/* Gradient overlay at bottom */}
+      <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent p-4 space-y-3">
+        {/* Rating */}
         <div className="flex items-center gap-1">
           {[1, 2, 3, 4, 5].map(s => (
-            <Star key={s} size={12} className={s <= review.rating ? 'text-warning fill-warning' : 'text-border'} />
+            <Star key={s} size={14} className={s <= review.rating ? 'text-warning fill-warning' : 'text-white/30'} />
           ))}
         </div>
-        <p className="text-sm text-foreground line-clamp-2">{review.content}</p>
+        
+        {/* Content */}
+        <p className="text-white text-sm line-clamp-3">{review.content}</p>
 
         {/* Product Card */}
         {product && (
           <div
-            className="flex items-center gap-2 bg-secondary/50 rounded-xl p-2 cursor-pointer"
+            className="flex items-center gap-2 bg-white/15 backdrop-blur-sm rounded-xl p-2.5 cursor-pointer"
             onClick={() => onViewDetails(product)}
           >
             <img src={product.image} alt={product.name} className="w-10 h-10 rounded-lg object-cover" />
             <div className="flex-1 min-w-0">
-              <p className="text-xs font-bold text-foreground truncate">{product.name}</p>
+              <p className="text-xs font-bold text-white truncate">{product.name}</p>
               <p className="text-xs text-primary font-bold">{product.price.toLocaleString()} {t('currency')}</p>
             </div>
+            <ShoppingCart size={16} className="text-white/70" />
           </div>
         )}
 
-        {/* Multiple images preview */}
+        {/* Multiple images thumbnails */}
         {review.images?.length > 1 && (
-          <div className="flex gap-1.5 overflow-x-auto">
-            {review.images.slice(1).map((img: string, i: number) => (
-              <img key={i} src={img} alt="" className="w-12 h-12 rounded-lg object-cover flex-shrink-0 border border-border/50" />
+          <div className="flex gap-1.5 overflow-x-auto pb-1">
+            {review.images.map((img: string, i: number) => (
+              <img key={i} src={img} alt="" className="w-12 h-12 rounded-lg object-cover flex-shrink-0 border-2 border-white/30" />
             ))}
           </div>
         )}
@@ -904,8 +909,8 @@ const Reels = () => {
       </div>
 
       {activeTab === 'experiences' ? (
-        /* User Experiences Grid */
-        <div className="flex-1 overflow-y-auto pt-16 pb-4 px-3">
+        /* User Experiences - Vertical scroll like reels */
+        <div className="flex-1 overflow-y-scroll snap-y snap-mandatory pt-14">
           {reviewsLoading ? (
             <div className="flex items-center justify-center py-20">
               <Loader2 size={32} className="animate-spin text-white/50" />
@@ -916,14 +921,15 @@ const Reels = () => {
               <p className="text-sm">لا توجد تجارب بعد</p>
             </div>
           ) : (
-            <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-2 px-2 pb-4">
               {mediaReviews.map((review) => (
-                <UserExperienceCard
-                  key={review.id}
-                  review={review}
-                  products={products}
-                  onViewDetails={handleViewDetails}
-                />
+                <div key={review.id} className="snap-start">
+                  <UserExperienceCard
+                    review={review}
+                    products={products}
+                    onViewDetails={handleViewDetails}
+                  />
+                </div>
               ))}
             </div>
           )}

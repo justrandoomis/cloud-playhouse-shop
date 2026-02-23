@@ -252,17 +252,37 @@ const ReelCard = ({
     if (!isActive) {
       videoRef.current.pause();
       videoRef.current.muted = true;
-    } else {
-      videoRef.current.muted = isMuted;
-      if (!isPaused) {
-        videoRef.current.play().catch(() => {
-          if (videoRef.current) {
+      return;
+    }
+    
+    videoRef.current.muted = isMuted;
+    if (!isPaused) {
+      const attemptPlay = (retries = 3, delay = 300) => {
+        if (!videoRef.current || !isActive) return;
+        
+        // Reset video if it's in an error state
+        if (videoRef.current.error) {
+          videoRef.current.load();
+        }
+        
+        videoRef.current.play().catch((err) => {
+          if (!videoRef.current) return;
+          
+          // If autoplay blocked, try muted
+          if (err.name === 'NotAllowedError') {
             videoRef.current.muted = true;
             onDirectMute(true);
             videoRef.current.play().catch(() => {});
+            return;
+          }
+          
+          // Retry on other errors (network, abort, etc.)
+          if (retries > 0) {
+            setTimeout(() => attemptPlay(retries - 1, delay * 1.5), delay);
           }
         });
-      }
+      };
+      attemptPlay();
     }
   }, [isActive, isDirect]);
 
@@ -586,7 +606,25 @@ const ReelCard = ({
               className="w-full h-full object-contain pointer-events-none"
               loop
               playsInline
-              preload={shouldPreload ? 'metadata' : 'none'}
+              preload={shouldPreload ? 'auto' : 'metadata'}
+              onError={(e) => {
+                // Auto-retry loading on error
+                const video = e.currentTarget;
+                setTimeout(() => {
+                  if (video && isActive) {
+                    video.load();
+                    video.play().catch(() => {});
+                  }
+                }, 1000);
+              }}
+              onStalled={() => {
+                // Handle stalled playback
+                if (videoRef.current && isActive && !isPaused) {
+                  setTimeout(() => {
+                    videoRef.current?.play().catch(() => {});
+                  }, 500);
+                }
+              }}
             />
           ) : isYT && ytVideoId ? (
             <div className="w-full h-full">

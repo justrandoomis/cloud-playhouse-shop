@@ -69,6 +69,9 @@ const Cart = () => {
   
   // Use tiered delivery price based on province and order subtotal
   const deliveryPrice = selectedAddress ? getDbDeliveryPrice(selectedAddress.province, subtotal) : 0;
+  // Base delivery price (without tier discount) for strikethrough display
+  const baseDeliveryPrice = selectedAddress ? getDbDeliveryPrice(selectedAddress.province) : 0;
+  const hasDeliveryDiscount = baseDeliveryPrice > 0 && deliveryPrice < baseDeliveryPrice;
   
   const couponDiscount = couponValidation ? applyCoupon(subtotal, couponValidation) : 0;
   const autoDiscount = calculateAutoDiscount(subtotal);
@@ -534,7 +537,14 @@ const Cart = () => {
                       <MapPin size={14} />
                       {t('deliveryFee')} ({selectedAddress?.province || t('notSpecified')})
                     </span>
-                    <span>{deliveryPrice === 0 ? (t('free') || 'مجاني') : `${deliveryPrice.toLocaleString()} ${t('currency')}`}</span>
+                    <span className="flex items-center gap-1.5">
+                      {hasDeliveryDiscount && (
+                        <span className="line-through text-[11px] opacity-50">{baseDeliveryPrice.toLocaleString()}</span>
+                      )}
+                      <span className={hasDeliveryDiscount ? 'font-semibold text-emerald-600 dark:text-emerald-400' : ''}>
+                        {deliveryPrice === 0 ? (t('free') || 'مجاني') : `${deliveryPrice.toLocaleString()} ${t('currency')}`}
+                      </span>
+                    </span>
                   </div>
                   <div className="border-t pt-3">
                     <div className="flex justify-between font-bold text-lg">

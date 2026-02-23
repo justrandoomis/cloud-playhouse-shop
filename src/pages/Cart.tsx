@@ -253,20 +253,20 @@ const Cart = () => {
               <div className="bg-gradient-to-br from-amber-500/10 via-orange-500/5 to-amber-500/10 border border-amber-500/20 rounded-2xl p-4 text-right space-y-2">
                 <div className="flex items-center gap-2 justify-center">
                   <Star size={20} className="text-amber-500 fill-amber-500" />
-                  <h3 className="font-bold text-foreground text-sm">لا تنسَ تقييم المنتجات!</h3>
+                  <h3 className="font-bold text-foreground text-sm">{t('dontForgetReview')}</h3>
                   <Star size={20} className="text-amber-500 fill-amber-500" />
                 </div>
                 <p className="text-xs text-muted-foreground leading-relaxed text-center">
-                  عند وصول طلبك، قم بتقييم المنتجات واحصل على <span className="text-primary font-bold">خصومات وهدايا</span> مميزة!
+                  {t('reviewRewardHint')}
                 </p>
                 <div className="flex items-center justify-center gap-4 pt-1">
                   <div className="flex items-center gap-1 text-xs text-muted-foreground">
                     <span>📸</span>
-                    <span>صور = هدية</span>
+                    <span>{t('photosEqualGift')}</span>
                   </div>
                   <div className="flex items-center gap-1 text-xs text-muted-foreground">
                     <span>🎬</span>
-                    <span>فيديو = هدية أكبر!</span>
+                    <span>{t('videoEqualBiggerGift')}</span>
                   </div>
                 </div>
               </div>

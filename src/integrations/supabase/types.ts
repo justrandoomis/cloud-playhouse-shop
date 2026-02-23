@@ -379,6 +379,79 @@ export type Database = {
         }
         Relationships: []
       }
+      product_reviews: {
+        Row: {
+          admin_note: string | null
+          content: string
+          created_at: string
+          id: string
+          images: Json | null
+          order_id: string
+          product_id: string
+          rating: number
+          reward_claimed: boolean | null
+          reward_type: string | null
+          status: string
+          updated_at: string
+          user_id: string
+          video_url: string | null
+        }
+        Insert: {
+          admin_note?: string | null
+          content: string
+          created_at?: string
+          id?: string
+          images?: Json | null
+          order_id: string
+          product_id: string
+          rating: number
+          reward_claimed?: boolean | null
+          reward_type?: string | null
+          status?: string
+          updated_at?: string
+          user_id: string
+          video_url?: string | null
+        }
+        Update: {
+          admin_note?: string | null
+          content?: string
+          created_at?: string
+          id?: string
+          images?: Json | null
+          order_id?: string
+          product_id?: string
+          rating?: number
+          reward_claimed?: boolean | null
+          reward_type?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+          video_url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_reviews_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_reviews_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_reviews_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       products: {
         Row: {
           barcode: string | null
@@ -642,6 +715,63 @@ export type Database = {
           },
         ]
       }
+      review_rewards: {
+        Row: {
+          created_at: string
+          description: string | null
+          description_ar: string | null
+          discount_fixed: number | null
+          discount_percentage: number | null
+          gift_product_id: string | null
+          id: string
+          is_active: boolean | null
+          reward_key: string
+          reward_type: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          description_ar?: string | null
+          discount_fixed?: number | null
+          discount_percentage?: number | null
+          gift_product_id?: string | null
+          id?: string
+          is_active?: boolean | null
+          reward_key: string
+          reward_type?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          description_ar?: string | null
+          discount_fixed?: number | null
+          discount_percentage?: number | null
+          gift_product_id?: string | null
+          id?: string
+          is_active?: boolean | null
+          reward_key?: string
+          reward_type?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "review_rewards_gift_product_id_fkey"
+            columns: ["gift_product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "review_rewards_gift_product_id_fkey"
+            columns: ["gift_product_id"]
+            isOneToOne: false
+            referencedRelation: "products_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       special_orders: {
         Row: {
           advance_payment: number
@@ -775,6 +905,68 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      user_reward_claims: {
+        Row: {
+          coupon_code: string | null
+          created_at: string
+          gift_product_id: string | null
+          id: string
+          is_used: boolean | null
+          review_id: string
+          reward_id: string
+          user_id: string
+        }
+        Insert: {
+          coupon_code?: string | null
+          created_at?: string
+          gift_product_id?: string | null
+          id?: string
+          is_used?: boolean | null
+          review_id: string
+          reward_id: string
+          user_id: string
+        }
+        Update: {
+          coupon_code?: string | null
+          created_at?: string
+          gift_product_id?: string | null
+          id?: string
+          is_used?: boolean | null
+          review_id?: string
+          reward_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_reward_claims_gift_product_id_fkey"
+            columns: ["gift_product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_reward_claims_gift_product_id_fkey"
+            columns: ["gift_product_id"]
+            isOneToOne: false
+            referencedRelation: "products_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_reward_claims_review_id_fkey"
+            columns: ["review_id"]
+            isOneToOne: true
+            referencedRelation: "product_reviews"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_reward_claims_reward_id_fkey"
+            columns: ["reward_id"]
+            isOneToOne: false
+            referencedRelation: "review_rewards"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       user_roles: {
         Row: {

@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Heart, MessageCircle, Bookmark, Volume2, VolumeX, X, Play, ShoppingCart, ChevronDown, Loader2, Pencil, Trash2 } from 'lucide-react';
+import { Heart, MessageCircle, Bookmark, Volume2, VolumeX, X, Play, ShoppingCart, ChevronDown, Loader2, Pencil, Trash2, Star, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useProducts } from '@/hooks/useProducts';
@@ -9,6 +9,7 @@ import { useLanguage } from '@/context/LanguageContext';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { Product } from '@/types';
+import { useReviewMedia } from '@/hooks/useReviews';
 
 interface ReelComment {
   id: string;
@@ -788,11 +789,73 @@ const ReelCard = ({
   );
 };
 
+// User Experience Card for review media
+const UserExperienceCard = ({ review, products, onViewDetails }: { review: any; products: Product[]; onViewDetails: (p: Product) => void }) => {
+  const product = products.find(p => p.id === review.product_id);
+  const { t } = useLanguage();
+  
+  return (
+    <div className="bg-card border border-border/50 rounded-2xl overflow-hidden">
+      {/* Media */}
+      {review.video_url ? (
+        <video
+          src={review.video_url}
+          controls
+          playsInline
+          preload="metadata"
+          className="w-full aspect-[9/12] object-cover"
+        />
+      ) : review.images?.[0] ? (
+        <img
+          src={review.images[0]}
+          alt="تجربة مستخدم"
+          className="w-full aspect-[9/12] object-cover"
+        />
+      ) : null}
+
+      {/* Review Content */}
+      <div className="p-3 space-y-2">
+        <div className="flex items-center gap-1">
+          {[1, 2, 3, 4, 5].map(s => (
+            <Star key={s} size={12} className={s <= review.rating ? 'text-warning fill-warning' : 'text-border'} />
+          ))}
+        </div>
+        <p className="text-sm text-foreground line-clamp-2">{review.content}</p>
+
+        {/* Product Card */}
+        {product && (
+          <div
+            className="flex items-center gap-2 bg-secondary/50 rounded-xl p-2 cursor-pointer"
+            onClick={() => onViewDetails(product)}
+          >
+            <img src={product.image} alt={product.name} className="w-10 h-10 rounded-lg object-cover" />
+            <div className="flex-1 min-w-0">
+              <p className="text-xs font-bold text-foreground truncate">{product.name}</p>
+              <p className="text-xs text-primary font-bold">{product.price.toLocaleString()} {t('currency')}</p>
+            </div>
+          </div>
+        )}
+
+        {/* Multiple images preview */}
+        {review.images?.length > 1 && (
+          <div className="flex gap-1.5 overflow-x-auto">
+            {review.images.slice(1).map((img: string, i: number) => (
+              <img key={i} src={img} alt="" className="w-12 h-12 rounded-lg object-cover flex-shrink-0 border border-border/50" />
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
 const Reels = () => {
   const navigate = useNavigate();
   const { products, loading } = useProducts();
+  const { mediaReviews, loading: reviewsLoading } = useReviewMedia();
   const [isMuted, setIsMuted] = useState(true);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [activeTab, setActiveTab] = useState<'reels' | 'experiences'>('reels');
   const containerRef = useRef<HTMLDivElement>(null);
 
   const reelProducts = products.filter((p: any) => p.videoUrl);
@@ -811,58 +874,105 @@ const Reels = () => {
 
   return (
     <div className="fixed inset-0 z-50 bg-black flex flex-col">
-      <div className="absolute top-0 left-0 right-0 z-30 flex items-center justify-between px-4 py-3 bg-gradient-to-b from-black/60 to-transparent">
-        <h2 className="text-white font-bold text-lg">ريلز</h2>
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={() => navigate('/')}
-          className="text-white hover:bg-white/20 rounded-full"
-        >
-          <X size={24} />
-        </Button>
-      </div>
-
-      {loading ? (
-        <div className="flex-1 flex flex-col items-center justify-center text-white/60 gap-4">
-          <Loader2 size={48} className="animate-spin" />
-          <p>جاري التحميل...</p>
-        </div>
-      ) : reelProducts.length === 0 ? (
-        <div className="flex-1 flex flex-col items-center justify-center text-white/60 gap-4">
-          <Play size={64} />
-          <p>لا توجد ريلز حالياً</p>
-          <Button variant="outline" onClick={() => navigate('/')} className="rounded-full">
-            العودة للرئيسية
+      {/* Header with tabs */}
+      <div className="absolute top-0 left-0 right-0 z-30 bg-gradient-to-b from-black/70 to-transparent pb-6">
+        <div className="flex items-center justify-between px-4 pt-3">
+          <div className="flex gap-4">
+            <button
+              onClick={() => setActiveTab('reels')}
+              className={`font-bold text-sm transition-all ${activeTab === 'reels' ? 'text-white border-b-2 border-white pb-1' : 'text-white/50'}`}
+            >
+              ريلز
+            </button>
+            <button
+              onClick={() => setActiveTab('experiences')}
+              className={`font-bold text-sm transition-all flex items-center gap-1.5 ${activeTab === 'experiences' ? 'text-white border-b-2 border-white pb-1' : 'text-white/50'}`}
+            >
+              <Users size={14} />
+              تجارب المستخدمين
+            </button>
+          </div>
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => navigate('/')}
+            className="text-white hover:bg-white/20 rounded-full"
+          >
+            <X size={24} />
           </Button>
         </div>
-      ) : (
-        <div
-          ref={containerRef}
-          onScroll={handleScroll}
-          className="flex-1 overflow-y-scroll snap-y snap-mandatory"
-          style={{ scrollSnapType: 'y mandatory' }}
-        >
-          {reelProducts.map((product, index) => (
-            <div key={product.id} className="w-full snap-start" style={{ height: '100dvh' }}>
-              <ReelCard
-                product={product}
-                isActive={index === activeIndex}
-                isMuted={isMuted}
-                onToggleMute={() => setIsMuted(prev => !prev)}
-                onDirectMute={(muted) => setIsMuted(muted)}
-                onViewDetails={handleViewDetails}
-                shouldPreload={Math.abs(index - activeIndex) <= 2}
-              />
-            </div>
-          ))}
-        </div>
-      )}
+      </div>
 
-      {reelProducts.length > 1 && activeIndex === 0 && (
-        <div className="absolute bottom-24 left-1/2 -translate-x-1/2 z-20 animate-bounce">
-          <ChevronDown size={28} className="text-white/60" />
+      {activeTab === 'experiences' ? (
+        /* User Experiences Grid */
+        <div className="flex-1 overflow-y-auto pt-16 pb-4 px-3">
+          {reviewsLoading ? (
+            <div className="flex items-center justify-center py-20">
+              <Loader2 size={32} className="animate-spin text-white/50" />
+            </div>
+          ) : mediaReviews.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-20 text-white/50 gap-3">
+              <Star size={48} />
+              <p className="text-sm">لا توجد تجارب بعد</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-3">
+              {mediaReviews.map((review) => (
+                <UserExperienceCard
+                  key={review.id}
+                  review={review}
+                  products={products}
+                  onViewDetails={handleViewDetails}
+                />
+              ))}
+            </div>
+          )}
         </div>
+      ) : (
+        /* Reels Content */
+        <>
+          {loading ? (
+            <div className="flex-1 flex flex-col items-center justify-center text-white/60 gap-4">
+              <Loader2 size={48} className="animate-spin" />
+              <p>جاري التحميل...</p>
+            </div>
+          ) : reelProducts.length === 0 ? (
+            <div className="flex-1 flex flex-col items-center justify-center text-white/60 gap-4">
+              <Play size={64} />
+              <p>لا توجد ريلز حالياً</p>
+              <Button variant="outline" onClick={() => navigate('/')} className="rounded-full">
+                العودة للرئيسية
+              </Button>
+            </div>
+          ) : (
+            <div
+              ref={containerRef}
+              onScroll={handleScroll}
+              className="flex-1 overflow-y-scroll snap-y snap-mandatory"
+              style={{ scrollSnapType: 'y mandatory' }}
+            >
+              {reelProducts.map((product, index) => (
+                <div key={product.id} className="w-full snap-start" style={{ height: '100dvh' }}>
+                  <ReelCard
+                    product={product}
+                    isActive={index === activeIndex}
+                    isMuted={isMuted}
+                    onToggleMute={() => setIsMuted(prev => !prev)}
+                    onDirectMute={(muted) => setIsMuted(muted)}
+                    onViewDetails={handleViewDetails}
+                    shouldPreload={Math.abs(index - activeIndex) <= 2}
+                  />
+                </div>
+              ))}
+            </div>
+          )}
+
+          {reelProducts.length > 1 && activeIndex === 0 && (
+            <div className="absolute bottom-24 left-1/2 -translate-x-1/2 z-20 animate-bounce">
+              <ChevronDown size={28} className="text-white/60" />
+            </div>
+          )}
+        </>
       )}
     </div>
   );

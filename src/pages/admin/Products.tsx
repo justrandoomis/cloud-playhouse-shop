@@ -486,15 +486,34 @@ const Products = () => {
                   <MapPin size={14} className="text-primary" />
                   رمز الرف (للوصول السريع)
                 </Label>
-                <Input
-                  id="shelfCode"
-                  value={formData.shelfCode}
-                  onChange={(e) => setFormData({ ...formData, shelfCode: e.target.value.toUpperCase() })}
-                  placeholder="مثال: A1, B3, C2"
-                  className="mt-1"
-                  dir="ltr"
-                  style={{ borderRadius: '15px' }}
-                />
+                <div className="flex gap-2 mt-1">
+                  <Select
+                    value={formData.shelfCode || '__none__'}
+                    onValueChange={(value) => setFormData({ ...formData, shelfCode: value === '__none__' ? '' : value })}
+                  >
+                    <SelectTrigger className="flex-1" style={{ borderRadius: '15px' }}>
+                      <SelectValue placeholder="اختر رف" />
+                    </SelectTrigger>
+                    <SelectContent style={{ borderRadius: '15px' }}>
+                      <SelectItem value="__none__">بدون رف</SelectItem>
+                      {(() => {
+                        const shelves = new Set<string>();
+                        products.forEach((p: any) => { if (p.shelfCode?.trim()) shelves.add(p.shelfCode.trim()); });
+                        return Array.from(shelves).sort().map(s => (
+                          <SelectItem key={s} value={s}>📍 رف {s}</SelectItem>
+                        ));
+                      })()}
+                    </SelectContent>
+                  </Select>
+                  <Input
+                    value={formData.shelfCode}
+                    onChange={(e) => setFormData({ ...formData, shelfCode: e.target.value.toUpperCase() })}
+                    placeholder="أو أدخل رمز جديد"
+                    className="w-40"
+                    dir="ltr"
+                    style={{ borderRadius: '15px' }}
+                  />
+                </div>
               </div>
 
               {/* Hide Product Toggle */}

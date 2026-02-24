@@ -18,11 +18,28 @@ const SpecialOrderButton = ({ autoOpen = false, onClose }: { autoOpen?: boolean;
     referenceLink: '',
   });
 
+  const validatePhone = (phone: string) => /^(964|0)?7[0-9]{9}$/.test(phone.trim());
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!formData.customerName.trim() || !formData.customerPhone.trim()) {
+    const name = formData.customerName.trim().slice(0, 100);
+    const phone = formData.customerPhone.trim();
+    const description = formData.description.trim().slice(0, 1000);
+    const referenceLink = formData.referenceLink.trim().slice(0, 500);
+
+    if (!name || !phone) {
       toast({ title: 'يرجى إدخال الاسم ورقم الهاتف', variant: 'destructive' });
+      return;
+    }
+
+    if (!validatePhone(phone)) {
+      toast({ title: 'رقم الهاتف غير صالح', description: 'يرجى إدخال رقم عراقي صحيح (مثال: 07XX XXX XXXX)', variant: 'destructive' });
+      return;
+    }
+
+    if (referenceLink && !/^https?:\/\/.+/.test(referenceLink)) {
+      toast({ title: 'الرابط غير صالح', description: 'يرجى إدخال رابط يبدأ بـ http:// أو https://', variant: 'destructive' });
       return;
     }
 
@@ -35,10 +52,10 @@ const SpecialOrderButton = ({ autoOpen = false, onClose }: { autoOpen?: boolean;
         .from('special_orders')
         .insert({
           order_number: orderNumber,
-          customer_name: formData.customerName,
-          customer_phone: formData.customerPhone,
-          description: formData.description,
-          reference_link: formData.referenceLink,
+          customer_name: name,
+          customer_phone: phone,
+          description: description || null,
+          reference_link: referenceLink || null,
           status: 'new',
           estimated_value: 0,
           advance_payment: 0,
@@ -52,10 +69,10 @@ const SpecialOrderButton = ({ autoOpen = false, onClose }: { autoOpen?: boolean;
           body: {
             type: 'special_order',
             orderNumber,
-            customerName: formData.customerName,
-            customerPhone: formData.customerPhone,
-            description: formData.description,
-            referenceLink: formData.referenceLink,
+            customerName: name,
+            customerPhone: phone,
+            description,
+            referenceLink,
           },
         });
       } catch (e) {
@@ -139,8 +156,9 @@ const SpecialOrderButton = ({ autoOpen = false, onClose }: { autoOpen?: boolean;
               <Input
                 id="customerName"
                 value={formData.customerName}
-                onChange={(e) => setFormData({ ...formData, customerName: e.target.value })}
+                onChange={(e) => setFormData({ ...formData, customerName: e.target.value.slice(0, 100) })}
                 placeholder="اسمك الكامل"
+                maxLength={100}
                 style={{ borderRadius: '15px' }}
                 className="mt-1"
               />
@@ -164,8 +182,9 @@ const SpecialOrderButton = ({ autoOpen = false, onClose }: { autoOpen?: boolean;
               <Textarea
                 id="description"
                 value={formData.description}
-                onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                onChange={(e) => setFormData({ ...formData, description: e.target.value.slice(0, 1000) })}
                 placeholder="اكتب تفاصيل ما تريده..."
+                maxLength={1000}
                 style={{ borderRadius: '15px' }}
                 className="mt-1 min-h-[80px]"
               />

@@ -1,8 +1,33 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
+
+interface FloatingText {
+  id: number;
+  text: string;
+  top: string;
+  left: string;
+  size: string;
+  rotate: string;
+  delay: number;
+  visible: boolean;
+}
+
+const texts = ['ياعلي يلي يلي', 'ياعلي', 'يلي يلي', 'ياعلي يلي يلي'];
+
+const generatePosition = (): Pick<FloatingText, 'top' | 'left' | 'rotate' | 'size'> => {
+  const sizes = ['text-sm', 'text-base', 'text-lg', 'text-xl', 'text-2xl', 'text-3xl'];
+  return {
+    top: `${5 + Math.random() * 85}%`,
+    left: `${3 + Math.random() * 90}%`,
+    rotate: `${-20 + Math.random() * 40}deg`,
+    size: sizes[Math.floor(Math.random() * sizes.length)],
+  };
+};
 
 const FunBanner = () => {
   const [phase, setPhase] = useState<'enter' | 'visible' | 'exit'>('enter');
+  const [floatingTexts, setFloatingTexts] = useState<FloatingText[]>([]);
 
+  // Banner cycle
   useEffect(() => {
     const timers: ReturnType<typeof setTimeout>[] = [];
     const cycle = () => {
@@ -14,6 +39,40 @@ const FunBanner = () => {
     cycle();
     return () => timers.forEach(clearTimeout);
   }, []);
+
+  // Random floating texts
+  const spawnText = useCallback(() => {
+    const id = Date.now() + Math.random();
+    const pos = generatePosition();
+    const text = texts[Math.floor(Math.random() * texts.length)];
+    const newText: FloatingText = { id, text, ...pos, delay: 0, visible: true };
+
+    setFloatingTexts(prev => {
+      const updated = [...prev, newText];
+      return updated.length > 12 ? updated.slice(-12) : updated;
+    });
+
+    // Fade out after 2-4s
+    const duration = 2000 + Math.random() * 2000;
+    setTimeout(() => {
+      setFloatingTexts(prev => prev.map(t => t.id === id ? { ...t, visible: false } : t));
+    }, duration);
+
+    // Remove after fade out
+    setTimeout(() => {
+      setFloatingTexts(prev => prev.filter(t => t.id !== id));
+    }, duration + 800);
+  }, []);
+
+  useEffect(() => {
+    // Spawn initial batch
+    for (let i = 0; i < 6; i++) {
+      setTimeout(() => spawnText(), i * 300);
+    }
+    // Keep spawning
+    const interval = setInterval(spawnText, 800 + Math.random() * 600);
+    return () => clearInterval(interval);
+  }, [spawnText]);
 
   const animClass =
     phase === 'enter'
@@ -34,70 +93,23 @@ const FunBanner = () => {
         </div>
       </div>
 
-      {/* Floating scattered texts */}
+      {/* Floating random texts */}
       <div className="fixed inset-0 pointer-events-none z-50 overflow-hidden" aria-hidden="true">
-        {/* Center - large watermark with slow pulse */}
-        <span className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-primary/[0.07] dark:text-primary/[0.04] font-bold text-6xl sm:text-8xl whitespace-nowrap animate-fun-pulse select-none blur-[0.5px]">
-          ياعلي يلي يلي
-        </span>
-
-        {/* Top-left - tilted float */}
-        <span className="absolute top-[10%] left-[5%] text-primary/[0.12] dark:text-primary/[0.06] font-bold text-lg sm:text-xl animate-float select-none rotate-[-12deg]">
-          ياعلي يلي يلي
-        </span>
-
-        {/* Top-right - slow drift */}
-        <span className="absolute top-[8%] right-[6%] text-primary/[0.10] dark:text-primary/[0.05] font-bold text-base sm:text-lg animate-float-slow select-none rotate-[8deg]">
-          ياعلي يلي يلي
-        </span>
-
-        {/* Bottom-left - fast bob */}
-        <span className="absolute bottom-[15%] left-[8%] text-primary/[0.09] dark:text-primary/[0.04] font-bold text-xl sm:text-2xl animate-float-fast select-none rotate-[6deg]">
-          ياعلي يلي يلي
-        </span>
-
-        {/* Bottom-right */}
-        <span className="absolute bottom-[12%] right-[4%] text-primary/[0.13] dark:text-primary/[0.06] font-bold text-sm sm:text-base animate-float select-none rotate-[-5deg]">
-          ياعلي يلي يلي
-        </span>
-
-        {/* Mid-left vertical */}
-        <span className="absolute top-[45%] left-[2%] text-primary/[0.06] dark:text-primary/[0.03] font-bold text-2xl sm:text-3xl animate-float-slow select-none [writing-mode:vertical-rl]">
-          ياعلي يلي يلي
-        </span>
-
-        {/* Mid-right vertical */}
-        <span className="absolute top-[40%] right-[2%] text-primary/[0.06] dark:text-primary/[0.03] font-bold text-2xl sm:text-3xl animate-float-fast select-none [writing-mode:vertical-rl] rotate-180">
-          ياعلي يلي يلي
-        </span>
-
-        {/* Extra scattered - wiggle */}
-        <span className="absolute top-[25%] left-[30%] text-primary/[0.05] dark:text-primary/[0.03] font-bold text-xs animate-wiggle select-none">
-          ياعلي
-        </span>
-        <span className="absolute top-[70%] right-[25%] text-primary/[0.05] dark:text-primary/[0.03] font-bold text-xs animate-wiggle select-none" style={{ animationDelay: '0.5s' }}>
-          يلي يلي
-        </span>
-
-        {/* Diagonal top-center */}
-        <span className="absolute top-[18%] left-[55%] text-primary/[0.07] dark:text-primary/[0.04] font-bold text-sm animate-float select-none rotate-[20deg]" style={{ animationDelay: '2s' }}>
-          ياعلي يلي يلي
-        </span>
-
-        {/* Lower center-left with blur */}
-        <span className="absolute bottom-[35%] left-[20%] text-primary/[0.08] dark:text-primary/[0.04] font-bold text-2xl animate-float-slow select-none blur-[1px] rotate-[-3deg]" style={{ animationDelay: '1.5s' }}>
-          ياعلي يلي يلي
-        </span>
-
-        {/* Upper center-right */}
-        <span className="absolute top-[30%] right-[15%] text-primary/[0.06] dark:text-primary/[0.03] font-bold text-lg animate-float-fast select-none rotate-[15deg]" style={{ animationDelay: '0.8s' }}>
-          ياعلي
-        </span>
-
-        {/* Bottom center */}
-        <span className="absolute bottom-[8%] left-[40%] text-primary/[0.05] dark:text-primary/[0.03] font-bold text-xl animate-fun-pulse select-none" style={{ animationDelay: '1s' }}>
-          يلي يلي
-        </span>
+        {floatingTexts.map(ft => (
+          <span
+            key={ft.id}
+            className={`absolute font-bold whitespace-nowrap select-none text-primary/30 dark:text-primary/20 ${ft.size} transition-all duration-700`}
+            style={{
+              top: ft.top,
+              left: ft.left,
+              transform: `rotate(${ft.rotate})`,
+              opacity: ft.visible ? 1 : 0,
+              scale: ft.visible ? '1' : '0.5',
+            }}
+          >
+            {ft.text}
+          </span>
+        ))}
       </div>
     </>
   );

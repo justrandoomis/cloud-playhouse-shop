@@ -2,3 +2,6 @@ project_id = "mlfsjbydfnlwjmctvjww"
 
 [functions.telegram-notify]
 verify_jwt = false
+
+[functions.update-cache-headers]
+verify_jwt = false

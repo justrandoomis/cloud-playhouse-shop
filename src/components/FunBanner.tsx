@@ -98,7 +98,7 @@ const FunBanner = () => {
         {floatingTexts.map(ft => (
           <span
             key={ft.id}
-            className={`absolute font-bold whitespace-nowrap select-none text-primary/30 dark:text-primary/20 ${ft.size} transition-all duration-700`}
+            className={`absolute font-bold whitespace-nowrap select-none text-primary/75 dark:text-primary/60 ${ft.size} transition-all duration-700`}
             style={{
               top: ft.top,
               left: ft.left,

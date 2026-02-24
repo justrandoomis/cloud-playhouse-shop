@@ -101,6 +101,23 @@ export default {
           "0%, 100%": { transform: "rotate(-3deg)" },
           "50%": { transform: "rotate(3deg)" },
         },
+        "fun-enter": {
+          "0%": { opacity: "0", transform: "scale(0.3) translateY(20px)" },
+          "60%": { opacity: "1", transform: "scale(1.15) translateY(-4px)" },
+          "100%": { opacity: "1", transform: "scale(1) translateY(0)" },
+        },
+        "fun-exit": {
+          "0%": { opacity: "1", transform: "scale(1)" },
+          "100%": { opacity: "0", transform: "scale(0.5) translateY(-10px)" },
+        },
+        "fun-pulse": {
+          "0%, 100%": { transform: "scale(1)" },
+          "50%": { transform: "scale(1.06)" },
+        },
+        shimmer: {
+          "0%": { transform: "translateX(-100%)" },
+          "100%": { transform: "translateX(100%)" },
+        },
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
@@ -109,6 +126,9 @@ export default {
         "float-slow": "float 8s ease-in-out infinite",
         "float-fast": "float 4s ease-in-out infinite",
         wiggle: "wiggle 1s ease-in-out infinite",
+        "fun-enter": "fun-enter 0.6s cubic-bezier(0.34,1.56,0.64,1) forwards",
+        "fun-exit": "fun-exit 0.5s ease-in forwards",
+        "fun-pulse": "fun-pulse 1.5s ease-in-out infinite",
       },
       boxShadow: {
         cloud: "0 8px 32px -8px hsl(var(--cloud-shadow) / 0.3), 0 4px 16px -4px hsl(var(--cloud-shadow) / 0.2)",

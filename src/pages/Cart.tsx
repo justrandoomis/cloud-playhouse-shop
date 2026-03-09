@@ -194,32 +194,13 @@ const Cart = () => {
         throw new Error(t('error'));
       }
 
-      // Deduct stock for each item in the order
+      // Deduct stock for each item in the order using server-side function
       for (const item of cart) {
-        const productId = item.product.id;
-        const quantity = item.quantity;
-        const variantId = item.selectedVariant?.id;
-
-        const { data: productData } = await supabase
-          .from('products')
-          .select('stock, variants')
-          .eq('id', productId)
-          .single();
-
-        if (productData) {
-          if (variantId && productData.variants) {
-            const variants = productData.variants as any[];
-            const updatedVariants = variants.map((v: any) =>
-              v.id === variantId
-                ? { ...v, stock: Math.max(0, (v.stock || 0) - quantity) }
-                : v
-            );
-            await supabase.from('products').update({ variants: updatedVariants }).eq('id', productId);
-          } else {
-            const newStock = Math.max(0, (productData.stock || 0) - quantity);
-            await supabase.from('products').update({ stock: newStock }).eq('id', productId);
-          }
-        }
+        await supabase.rpc('deduct_stock', {
+          p_product_id: item.product.id,
+          p_quantity: item.quantity,
+          p_variant_id: item.selectedVariant?.id || null,
+        });
       }
 
       // Increment coupon usage if applied

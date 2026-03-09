@@ -253,17 +253,23 @@ const Products = () => {
                       productImages[0]?.url || 
                       'https://images.unsplash.com/photo-1558060370-d644479cb6f7?w=400&h=400&fit=crop';
 
-    // Auto-translate name and description
-    toast({ title: 'جاري ترجمة النصوص...' });
-    const translations = await translateProductFields(formData.name, formData.description);
+    // Only translate if name or description changed (or adding new product)
+    const nameChanged = !editingProduct || formData.name !== editingProduct.name;
+    const descChanged = !editingProduct || formData.description !== (editingProduct.description || '');
+    
+    let translations: any = null;
+    if (nameChanged || descChanged) {
+      toast({ title: 'جاري ترجمة النصوص...' });
+      translations = await translateProductFields(formData.name, formData.description);
+    }
 
     const productData = {
       name: formData.name,
-      nameKu: translations?.nameKu || formData.name,
-      nameEn: translations?.nameEn || formData.name,
+      nameKu: translations?.nameKu || (editingProduct as any)?.nameKu || formData.name,
+      nameEn: translations?.nameEn || (editingProduct as any)?.nameEn || formData.name,
       description: formData.description,
-      descriptionKu: translations?.descriptionKu || formData.description,
-      descriptionEn: translations?.descriptionEn || formData.description,
+      descriptionKu: translations?.descriptionKu || (editingProduct as any)?.descriptionKu || formData.description,
+      descriptionEn: translations?.descriptionEn || (editingProduct as any)?.descriptionEn || formData.description,
       price: parseFloat(formData.price),
       cost: parseFloat(formData.cost),
       image: mainImage,

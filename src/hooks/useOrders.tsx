@@ -136,13 +136,8 @@ export const useAdminOrders = () => {
 
       if (updateError) throw updateError;
 
-      // When order is confirmed (delivered), decrease stock
-      if (newStatus === 'delivered' && order.status !== 'delivered') {
-        await adjustStock(order.items, 'decrease');
-      }
-
-      // When order is cancelled or returned from delivered, restore stock
-      if ((newStatus === 'cancelled' || newStatus === 'returned') && order.status === 'delivered') {
+      // When order is cancelled or returned, restore stock
+      if ((newStatus === 'cancelled' || newStatus === 'returned') && order.status !== 'cancelled' && order.status !== 'returned') {
         await adjustStock(order.items, 'increase');
       }
 

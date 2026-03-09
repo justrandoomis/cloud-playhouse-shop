@@ -1,7 +1,8 @@
 import { Link, useLocation, Outlet } from 'react-router-dom';
-import { Cloud, Package, ShoppingBag, BarChart3, Home, Grid3X3, Settings, MessageSquare, Users, ShoppingCart, ClipboardList, Star } from 'lucide-react';
+import { Package, ShoppingBag, BarChart3, Home, Grid3X3, Settings, MessageSquare, Users, ShoppingCart, ClipboardList, Star } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import CloudBackground from '@/components/CloudBackground';
 
 const AdminLayout = () => {
   const location = useLocation();

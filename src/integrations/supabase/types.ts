@@ -1080,6 +1080,14 @@ export type Database = {
       }
     }
     Functions: {
+      deduct_stock: {
+        Args: {
+          p_product_id: string
+          p_quantity: number
+          p_variant_id?: string
+        }
+        Returns: undefined
+      }
       generate_invoice_number: { Args: never; Returns: string }
       generate_special_order_number: { Args: never; Returns: string }
       has_role: {

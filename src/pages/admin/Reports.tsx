@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react';
 import { BarChart3, TrendingUp, TrendingDown, DollarSign, Package, XCircle, RotateCcw, Calendar, Cloud, Truck, Filter } from 'lucide-react';
+import NazarFallingEffect from '@/components/admin/NazarFallingEffect';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
@@ -160,7 +161,8 @@ const Reports = () => {
   }
 
   return (
-    <div>
+    <div className="relative">
+      <NazarFallingEffect />
       {/* Header */}
       <div className="flex items-center gap-3 mb-6">
         <div 
@@ -172,7 +174,7 @@ const Reports = () => {
           <BarChart3 size={24} className="text-primary" />
         </div>
         <div>
-          <h1 className="text-2xl font-bold text-foreground">التقارير المالية</h1>
+          <h1 className="text-2xl font-bold text-foreground">🧿 التقارير المالية</h1>
           <p className="text-sm text-muted-foreground">تتبع الإيرادات والأرباح</p>
         </div>
       </div>

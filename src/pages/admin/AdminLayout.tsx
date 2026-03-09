@@ -1,7 +1,8 @@
 import { Link, useLocation, Outlet } from 'react-router-dom';
-import { Cloud, Package, ShoppingBag, BarChart3, Home, Grid3X3, Settings, MessageSquare, Users, ShoppingCart, ClipboardList, Star } from 'lucide-react';
+import { Package, ShoppingBag, BarChart3, Home, Grid3X3, Settings, MessageSquare, Users, ShoppingCart, ClipboardList, Star } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import CloudBackground from '@/components/CloudBackground';
 
 const AdminLayout = () => {
   const location = useLocation();
@@ -25,13 +26,8 @@ const AdminLayout = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-primary/5 via-background to-secondary/20">
-      {/* Decorative clouds */}
-      <div className="fixed inset-0 overflow-hidden pointer-events-none z-0">
-        <Cloud size={300} className="absolute -top-20 -right-20 text-primary/3 fill-primary/3" />
-        <Cloud size={200} className="absolute top-1/3 -left-10 text-primary/5 fill-primary/5" />
-        <Cloud size={150} className="absolute bottom-20 right-1/4 text-primary/3 fill-primary/3" />
-      </div>
+    <div className="min-h-screen bg-background">
+      <CloudBackground />
 
       <div className="flex min-h-screen">
         {/* Sidebar - Fixed */}

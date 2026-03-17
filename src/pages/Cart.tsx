@@ -67,7 +67,25 @@ const Cart = () => {
   const [couponCode, setCouponCode] = useState('');
   const [couponValidation, setCouponValidation] = useState<CouponValidation | null>(null);
 
-  const subtotal = getCartTotal();
+  // Helper to get discounted price for a cart item
+  const getItemPrice = (item: CartItem) => {
+    const basePrice = item.selectedVariant?.price ?? item.product.price;
+    const promotion = getProductPromotion(item.product.id, item.product.category);
+    if (promotion) {
+      return Math.round(basePrice * (1 - promotion.discountPercentage / 100));
+    }
+    return basePrice;
+  };
+
+  const getItemOriginalPrice = (item: CartItem) => {
+    return item.selectedVariant?.price ?? item.product.price;
+  };
+
+  const getItemPromotion = (item: CartItem) => {
+    return getProductPromotion(item.product.id, item.product.category);
+  };
+
+  const subtotal = cart.reduce((sum, item) => sum + getItemPrice(item) * item.quantity, 0);
   
   // Use tiered delivery price based on province and order subtotal
   const deliveryPrice = selectedAddress ? getDbDeliveryPrice(selectedAddress.province, subtotal) : 0;

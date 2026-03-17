@@ -167,23 +167,30 @@ const Cart = () => {
       const orderId = `ORD${Date.now()}`;
       const customerAddress = `${selectedAddress.province} - ${selectedAddress.nearestLandmark}${selectedAddress.fullAddress ? ` - ${selectedAddress.fullAddress}` : ''}`;
 
-      // Prepare items for database (simplified)
-      const itemsForDb = cart.map(item => ({
-        product: {
-          id: item.product.id,
-          name: item.product.name,
-          price: item.selectedVariant?.price ?? item.product.price,
-          cost: item.selectedVariant?.cost ?? item.product.cost ?? 0,
-          image: item.product.image,
-        },
-        quantity: item.quantity,
-        selectedVariant: item.selectedVariant ? {
-          id: item.selectedVariant.id,
-          name: item.selectedVariant.name,
-          price: item.selectedVariant.price,
-          cost: item.selectedVariant.cost,
-        } : undefined,
-      }));
+      // Prepare items for database with promotion-discounted prices
+      const itemsForDb = cart.map(item => {
+        const discountedPrice = getItemPrice(item);
+        const originalPrice = getItemOriginalPrice(item);
+        const promotion = getItemPromotion(item);
+        return {
+          product: {
+            id: item.product.id,
+            name: item.product.name,
+            price: discountedPrice,
+            originalPrice: promotion ? originalPrice : undefined,
+            promotionName: promotion?.name,
+            cost: item.selectedVariant?.cost ?? item.product.cost ?? 0,
+            image: item.product.image,
+          },
+          quantity: item.quantity,
+          selectedVariant: item.selectedVariant ? {
+            id: item.selectedVariant.id,
+            name: item.selectedVariant.name,
+            price: item.selectedVariant.price,
+            cost: item.selectedVariant.cost,
+          } : undefined,
+        };
+      });
 
       // Save order to database - note includes coupon and auto discount info
       let orderNoteWithCoupon = allNotes || '';

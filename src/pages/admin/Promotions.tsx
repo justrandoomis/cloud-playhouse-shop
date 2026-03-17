@@ -202,9 +202,9 @@ const Promotions = () => {
             </div>
           </div>
 
-          <div className="flex gap-3 justify-end">
-            <Button variant="outline" onClick={() => { setShowForm(false); resetForm(); }} style={{ borderRadius: '12px' }}>إلغاء</Button>
-            <Button onClick={handleAdd} className="gap-2" style={{ borderRadius: '12px' }}>
+          <div className="flex gap-3 justify-end flex-col sm:flex-row">
+            <Button variant="outline" onClick={() => { setShowForm(false); resetForm(); }} className="w-full sm:w-auto" style={{ borderRadius: '12px' }}>إلغاء</Button>
+            <Button onClick={handleAdd} className="gap-2 w-full sm:w-auto" style={{ borderRadius: '12px' }}>
               <Plus size={16} />
               إضافة العرض
             </Button>

@@ -39,6 +39,7 @@ const Purchases = lazy(() => import("./pages/admin/Purchases"));
 const SpecialOrders = lazy(() => import("./pages/admin/SpecialOrders"));
 const Invoices = lazy(() => import("./pages/admin/Invoices"));
 const AdminReviews = lazy(() => import("./pages/admin/Reviews"));
+const Promotions = lazy(() => import("./pages/admin/Promotions"));
 
 const queryClient = new QueryClient();
 

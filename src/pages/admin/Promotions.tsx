@@ -73,20 +73,20 @@ const Promotions = () => {
   };
 
   return (
-    <div className="space-y-6" dir="rtl">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <Sparkles className="text-primary" size={28} />
-          <h1 className="text-2xl font-bold text-foreground">العروض الترويجية</h1>
+    <div className="space-y-4 sm:space-y-6" dir="rtl">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <Sparkles className="text-primary shrink-0" size={24} />
+          <h1 className="text-lg sm:text-2xl font-bold text-foreground">العروض الترويجية</h1>
         </div>
-        <Button onClick={() => setShowForm(!showForm)} className="gap-2" style={{ borderRadius: '15px' }}>
+        <Button onClick={() => setShowForm(!showForm)} className="gap-2 w-full sm:w-auto" style={{ borderRadius: '15px' }}>
           <Plus size={18} />
           إضافة عرض
         </Button>
       </div>
 
       {showForm && (
-        <div className="bg-muted/50 border border-border rounded-2xl p-6 space-y-4">
+        <div className="bg-muted/50 border border-border rounded-2xl p-3 sm:p-6 space-y-4">
           <h3 className="font-bold text-lg flex items-center gap-2">
             <Gift size={20} className="text-primary" />
             عرض ترويجي جديد
@@ -157,7 +157,7 @@ const Promotions = () => {
             </div>
           )}
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
             <div>
               <Label>نص الشريط</Label>
               <Input value={ribbonText} onChange={e => setRibbonText(e.target.value)} placeholder={`${name || 'عيد مبارك'} ${discountPercentage}%`} />
@@ -202,9 +202,9 @@ const Promotions = () => {
             </div>
           </div>
 
-          <div className="flex gap-3 justify-end">
-            <Button variant="outline" onClick={() => { setShowForm(false); resetForm(); }} style={{ borderRadius: '12px' }}>إلغاء</Button>
-            <Button onClick={handleAdd} className="gap-2" style={{ borderRadius: '12px' }}>
+          <div className="flex gap-3 justify-end flex-col sm:flex-row">
+            <Button variant="outline" onClick={() => { setShowForm(false); resetForm(); }} className="w-full sm:w-auto" style={{ borderRadius: '12px' }}>إلغاء</Button>
+            <Button onClick={handleAdd} className="gap-2 w-full sm:w-auto" style={{ borderRadius: '12px' }}>
               <Plus size={16} />
               إضافة العرض
             </Button>
@@ -223,46 +223,50 @@ const Promotions = () => {
       ) : (
         <div className="space-y-3">
           {promotions.map(promo => (
-            <div key={promo.id} className="bg-background border border-border rounded-2xl p-4 flex items-center gap-4">
-              {/* Ribbon preview */}
-              <div className="relative w-16 h-16 rounded-xl overflow-hidden shrink-0" style={{ background: `${promo.ribbonColor}15` }}>
-                <div
-                  className="absolute text-white text-[6px] font-bold text-center leading-tight"
-                  style={{
-                    background: promo.ribbonColor,
-                    width: '80px',
-                    padding: '2px 0',
-                    top: '10px',
-                    left: '-22px',
-                    transform: 'rotate(-45deg)',
-                  }}
-                >
-                  {promo.ribbonText}
+            <div key={promo.id} className="bg-background border border-border rounded-2xl p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center gap-3">
+              {/* Top row on mobile: ribbon + info */}
+              <div className="flex items-center gap-3 flex-1 min-w-0">
+                {/* Ribbon preview */}
+                <div className="relative w-12 h-12 sm:w-16 sm:h-16 rounded-xl overflow-hidden shrink-0" style={{ background: `${promo.ribbonColor}15` }}>
+                  <div
+                    className="absolute text-white text-[5px] sm:text-[6px] font-bold text-center leading-tight"
+                    style={{
+                      background: promo.ribbonColor,
+                      width: '60px',
+                      padding: '2px 0',
+                      top: '8px',
+                      left: '-16px',
+                      transform: 'rotate(-45deg)',
+                    }}
+                  >
+                    {promo.ribbonText}
+                  </div>
+                  <div className="flex items-center justify-center h-full">
+                    <Percent size={14} className="text-muted-foreground" />
+                  </div>
                 </div>
-                <div className="flex items-center justify-center h-full">
-                  <Percent size={16} className="text-muted-foreground" />
+
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 mb-1 flex-wrap">
+                    <span className="font-bold text-foreground text-sm sm:text-base truncate">{promo.name}</span>
+                    <Badge variant={promo.isActive ? 'default' : 'secondary'} className="text-[10px]">
+                      {promo.isActive ? 'فعال' : 'متوقف'}
+                    </Badge>
+                  </div>
+                  <div className="flex items-center gap-2 sm:gap-3 text-[11px] sm:text-xs text-muted-foreground flex-wrap">
+                    <span className="flex items-center gap-1"><Percent size={11} /> {promo.discountPercentage}%</span>
+                    <span className="flex items-center gap-1"><Tag size={11} /> {scopeLabel(promo)}</span>
+                  </div>
+                  {promo.endsAt && (
+                    <p className="text-[10px] text-muted-foreground mt-1">
+                      ينتهي: {new Date(promo.endsAt).toLocaleDateString('ar-IQ')}
+                    </p>
+                  )}
                 </div>
               </div>
 
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 mb-1">
-                  <span className="font-bold text-foreground">{promo.name}</span>
-                  <Badge variant={promo.isActive ? 'default' : 'secondary'} className="text-[10px]">
-                    {promo.isActive ? 'فعال' : 'متوقف'}
-                  </Badge>
-                </div>
-                <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                  <span className="flex items-center gap-1"><Percent size={12} /> {promo.discountPercentage}%</span>
-                  <span className="flex items-center gap-1"><Tag size={12} /> {scopeLabel(promo)}</span>
-                </div>
-                {promo.endsAt && (
-                  <p className="text-[10px] text-muted-foreground mt-1">
-                    ينتهي: {new Date(promo.endsAt).toLocaleDateString('ar-IQ')}
-                  </p>
-                )}
-              </div>
-
-              <div className="flex items-center gap-2 shrink-0">
+              {/* Actions */}
+              <div className="flex items-center gap-2 justify-end shrink-0">
                 <Switch
                   checked={promo.isActive}
                   onCheckedChange={(v) => updatePromotion(promo.id, { isActive: v })}

@@ -157,7 +157,7 @@ const Promotions = () => {
             </div>
           )}
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
             <div>
               <Label>نص الشريط</Label>
               <Input value={ribbonText} onChange={e => setRibbonText(e.target.value)} placeholder={`${name || 'عيد مبارك'} ${discountPercentage}%`} />

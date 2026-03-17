@@ -73,20 +73,20 @@ const Promotions = () => {
   };
 
   return (
-    <div className="space-y-6" dir="rtl">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <Sparkles className="text-primary" size={28} />
-          <h1 className="text-2xl font-bold text-foreground">العروض الترويجية</h1>
+    <div className="space-y-4 sm:space-y-6" dir="rtl">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <Sparkles className="text-primary shrink-0" size={24} />
+          <h1 className="text-lg sm:text-2xl font-bold text-foreground">العروض الترويجية</h1>
         </div>
-        <Button onClick={() => setShowForm(!showForm)} className="gap-2" style={{ borderRadius: '15px' }}>
+        <Button onClick={() => setShowForm(!showForm)} className="gap-2 w-full sm:w-auto" style={{ borderRadius: '15px' }}>
           <Plus size={18} />
           إضافة عرض
         </Button>
       </div>
 
       {showForm && (
-        <div className="bg-muted/50 border border-border rounded-2xl p-6 space-y-4">
+        <div className="bg-muted/50 border border-border rounded-2xl p-3 sm:p-6 space-y-4">
           <h3 className="font-bold text-lg flex items-center gap-2">
             <Gift size={20} className="text-primary" />
             عرض ترويجي جديد

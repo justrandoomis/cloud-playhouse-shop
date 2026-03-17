@@ -249,7 +249,7 @@ const Cart = () => {
           items: cart.map(item => ({
             name: item.product.name + (item.selectedVariant ? ` (${item.selectedVariant.name})` : ''),
             quantity: item.quantity,
-            price: (item.selectedVariant?.price ?? item.product.price) * item.quantity,
+            price: getItemPrice(item) * item.quantity,
           })),
         },
       }).then(res => {

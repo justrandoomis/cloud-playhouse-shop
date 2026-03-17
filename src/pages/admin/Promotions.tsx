@@ -223,46 +223,50 @@ const Promotions = () => {
       ) : (
         <div className="space-y-3">
           {promotions.map(promo => (
-            <div key={promo.id} className="bg-background border border-border rounded-2xl p-4 flex items-center gap-4">
-              {/* Ribbon preview */}
-              <div className="relative w-16 h-16 rounded-xl overflow-hidden shrink-0" style={{ background: `${promo.ribbonColor}15` }}>
-                <div
-                  className="absolute text-white text-[6px] font-bold text-center leading-tight"
-                  style={{
-                    background: promo.ribbonColor,
-                    width: '80px',
-                    padding: '2px 0',
-                    top: '10px',
-                    left: '-22px',
-                    transform: 'rotate(-45deg)',
-                  }}
-                >
-                  {promo.ribbonText}
+            <div key={promo.id} className="bg-background border border-border rounded-2xl p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center gap-3">
+              {/* Top row on mobile: ribbon + info */}
+              <div className="flex items-center gap-3 flex-1 min-w-0">
+                {/* Ribbon preview */}
+                <div className="relative w-12 h-12 sm:w-16 sm:h-16 rounded-xl overflow-hidden shrink-0" style={{ background: `${promo.ribbonColor}15` }}>
+                  <div
+                    className="absolute text-white text-[5px] sm:text-[6px] font-bold text-center leading-tight"
+                    style={{
+                      background: promo.ribbonColor,
+                      width: '60px',
+                      padding: '2px 0',
+                      top: '8px',
+                      left: '-16px',
+                      transform: 'rotate(-45deg)',
+                    }}
+                  >
+                    {promo.ribbonText}
+                  </div>
+                  <div className="flex items-center justify-center h-full">
+                    <Percent size={14} className="text-muted-foreground" />
+                  </div>
                 </div>
-                <div className="flex items-center justify-center h-full">
-                  <Percent size={16} className="text-muted-foreground" />
+
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 mb-1 flex-wrap">
+                    <span className="font-bold text-foreground text-sm sm:text-base truncate">{promo.name}</span>
+                    <Badge variant={promo.isActive ? 'default' : 'secondary'} className="text-[10px]">
+                      {promo.isActive ? 'فعال' : 'متوقف'}
+                    </Badge>
+                  </div>
+                  <div className="flex items-center gap-2 sm:gap-3 text-[11px] sm:text-xs text-muted-foreground flex-wrap">
+                    <span className="flex items-center gap-1"><Percent size={11} /> {promo.discountPercentage}%</span>
+                    <span className="flex items-center gap-1"><Tag size={11} /> {scopeLabel(promo)}</span>
+                  </div>
+                  {promo.endsAt && (
+                    <p className="text-[10px] text-muted-foreground mt-1">
+                      ينتهي: {new Date(promo.endsAt).toLocaleDateString('ar-IQ')}
+                    </p>
+                  )}
                 </div>
               </div>
 
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 mb-1">
-                  <span className="font-bold text-foreground">{promo.name}</span>
-                  <Badge variant={promo.isActive ? 'default' : 'secondary'} className="text-[10px]">
-                    {promo.isActive ? 'فعال' : 'متوقف'}
-                  </Badge>
-                </div>
-                <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                  <span className="flex items-center gap-1"><Percent size={12} /> {promo.discountPercentage}%</span>
-                  <span className="flex items-center gap-1"><Tag size={12} /> {scopeLabel(promo)}</span>
-                </div>
-                {promo.endsAt && (
-                  <p className="text-[10px] text-muted-foreground mt-1">
-                    ينتهي: {new Date(promo.endsAt).toLocaleDateString('ar-IQ')}
-                  </p>
-                )}
-              </div>
-
-              <div className="flex items-center gap-2 shrink-0">
+              {/* Actions */}
+              <div className="flex items-center gap-2 justify-end shrink-0">
                 <Switch
                   checked={promo.isActive}
                   onCheckedChange={(v) => updatePromotion(promo.id, { isActive: v })}

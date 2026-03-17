@@ -387,9 +387,22 @@ const Cart = () => {
                               </span>
                             </div>
                           )}
-                          <p className="text-primary font-bold">
-                            {(item.selectedVariant?.price ?? item.product.price).toLocaleString()} {t('currency')}
-                          </p>
+                          <div className="flex flex-col">
+                            {getItemPromotion(item) ? (
+                              <>
+                                <span className="text-xs text-muted-foreground line-through">
+                                  {getItemOriginalPrice(item).toLocaleString()} {t('currency')}
+                                </span>
+                                <span className="text-destructive font-bold">
+                                  {getItemPrice(item).toLocaleString()} {t('currency')}
+                                </span>
+                              </>
+                            ) : (
+                              <span className="text-primary font-bold">
+                                {getItemPrice(item).toLocaleString()} {t('currency')}
+                              </span>
+                            )}
+                          </div>
                         </div>
 
                         <div className="flex flex-col items-end justify-between">

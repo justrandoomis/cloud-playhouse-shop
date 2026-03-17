@@ -581,6 +581,51 @@ export type Database = {
         }
         Relationships: []
       }
+      promotions: {
+        Row: {
+          created_at: string
+          discount_percentage: number
+          ends_at: string | null
+          id: string
+          is_active: boolean
+          name: string
+          ribbon_color: string | null
+          ribbon_text: string | null
+          scope_type: string
+          scope_values: string[] | null
+          starts_at: string | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          discount_percentage?: number
+          ends_at?: string | null
+          id?: string
+          is_active?: boolean
+          name: string
+          ribbon_color?: string | null
+          ribbon_text?: string | null
+          scope_type?: string
+          scope_values?: string[] | null
+          starts_at?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          discount_percentage?: number
+          ends_at?: string | null
+          id?: string
+          is_active?: boolean
+          name?: string
+          ribbon_color?: string | null
+          ribbon_text?: string | null
+          scope_type?: string
+          scope_values?: string[] | null
+          starts_at?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       purchase_items: {
         Row: {
           created_at: string

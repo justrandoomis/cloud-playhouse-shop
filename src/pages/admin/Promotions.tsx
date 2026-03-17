@@ -9,7 +9,7 @@ import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Plus, Trash2, Percent, Tag, Gift, Sparkles } from 'lucide-react';
+import { Plus, Trash2, Percent, Tag, Gift, Sparkles, Pencil, Save } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
 const Promotions = () => {
@@ -19,6 +19,7 @@ const Promotions = () => {
   const { toast } = useToast();
 
   const [showForm, setShowForm] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [discountPercentage, setDiscountPercentage] = useState('10');
   const [scopeType, setScopeType] = useState<'all' | 'category' | 'product'>('all');
@@ -28,34 +29,66 @@ const Promotions = () => {
   const [ribbonColor, setRibbonColor] = useState('#ef4444');
   const [endsAt, setEndsAt] = useState('');
 
-  const handleAdd = async () => {
+  const resetForm = () => {
+    setName(''); setDiscountPercentage('10'); setScopeType('all');
+    setSelectedCategories([]); setSelectedProducts([]);
+    setRibbonText(''); setRibbonColor('#ef4444'); setEndsAt('');
+    setEditingId(null);
+  };
+
+  const startEdit = (promo: Promotion) => {
+    setEditingId(promo.id);
+    setName(promo.name);
+    setDiscountPercentage(String(promo.discountPercentage));
+    setScopeType(promo.scopeType);
+    setSelectedCategories(promo.scopeType === 'category' ? promo.scopeValues : []);
+    setSelectedProducts(promo.scopeType === 'product' ? promo.scopeValues : []);
+    setRibbonText(promo.ribbonText || '');
+    setRibbonColor(promo.ribbonColor);
+    setEndsAt(promo.endsAt ? new Date(promo.endsAt).toISOString().slice(0, 16) : '');
+    setShowForm(true);
+  };
+
+  const handleSubmit = async () => {
     if (!name || !discountPercentage) {
       toast({ title: 'خطأ', description: 'يرجى ملء الحقول المطلوبة', variant: 'destructive' });
       return;
     }
     const scopeValues = scopeType === 'category' ? selectedCategories : scopeType === 'product' ? selectedProducts : [];
-    const result = await addPromotion({
-      name,
-      discountPercentage: Number(discountPercentage),
-      scopeType,
-      scopeValues,
-      ribbonText: ribbonText || `${name} ${discountPercentage}%`,
-      ribbonColor,
-      isActive: true,
-      startsAt: new Date().toISOString(),
-      endsAt: endsAt ? new Date(endsAt).toISOString() : null,
-    });
-    if (result.success) {
-      toast({ title: 'تم بنجاح', description: 'تمت إضافة العرض الترويجي' });
-      setShowForm(false);
-      resetForm();
-    }
-  };
 
-  const resetForm = () => {
-    setName(''); setDiscountPercentage('10'); setScopeType('all');
-    setSelectedCategories([]); setSelectedProducts([]);
-    setRibbonText(''); setRibbonColor('#ef4444'); setEndsAt('');
+    if (editingId) {
+      const result = await updatePromotion(editingId, {
+        name,
+        discountPercentage: Number(discountPercentage),
+        scopeType,
+        scopeValues,
+        ribbonText: ribbonText || `${name} ${discountPercentage}%`,
+        ribbonColor,
+        endsAt: endsAt ? new Date(endsAt).toISOString() : null,
+      });
+      if (result.success) {
+        toast({ title: 'تم بنجاح', description: 'تم تحديث العرض الترويجي' });
+        setShowForm(false);
+        resetForm();
+      }
+    } else {
+      const result = await addPromotion({
+        name,
+        discountPercentage: Number(discountPercentage),
+        scopeType,
+        scopeValues,
+        ribbonText: ribbonText || `${name} ${discountPercentage}%`,
+        ribbonColor,
+        isActive: true,
+        startsAt: new Date().toISOString(),
+        endsAt: endsAt ? new Date(endsAt).toISOString() : null,
+      });
+      if (result.success) {
+        toast({ title: 'تم بنجاح', description: 'تمت إضافة العرض الترويجي' });
+        setShowForm(false);
+        resetForm();
+      }
+    }
   };
 
   const toggleCategory = (cat: string) => {
@@ -79,7 +112,7 @@ const Promotions = () => {
           <Sparkles className="text-primary shrink-0" size={24} />
           <h1 className="text-lg sm:text-2xl font-bold text-foreground">العروض الترويجية</h1>
         </div>
-        <Button onClick={() => setShowForm(!showForm)} className="gap-2 w-full sm:w-auto" style={{ borderRadius: '15px' }}>
+        <Button onClick={() => { resetForm(); setShowForm(!showForm); }} className="gap-2 w-full sm:w-auto" style={{ borderRadius: '15px' }}>
           <Plus size={18} />
           إضافة عرض
         </Button>
@@ -88,8 +121,8 @@ const Promotions = () => {
       {showForm && (
         <div className="bg-muted/50 border border-border rounded-2xl p-3 sm:p-6 space-y-4">
           <h3 className="font-bold text-lg flex items-center gap-2">
-            <Gift size={20} className="text-primary" />
-            عرض ترويجي جديد
+            {editingId ? <Pencil size={20} className="text-primary" /> : <Gift size={20} className="text-primary" />}
+            {editingId ? 'تعديل العرض الترويجي' : 'عرض ترويجي جديد'}
           </h3>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -179,10 +212,7 @@ const Promotions = () => {
           <div className="bg-background rounded-xl p-4 border border-border">
             <Label className="text-xs text-muted-foreground mb-2 block">معاينة الشريط</Label>
             <div className="relative w-32 h-32 bg-muted rounded-xl overflow-hidden">
-              <div
-                className="absolute top-0 left-0 z-10"
-                style={{ width: '100%', height: '100%' }}
-              >
+              <div className="absolute top-0 left-0 z-10" style={{ width: '100%', height: '100%' }}>
                 <div
                   className="absolute text-white text-[9px] font-bold text-center leading-tight"
                   style={{
@@ -204,9 +234,9 @@ const Promotions = () => {
 
           <div className="flex gap-3 justify-end flex-col sm:flex-row">
             <Button variant="outline" onClick={() => { setShowForm(false); resetForm(); }} className="w-full sm:w-auto" style={{ borderRadius: '12px' }}>إلغاء</Button>
-            <Button onClick={handleAdd} className="gap-2 w-full sm:w-auto" style={{ borderRadius: '12px' }}>
-              <Plus size={16} />
-              إضافة العرض
+            <Button onClick={handleSubmit} className="gap-2 w-full sm:w-auto" style={{ borderRadius: '12px' }}>
+              {editingId ? <Save size={16} /> : <Plus size={16} />}
+              {editingId ? 'حفظ التعديلات' : 'إضافة العرض'}
             </Button>
           </div>
         </div>
@@ -224,9 +254,7 @@ const Promotions = () => {
         <div className="space-y-3">
           {promotions.map(promo => (
             <div key={promo.id} className="bg-background border border-border rounded-2xl p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center gap-3">
-              {/* Top row on mobile: ribbon + info */}
               <div className="flex items-center gap-3 flex-1 min-w-0">
-                {/* Ribbon preview */}
                 <div className="relative w-12 h-12 sm:w-16 sm:h-16 rounded-xl overflow-hidden shrink-0" style={{ background: `${promo.ribbonColor}15` }}>
                   <div
                     className="absolute text-white text-[5px] sm:text-[6px] font-bold text-center leading-tight"
@@ -267,6 +295,14 @@ const Promotions = () => {
 
               {/* Actions */}
               <div className="flex items-center gap-2 justify-end shrink-0">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => startEdit(promo)}
+                  className="text-primary hover:text-primary"
+                >
+                  <Pencil size={16} />
+                </Button>
                 <Switch
                   checked={promo.isActive}
                   onCheckedChange={(v) => updatePromotion(promo.id, { isActive: v })}

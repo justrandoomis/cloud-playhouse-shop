@@ -99,9 +99,22 @@ const ProductCard = ({ product, onViewDetails }: ProductCardProps) => {
         )}
         
         <div className="flex items-center justify-between gap-1">
-          <span className="text-sm sm:text-xl font-bold text-primary">
-            {product.price.toLocaleString()} <span className="text-[10px] sm:text-sm">{t('currency')}</span>
-          </span>
+          <div className="flex flex-col">
+            {discountedPrice !== null ? (
+              <>
+                <span className="text-[10px] sm:text-xs text-muted-foreground line-through">
+                  {product.price.toLocaleString()} {t('currency')}
+                </span>
+                <span className="text-sm sm:text-xl font-bold text-destructive">
+                  {discountedPrice.toLocaleString()} <span className="text-[10px] sm:text-sm">{t('currency')}</span>
+                </span>
+              </>
+            ) : (
+              <span className="text-sm sm:text-xl font-bold text-primary">
+                {product.price.toLocaleString()} <span className="text-[10px] sm:text-sm">{t('currency')}</span>
+              </span>
+            )}
+          </div>
           
           <Button 
             size="sm" 

@@ -316,8 +316,11 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
     }
   };
 
+  const { getProductPromotion } = usePromotions();
   const currentPrice = selectedVariant?.price ?? product?.price ?? 0;
   const currentStock = selectedVariant?.stock ?? product?.stock ?? 0;
+  const promotion = product ? getProductPromotion(product.id, product.category) : null;
+  const discountedPrice = promotion ? Math.round(currentPrice * (1 - promotion.discountPercentage / 100)) : null;
 
   if (!isOpen && !isClosing) return null;
   if (!product) return null;

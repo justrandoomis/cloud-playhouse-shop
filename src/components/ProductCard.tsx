@@ -18,10 +18,17 @@ interface ProductCardProps {
 const ProductCard = ({ product, onViewDetails }: ProductCardProps) => {
   const { isFavorite, toggleFavorite } = useFavorites();
   const { language, t } = useLanguage();
+  const { getProductPromotion } = usePromotions();
   const isFav = isFavorite(product.id);
   
   // Use auto-translation hook
   const { translatedName, translatedDescription, isTranslating } = useProductTranslation(product, language);
+
+  // Check for active promotion
+  const promotion = getProductPromotion(product.id, product.category);
+  const discountedPrice = promotion 
+    ? Math.round(product.price * (1 - promotion.discountPercentage / 100))
+    : null;
 
   const handleFavoriteClick = (e: React.MouseEvent) => {
     e.stopPropagation();

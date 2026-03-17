@@ -115,17 +115,17 @@ const AdminLayout = () => {
               </div>
               
               {/* Mobile Nav */}
-              <div className="flex gap-1 overflow-x-auto pb-1 -mx-4 px-4 scrollbar-hide">
+              <div className="flex gap-1.5 overflow-x-auto pb-1 -mx-4 px-4 scrollbar-hide">
                 {navItems.map((item) => (
                   <Link key={item.path} to={item.path}>
                     <Button
                       variant={isActive(item.path, item.exact) ? 'default' : 'outline'}
                       size="sm"
-                      className="gap-1 whitespace-nowrap shrink-0 text-xs px-2"
+                      className="gap-1.5 whitespace-nowrap shrink-0 text-xs px-3"
                       style={{ borderRadius: '20px' }}
                     >
                       <item.icon size={14} />
-                      <span className="hidden xs:inline">{item.label}</span>
+                      {item.label}
                     </Button>
                   </Link>
                 ))}

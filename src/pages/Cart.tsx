@@ -31,6 +31,7 @@ import { useAddresses } from '@/hooks/useAddresses';
 import { useDeliveryPrices } from '@/hooks/useDeliveryPrices';
 import { useValidateCoupon, CouponValidation } from '@/hooks/useValidateCoupon';
 import { useDiscountTiers } from '@/hooks/useDiscountTiers';
+import { usePromotions } from '@/hooks/usePromotions';
 import { useLanguage } from '@/context/LanguageContext';
 import { supabase } from '@/integrations/supabase/client';
 import { Order, DeliveryAddress, CartItem } from '@/types';
@@ -44,6 +45,7 @@ const Cart = () => {
   const { deliveryPrices, loading: deliveryLoading, getDeliveryPrice: getDbDeliveryPrice } = useDeliveryPrices();
   const { validateCoupon, applyCoupon, incrementUsage, loading: couponLoading } = useValidateCoupon();
   const { calculateAutoDiscount } = useDiscountTiers();
+  const { getProductPromotion } = usePromotions();
   const { 
     cart, 
     updateCartQuantity, 
@@ -65,7 +67,25 @@ const Cart = () => {
   const [couponCode, setCouponCode] = useState('');
   const [couponValidation, setCouponValidation] = useState<CouponValidation | null>(null);
 
-  const subtotal = getCartTotal();
+  // Helper to get discounted price for a cart item
+  const getItemPrice = (item: CartItem) => {
+    const basePrice = item.selectedVariant?.price ?? item.product.price;
+    const promotion = getProductPromotion(item.product.id, item.product.category);
+    if (promotion) {
+      return Math.round(basePrice * (1 - promotion.discountPercentage / 100));
+    }
+    return basePrice;
+  };
+
+  const getItemOriginalPrice = (item: CartItem) => {
+    return item.selectedVariant?.price ?? item.product.price;
+  };
+
+  const getItemPromotion = (item: CartItem) => {
+    return getProductPromotion(item.product.id, item.product.category);
+  };
+
+  const subtotal = cart.reduce((sum, item) => sum + getItemPrice(item) * item.quantity, 0);
   
   // Use tiered delivery price based on province and order subtotal
   const deliveryPrice = selectedAddress ? getDbDeliveryPrice(selectedAddress.province, subtotal) : 0;
@@ -147,23 +167,30 @@ const Cart = () => {
       const orderId = `ORD${Date.now()}`;
       const customerAddress = `${selectedAddress.province} - ${selectedAddress.nearestLandmark}${selectedAddress.fullAddress ? ` - ${selectedAddress.fullAddress}` : ''}`;
 
-      // Prepare items for database (simplified)
-      const itemsForDb = cart.map(item => ({
-        product: {
-          id: item.product.id,
-          name: item.product.name,
-          price: item.selectedVariant?.price ?? item.product.price,
-          cost: item.selectedVariant?.cost ?? item.product.cost ?? 0,
-          image: item.product.image,
-        },
-        quantity: item.quantity,
-        selectedVariant: item.selectedVariant ? {
-          id: item.selectedVariant.id,
-          name: item.selectedVariant.name,
-          price: item.selectedVariant.price,
-          cost: item.selectedVariant.cost,
-        } : undefined,
-      }));
+      // Prepare items for database with promotion-discounted prices
+      const itemsForDb = cart.map(item => {
+        const discountedPrice = getItemPrice(item);
+        const originalPrice = getItemOriginalPrice(item);
+        const promotion = getItemPromotion(item);
+        return {
+          product: {
+            id: item.product.id,
+            name: item.product.name,
+            price: discountedPrice,
+            originalPrice: promotion ? originalPrice : undefined,
+            promotionName: promotion?.name,
+            cost: item.selectedVariant?.cost ?? item.product.cost ?? 0,
+            image: item.product.image,
+          },
+          quantity: item.quantity,
+          selectedVariant: item.selectedVariant ? {
+            id: item.selectedVariant.id,
+            name: item.selectedVariant.name,
+            price: item.selectedVariant.price,
+            cost: item.selectedVariant.cost,
+          } : undefined,
+        };
+      });
 
       // Save order to database - note includes coupon and auto discount info
       let orderNoteWithCoupon = allNotes || '';
@@ -222,7 +249,7 @@ const Cart = () => {
           items: cart.map(item => ({
             name: item.product.name + (item.selectedVariant ? ` (${item.selectedVariant.name})` : ''),
             quantity: item.quantity,
-            price: (item.selectedVariant?.price ?? item.product.price) * item.quantity,
+            price: getItemPrice(item) * item.quantity,
           })),
         },
       }).then(res => {
@@ -367,9 +394,22 @@ const Cart = () => {
                               </span>
                             </div>
                           )}
-                          <p className="text-primary font-bold">
-                            {(item.selectedVariant?.price ?? item.product.price).toLocaleString()} {t('currency')}
-                          </p>
+                          <div className="flex flex-col">
+                            {getItemPromotion(item) ? (
+                              <>
+                                <span className="text-xs text-muted-foreground line-through">
+                                  {getItemOriginalPrice(item).toLocaleString()} {t('currency')}
+                                </span>
+                                <span className="text-destructive font-bold">
+                                  {getItemPrice(item).toLocaleString()} {t('currency')}
+                                </span>
+                              </>
+                            ) : (
+                              <span className="text-primary font-bold">
+                                {getItemPrice(item).toLocaleString()} {t('currency')}
+                              </span>
+                            )}
+                          </div>
                         </div>
 
                         <div className="flex flex-col items-end justify-between">

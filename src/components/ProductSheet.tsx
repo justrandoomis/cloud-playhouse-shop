@@ -8,6 +8,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useLanguage } from '@/context/LanguageContext';
 import { useProductTranslation } from '@/hooks/useProductTranslation';
 import { useVariantTranslation } from '@/hooks/useVariantTranslation';
+import { usePromotions } from '@/hooks/usePromotions';
 import ProductDetailImage from './ProductDetailImage';
 import ProductReviews from './ProductReviews';
 
@@ -315,8 +316,11 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
     }
   };
 
+  const { getProductPromotion } = usePromotions();
   const currentPrice = selectedVariant?.price ?? product?.price ?? 0;
   const currentStock = selectedVariant?.stock ?? product?.stock ?? 0;
+  const promotion = product ? getProductPromotion(product.id, product.category) : null;
+  const discountedPrice = promotion ? Math.round(currentPrice * (1 - promotion.discountPercentage / 100)) : null;
 
   if (!isOpen && !isClosing) return null;
   if (!product) return null;
@@ -622,9 +626,21 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
               <div className="flex items-center justify-between">
                 <div>
                   <span className="text-sm text-muted-foreground">{t('price')}</span>
-                  <p className="text-3xl font-bold text-primary">
-                    {currentPrice.toLocaleString()} <span className="text-lg">{t('currency')}</span>
-                  </p>
+                  {discountedPrice !== null ? (
+                    <div>
+                      <p className="text-sm text-muted-foreground line-through">
+                        {currentPrice.toLocaleString()} {t('currency')}
+                      </p>
+                      <p className="text-3xl font-bold text-destructive">
+                        {discountedPrice.toLocaleString()} <span className="text-lg">{t('currency')}</span>
+                      </p>
+                      <span className="text-xs text-destructive/80">{promotion?.ribbonText}</span>
+                    </div>
+                  ) : (
+                    <p className="text-3xl font-bold text-primary">
+                      {currentPrice.toLocaleString()} <span className="text-lg">{t('currency')}</span>
+                    </p>
+                  )}
                 </div>
                 
                 {/* Favorite & Share buttons */}

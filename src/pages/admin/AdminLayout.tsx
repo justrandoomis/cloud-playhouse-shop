@@ -16,6 +16,7 @@ const AdminLayout = () => {
     { path: '/cloud-admin-panel/categories', label: 'الأقسام', icon: Grid3X3 },
     { path: '/cloud-admin-panel/support', label: 'الدعم', icon: MessageSquare },
     { path: '/cloud-admin-panel/reviews', label: 'التقييمات', icon: Star },
+    { path: '/cloud-admin-panel/promotions', label: 'العروض', icon: Sparkles },
     { path: '/cloud-admin-panel/reports', label: 'التقارير', icon: BarChart3 },
     { path: '/cloud-admin-panel/settings', label: 'الإعدادات', icon: Settings },
   ];

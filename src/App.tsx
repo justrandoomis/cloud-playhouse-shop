@@ -96,6 +96,7 @@ const App = () => (
                         <Route path="settings" element={<Settings />} />
                         <Route path="categories" element={<Categories />} />
                         <Route path="reviews" element={<AdminReviews />} />
+                        <Route path="promotions" element={<Promotions />} />
                       </Route>
                       <Route path="*" element={<NotFound />} />
                     </Routes>

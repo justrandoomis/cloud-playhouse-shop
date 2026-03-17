@@ -626,9 +626,21 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
               <div className="flex items-center justify-between">
                 <div>
                   <span className="text-sm text-muted-foreground">{t('price')}</span>
-                  <p className="text-3xl font-bold text-primary">
-                    {currentPrice.toLocaleString()} <span className="text-lg">{t('currency')}</span>
-                  </p>
+                  {discountedPrice !== null ? (
+                    <div>
+                      <p className="text-sm text-muted-foreground line-through">
+                        {currentPrice.toLocaleString()} {t('currency')}
+                      </p>
+                      <p className="text-3xl font-bold text-destructive">
+                        {discountedPrice.toLocaleString()} <span className="text-lg">{t('currency')}</span>
+                      </p>
+                      <span className="text-xs text-destructive/80">{promotion?.ribbonText}</span>
+                    </div>
+                  ) : (
+                    <p className="text-3xl font-bold text-primary">
+                      {currentPrice.toLocaleString()} <span className="text-lg">{t('currency')}</span>
+                    </p>
+                  )}
                 </div>
                 
                 {/* Favorite & Share buttons */}

@@ -7,6 +7,8 @@ import { useLanguage } from '@/context/LanguageContext';
 import { useProductTranslation } from '@/hooks/useProductTranslation';
 import { getOptimizedImageUrl, PRODUCT_IMAGE_SIZES } from '@/lib/imageOptimization';
 import ProgressiveImage from './ProgressiveImage';
+import { usePromotions } from '@/hooks/usePromotions';
+import PromotionRibbon from './PromotionRibbon';
 
 interface ProductCardProps {
   product: Product;
@@ -16,10 +18,17 @@ interface ProductCardProps {
 const ProductCard = ({ product, onViewDetails }: ProductCardProps) => {
   const { isFavorite, toggleFavorite } = useFavorites();
   const { language, t } = useLanguage();
+  const { getProductPromotion } = usePromotions();
   const isFav = isFavorite(product.id);
   
   // Use auto-translation hook
   const { translatedName, translatedDescription, isTranslating } = useProductTranslation(product, language);
+
+  // Check for active promotion
+  const promotion = getProductPromotion(product.id, product.category);
+  const discountedPrice = promotion 
+    ? Math.round(product.price * (1 - promotion.discountPercentage / 100))
+    : null;
 
   const handleFavoriteClick = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -38,6 +47,8 @@ const ProductCard = ({ product, onViewDetails }: ProductCardProps) => {
       }}
     >
       <div className="relative overflow-hidden aspect-square">
+        {promotion && <PromotionRibbon promotion={promotion} />}
+        
         <ProgressiveImage
           src={optimizedImageUrl}
           alt={product.name}
@@ -88,9 +99,22 @@ const ProductCard = ({ product, onViewDetails }: ProductCardProps) => {
         )}
         
         <div className="flex items-center justify-between gap-1">
-          <span className="text-sm sm:text-xl font-bold text-primary">
-            {product.price.toLocaleString()} <span className="text-[10px] sm:text-sm">{t('currency')}</span>
-          </span>
+          <div className="flex flex-col">
+            {discountedPrice !== null ? (
+              <>
+                <span className="text-[10px] sm:text-xs text-muted-foreground line-through">
+                  {product.price.toLocaleString()} {t('currency')}
+                </span>
+                <span className="text-sm sm:text-xl font-bold text-destructive">
+                  {discountedPrice.toLocaleString()} <span className="text-[10px] sm:text-sm">{t('currency')}</span>
+                </span>
+              </>
+            ) : (
+              <span className="text-sm sm:text-xl font-bold text-primary">
+                {product.price.toLocaleString()} <span className="text-[10px] sm:text-sm">{t('currency')}</span>
+              </span>
+            )}
+          </div>
           
           <Button 
             size="sm" 

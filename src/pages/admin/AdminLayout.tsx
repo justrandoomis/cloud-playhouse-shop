@@ -134,10 +134,10 @@ const AdminLayout = () => {
           </header>
 
           {/* Page Content */}
-          <main className="flex-1 p-4 md:p-8 relative z-10">
+          <main className="flex-1 p-2 sm:p-4 md:p-8 relative z-10">
             <div 
-              className="bg-card/70 backdrop-blur-sm border border-border shadow-xl min-h-full p-4 md:p-6"
-              style={{ borderRadius: '25px' }}
+              className="bg-card/70 backdrop-blur-sm border border-border shadow-xl min-h-full p-2 sm:p-4 md:p-6 overflow-x-auto"
+              style={{ borderRadius: '15px' }}
             >
               <Outlet />
             </div>

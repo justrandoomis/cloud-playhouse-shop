@@ -47,6 +47,8 @@ const ProductCard = ({ product, onViewDetails }: ProductCardProps) => {
       }}
     >
       <div className="relative overflow-hidden aspect-square">
+        {promotion && <PromotionRibbon promotion={promotion} />}
+        
         <ProgressiveImage
           src={optimizedImageUrl}
           alt={product.name}

@@ -45,6 +45,7 @@ const Cart = () => {
   const { deliveryPrices, loading: deliveryLoading, getDeliveryPrice: getDbDeliveryPrice } = useDeliveryPrices();
   const { validateCoupon, applyCoupon, incrementUsage, loading: couponLoading } = useValidateCoupon();
   const { calculateAutoDiscount } = useDiscountTiers();
+  const { getProductPromotion } = usePromotions();
   const { 
     cart, 
     updateCartQuantity, 

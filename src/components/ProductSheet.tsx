@@ -316,7 +316,7 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
     }
   };
 
-  const { getProductPromotion } = usePromotions();
+  const { getProductPromotion } = useSharedPromotions();
   const currentPrice = selectedVariant?.price ?? product?.price ?? 0;
   const currentStock = selectedVariant?.stock ?? product?.stock ?? 0;
   const promotion = product ? getProductPromotion(product.id, product.category) : null;

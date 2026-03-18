@@ -107,6 +107,7 @@ const App = () => (
                 </BrowserRouter>
               </TooltipProvider>
             </StoreProvider>
+            </PromotionsProvider>
             </FavoritesProvider>
           </MusicProvider>
         </AuthProvider>

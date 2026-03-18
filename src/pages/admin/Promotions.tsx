@@ -14,7 +14,7 @@ import { Plus, Trash2, Percent, Tag, Gift, Sparkles, Pencil, Save } from 'lucide
 import { useToast } from '@/hooks/use-toast';
 
 const Promotions = () => {
-  const { promotions, loading, addPromotion, updatePromotion, deletePromotion } = usePromotions();
+  const { promotions, loading, addPromotion, updatePromotion, deletePromotion } = useSharedPromotions();
   const { products } = useProducts();
   const { categories } = useCategories();
   const { toast } = useToast();

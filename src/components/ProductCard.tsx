@@ -18,7 +18,7 @@ interface ProductCardProps {
 const ProductCard = ({ product, onViewDetails }: ProductCardProps) => {
   const { isFavorite, toggleFavorite } = useFavorites();
   const { language, t } = useLanguage();
-  const { getProductPromotion } = usePromotions();
+  const { getProductPromotion } = useSharedPromotions();
   const isFav = isFavorite(product.id);
   
   // Use auto-translation hook

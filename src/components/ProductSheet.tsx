@@ -8,7 +8,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useLanguage } from '@/context/LanguageContext';
 import { useProductTranslation } from '@/hooks/useProductTranslation';
 import { useVariantTranslation } from '@/hooks/useVariantTranslation';
-import { usePromotions } from '@/hooks/usePromotions';
+import { useSharedPromotions } from '@/context/PromotionsContext';
 import ProductDetailImage from './ProductDetailImage';
 import ProductReviews from './ProductReviews';
 

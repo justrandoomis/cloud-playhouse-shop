@@ -7,6 +7,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { StoreProvider } from "@/context/StoreContext";
 import { LanguageProvider } from "@/context/LanguageContext";
 import { FavoritesProvider } from "@/context/FavoritesContext";
+import { PromotionsProvider } from "@/context/PromotionsContext";
 import { AuthProvider } from "@/hooks/useAuth";
 import { MusicProvider } from "@/hooks/useMusic";
 import { ThemeProvider } from "@/hooks/useTheme";
@@ -60,6 +61,7 @@ const App = () => (
         <AuthProvider>
           <MusicProvider>
             <FavoritesProvider>
+            <PromotionsProvider>
             <StoreProvider>
               <TooltipProvider>
                 <Toaster />
@@ -105,6 +107,7 @@ const App = () => (
                 </BrowserRouter>
               </TooltipProvider>
             </StoreProvider>
+            </PromotionsProvider>
             </FavoritesProvider>
           </MusicProvider>
         </AuthProvider>

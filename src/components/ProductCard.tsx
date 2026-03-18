@@ -7,7 +7,7 @@ import { useLanguage } from '@/context/LanguageContext';
 import { useProductTranslation } from '@/hooks/useProductTranslation';
 import { getOptimizedImageUrl, PRODUCT_IMAGE_SIZES } from '@/lib/imageOptimization';
 import ProgressiveImage from './ProgressiveImage';
-import { usePromotions } from '@/hooks/usePromotions';
+import { useSharedPromotions } from '@/context/PromotionsContext';
 import PromotionRibbon from './PromotionRibbon';
 
 interface ProductCardProps {
@@ -18,7 +18,7 @@ interface ProductCardProps {
 const ProductCard = ({ product, onViewDetails }: ProductCardProps) => {
   const { isFavorite, toggleFavorite } = useFavorites();
   const { language, t } = useLanguage();
-  const { getProductPromotion } = usePromotions();
+  const { getProductPromotion } = useSharedPromotions();
   const isFav = isFavorite(product.id);
   
   // Use auto-translation hook

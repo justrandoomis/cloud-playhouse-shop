@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { usePromotions, Promotion } from '@/hooks/usePromotions';
+import { useSharedPromotions } from '@/context/PromotionsContext';
+import { Promotion } from '@/hooks/usePromotions';
 import { useProducts } from '@/hooks/useProducts';
 import { useCategories } from '@/hooks/useCategories';
 import { Button } from '@/components/ui/button';

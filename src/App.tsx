@@ -61,6 +61,7 @@ const App = () => (
         <AuthProvider>
           <MusicProvider>
             <FavoritesProvider>
+            <PromotionsProvider>
             <StoreProvider>
               <TooltipProvider>
                 <Toaster />

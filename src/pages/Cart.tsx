@@ -164,104 +164,43 @@ const Cart = () => {
           .filter(Boolean)
       ].filter(Boolean).join(' | ');
 
-      const orderId = `ORD${Date.now()}`;
       const customerAddress = `${selectedAddress.province} - ${selectedAddress.nearestLandmark}${selectedAddress.fullAddress ? ` - ${selectedAddress.fullAddress}` : ''}`;
 
-      // Prepare items for database with promotion-discounted prices
-      const itemsForDb = cart.map(item => {
-        const discountedPrice = getItemPrice(item);
-        const originalPrice = getItemOriginalPrice(item);
-        const promotion = getItemPromotion(item);
-        return {
-          product: {
-            id: item.product.id,
-            name: item.product.name,
-            price: discountedPrice,
-            originalPrice: promotion ? originalPrice : undefined,
-            promotionName: promotion?.name,
-            cost: item.selectedVariant?.cost ?? item.product.cost ?? 0,
-            image: item.product.image,
-          },
-          quantity: item.quantity,
-          selectedVariant: item.selectedVariant ? {
-            id: item.selectedVariant.id,
-            name: item.selectedVariant.name,
-            price: item.selectedVariant.price,
-            cost: item.selectedVariant.cost,
-          } : undefined,
-        };
-      });
+      // Prepare cart items for server-side processing (only IDs and quantities)
+      const cartItems = cart.map(item => ({
+        productId: item.product.id,
+        variantId: item.selectedVariant?.id || undefined,
+        quantity: item.quantity,
+      }));
 
-      // Save order to database - note includes coupon and auto discount info
-      let orderNoteWithCoupon = allNotes || '';
-      if (couponValidation?.isValid) {
-        orderNoteWithCoupon += `${orderNoteWithCoupon ? ' | ' : ''}كوبون: ${couponValidation.code} (خصم ${couponDiscount.toLocaleString()} د.ع)`;
-      }
-      if (autoDiscount > 0) {
-        orderNoteWithCoupon += `${orderNoteWithCoupon ? ' | ' : ''}خصم تلقائي: ${autoDiscount.toLocaleString()} د.ع`;
-      }
-
-      const { error: dbError } = await supabase.from('orders').insert({
-        order_number: orderId,
-        customer_name: selectedAddress.name,
-        customer_phone: selectedAddress.phone,
-        customer_address: customerAddress,
-        province: selectedAddress.province,
-        delivery_price: deliveryPrice,
-        notes: orderNoteWithCoupon || null,
-        status: 'pending',
-        total_price: total,
-        total_cost: totalCost ?? 0,
-        items: itemsForDb,
-        user_id: user?.id || null,
-      });
-
-      if (dbError) {
-        console.error('Error saving order:', dbError);
-        throw new Error(t('error'));
-      }
-
-      // Deduct stock for each item in the order using server-side function
-      for (const item of cart) {
-        await supabase.rpc('deduct_stock', {
-          p_product_id: item.product.id,
-          p_quantity: item.quantity,
-          p_variant_id: item.selectedVariant?.id || null,
-        });
-      }
-
-      // Increment coupon usage if applied
-      if (couponValidation?.isValid) {
-        await incrementUsage(couponValidation.code);
-      }
-
-      // Send Telegram notification (don't wait for it)
-      supabase.functions.invoke('telegram-notify', {
+      // Call server-side edge function to create order securely
+      const { data: orderResult, error: fnError } = await supabase.functions.invoke('create-order', {
         body: {
-          orderId,
+          items: cartItems,
           customerName: selectedAddress.name,
           customerPhone: selectedAddress.phone,
           customerAddress,
           province: selectedAddress.province,
-          totalPrice: total,
-          couponDiscount: couponDiscount > 0 ? couponDiscount : undefined,
-          itemsCount: cart.reduce((sum, item) => sum + item.quantity, 0),
-          items: cart.map(item => ({
-            name: item.product.name + (item.selectedVariant ? ` (${item.selectedVariant.name})` : ''),
-            quantity: item.quantity,
-            price: getItemPrice(item) * item.quantity,
-          })),
+          notes: allNotes || undefined,
+          couponCode: couponValidation?.isValid ? couponValidation.code : undefined,
         },
-      }).then(res => {
-        if (res.error) console.error('Telegram notification error:', res.error);
-        else console.log('Telegram notification sent');
       });
+
+      if (fnError) {
+        console.error('Error creating order:', fnError);
+        throw new Error(t('error'));
+      }
+
+      if (!orderResult?.success) {
+        console.error('Order creation failed:', orderResult?.error);
+        throw new Error(orderResult?.error || t('error'));
+      }
 
       clearCart();
       setOrderNotes('');
       setItemNotes({});
       
-      setSuccessOrderId(orderId);
+      setSuccessOrderId(orderResult.orderNumber);
       setOrderSuccess(true);
     } catch (error: any) {
       console.error('Order submission error:', error);

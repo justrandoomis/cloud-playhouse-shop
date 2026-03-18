@@ -31,7 +31,7 @@ import { useAddresses } from '@/hooks/useAddresses';
 import { useDeliveryPrices } from '@/hooks/useDeliveryPrices';
 import { useValidateCoupon, CouponValidation } from '@/hooks/useValidateCoupon';
 import { useDiscountTiers } from '@/hooks/useDiscountTiers';
-import { usePromotions } from '@/hooks/usePromotions';
+import { useSharedPromotions } from '@/context/PromotionsContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { supabase } from '@/integrations/supabase/client';
 import { Order, DeliveryAddress, CartItem } from '@/types';

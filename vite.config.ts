@@ -15,7 +15,7 @@ export default defineConfig(({ mode }) => ({
     mode === "development" && componentTagger(),
     VitePWA({
       registerType: "autoUpdate",
-      includeAssets: ["favicon.ico", "logo.png"],
+      includeAssets: ["logo.png"],
       manifest: {
         name: "Cute Smile - متجر الألعاب",
         short_name: "Cute Smile",

@@ -421,7 +421,7 @@ const ShelfView = ({ products, onProductsUpdated }: ShelfViewProps) => {
                             style={{ borderRadius: '12px' }}
                           >
                             <img
-                              src={product.image || '/placeholder.svg'}
+                              src={product.image || '/logo.png'}
                               alt={product.name}
                               className="w-10 h-10 object-cover shrink-0"
                               style={{ borderRadius: '8px' }}

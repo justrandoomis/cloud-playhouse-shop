@@ -126,7 +126,7 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
     }
     
     const result = [...videos, ...images];
-    return result.length > 0 ? result : ['/placeholder.svg'];
+    return result.length > 0 ? result : ['/logo.png'];
   };
 
   const isVideoUrl = (url: string): boolean => {

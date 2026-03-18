@@ -480,7 +480,7 @@ const Purchases = () => {
             .map((product: any) => (
               <Card key={product.id} style={{ borderRadius: '16px' }} className={(product.stock || 0) === 0 ? 'border-destructive/50' : ''}>
                 <CardContent className="flex items-center gap-3 p-3">
-                  <img src={product.image || '/placeholder.svg'} alt={product.name} className="w-12 h-12 object-cover rounded-lg shrink-0" />
+                  <img src={product.image || '/logo.png'} alt={product.name} className="w-12 h-12 object-cover rounded-lg shrink-0" />
                   <div className="flex-1 min-w-0">
                     <p className="font-medium truncate">{product.name}</p>
                     <div className="flex items-center gap-2 text-xs text-muted-foreground">

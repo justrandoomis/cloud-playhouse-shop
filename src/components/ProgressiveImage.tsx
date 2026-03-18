@@ -62,7 +62,7 @@ const ProgressiveImage = ({
   // Handle image error - show placeholder
   const handleError = () => {
     if (imgRef.current) {
-      imgRef.current.src = '/placeholder.svg';
+      imgRef.current.src = '/logo.png';
     }
     setIsLoaded(true);
   };

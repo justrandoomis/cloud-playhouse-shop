@@ -22,7 +22,7 @@ const mapDbProductToProduct = (dbProduct: any): Product => ({
   descriptionEn: dbProduct.description_en || dbProduct.description || '',
   price: Number(dbProduct.price),
   cost: Number(dbProduct.cost),
-  image: dbProduct.image || '/placeholder.svg',
+  image: dbProduct.image || '/logo.png',
   images: (dbProduct.images as string[]) || [],
   category: dbProduct.category,
   stock: dbProduct.stock || 0,

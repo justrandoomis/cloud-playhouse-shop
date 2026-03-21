@@ -27,11 +27,11 @@ const AdminLayout = () => {
   };
 
   return (
-    <div className="min-h-screen relative">
+    <div className="min-h-screen relative overflow-x-hidden">
       {/* Shared background */}
       <CloudBackground />
 
-      <div className="flex min-h-screen">
+      <div className="flex min-h-screen w-full max-w-full overflow-x-hidden">
         {/* Sidebar - Fixed */}
         <aside className="hidden md:flex flex-col w-64 bg-card/80 backdrop-blur-md border-l border-border fixed top-0 right-0 h-screen z-20">
           {/* Logo */}
@@ -88,43 +88,43 @@ const AdminLayout = () => {
         </aside>
 
         {/* Main Content - with margin for fixed sidebar */}
-        <div className="flex-1 flex flex-col md:mr-64">
+        <div className="flex-1 flex flex-col md:mr-64 w-full min-w-0 max-w-full">
           {/* Mobile Header */}
-          <header className="md:hidden sticky top-0 z-50 bg-card/90 backdrop-blur-md border-b border-border">
-            <div className="px-4 py-3">
-              <div className="flex items-center justify-between mb-3">
+          <header className="md:hidden sticky top-0 z-50 bg-card/90 backdrop-blur-md border-b border-border w-full">
+            <div className="px-3 py-2">
+              <div className="flex items-center justify-between mb-2">
                 <div className="flex items-center gap-2">
                   <img 
                     src="/logo.png" 
                     alt="Cute Smile"
                     className="w-8 h-8 object-contain"
                   />
-                  <span className="font-bold text-foreground">لوحة التحكم</span>
+                  <span className="font-bold text-foreground text-sm">لوحة التحكم</span>
                 </div>
                 <Link to="/">
                   <Button 
                     variant="default" 
                     size="sm" 
-                    className="gap-1"
+                    className="gap-1 h-8 text-xs px-2"
                     style={{ borderRadius: '15px' }}
                   >
-                    <Home size={16} />
+                    <Home size={14} />
                     المتجر
                   </Button>
                 </Link>
               </div>
               
               {/* Mobile Nav */}
-              <div className="flex gap-1.5 overflow-x-auto pb-1 -mx-4 px-4 scrollbar-hide">
+              <div className="flex gap-1 overflow-x-auto pb-1 -mx-3 px-3 scrollbar-hide">
                 {navItems.map((item) => (
                   <Link key={item.path} to={item.path}>
                     <Button
                       variant={isActive(item.path, item.exact) ? 'default' : 'outline'}
                       size="sm"
-                      className="gap-1.5 whitespace-nowrap shrink-0 text-xs px-3"
+                      className="gap-1 whitespace-nowrap shrink-0 text-[11px] px-2 h-7"
                       style={{ borderRadius: '20px' }}
                     >
-                      <item.icon size={14} />
+                      <item.icon size={12} />
                       {item.label}
                     </Button>
                   </Link>
@@ -134,9 +134,9 @@ const AdminLayout = () => {
           </header>
 
           {/* Page Content */}
-          <main className="flex-1 p-2 sm:p-4 md:p-8 relative z-10">
+          <main className="flex-1 p-1.5 sm:p-3 md:p-8 relative z-10 w-full min-w-0 max-w-full">
             <div 
-              className="bg-card/70 backdrop-blur-sm border border-border shadow-xl min-h-full p-2 sm:p-4 md:p-6 overflow-x-auto"
+              className="bg-card/70 backdrop-blur-sm border border-border shadow-xl min-h-full p-1.5 sm:p-3 md:p-6 w-full min-w-0 overflow-x-auto"
               style={{ borderRadius: '15px' }}
             >
               <Outlet />

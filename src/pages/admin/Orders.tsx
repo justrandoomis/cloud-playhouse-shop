@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Cloud, Search, Eye, Trash2, ShoppingBag, Loader2, Edit, Plus, Minus, X, PackagePlus } from 'lucide-react';
+import { useState, useCallback } from 'react';
+import { Cloud, Search, Eye, Trash2, ShoppingBag, Loader2, Edit, Plus, Minus, X, PackagePlus, Copy, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
@@ -66,6 +66,14 @@ const Orders = () => {
   const [editItems, setEditItems] = useState<CartItem[]>([]);
   const [editProductSearch, setEditProductSearch] = useState('');
   const [showEditProductSearch, setShowEditProductSearch] = useState(false);
+  const [copiedField, setCopiedField] = useState<string | null>(null);
+
+  const copyToClipboard = useCallback((text: string, field: string) => {
+    navigator.clipboard.writeText(text);
+    setCopiedField(field);
+    toast({ title: 'تم النسخ', description: text, duration: 1500 });
+    setTimeout(() => setCopiedField(null), 2000);
+  }, [toast]);
 
   const editFilteredProducts = products.filter(p => 
     p.name.includes(editProductSearch) || p.category.includes(editProductSearch)
@@ -611,10 +619,42 @@ const Orders = () => {
                 className="bg-secondary/50 p-4"
                 style={{ borderRadius: '15px' }}
               >
-                <h4 className="font-bold mb-2">معلومات العميل</h4>
-                <p>{selectedOrder.customerName}</p>
-                <p className="text-muted-foreground">{selectedOrder.customerPhone}</p>
-                <p className="text-muted-foreground">{selectedOrder.customerAddress}</p>
+                <div className="flex items-center justify-between mb-3">
+                  <h4 className="font-bold">معلومات العميل</h4>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="gap-1.5 h-7 text-xs"
+                    style={{ borderRadius: '12px' }}
+                    onClick={() => copyToClipboard(
+                      `${selectedOrder.customerName}\n${selectedOrder.customerPhone}\n${selectedOrder.customerAddress}`,
+                      'all'
+                    )}
+                  >
+                    {copiedField === 'all' ? <Check size={12} /> : <Copy size={12} />}
+                    نسخ الكل
+                  </Button>
+                </div>
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between group">
+                    <p className="font-medium">{selectedOrder.customerName}</p>
+                    <Button variant="ghost" size="icon" className="h-6 w-6 opacity-60 hover:opacity-100" onClick={() => copyToClipboard(selectedOrder.customerName, 'name')}>
+                      {copiedField === 'name' ? <Check size={12} className="text-success" /> : <Copy size={12} />}
+                    </Button>
+                  </div>
+                  <div className="flex items-center justify-between group">
+                    <p className="text-muted-foreground">{selectedOrder.customerPhone}</p>
+                    <Button variant="ghost" size="icon" className="h-6 w-6 opacity-60 hover:opacity-100" onClick={() => copyToClipboard(selectedOrder.customerPhone, 'phone')}>
+                      {copiedField === 'phone' ? <Check size={12} className="text-success" /> : <Copy size={12} />}
+                    </Button>
+                  </div>
+                  <div className="flex items-center justify-between group">
+                    <p className="text-muted-foreground text-sm">{selectedOrder.customerAddress}</p>
+                    <Button variant="ghost" size="icon" className="h-6 w-6 opacity-60 hover:opacity-100 shrink-0" onClick={() => copyToClipboard(selectedOrder.customerAddress, 'address')}>
+                      {copiedField === 'address' ? <Check size={12} className="text-success" /> : <Copy size={12} />}
+                    </Button>
+                  </div>
+                </div>
               </div>
 
               {selectedOrder.notes && (

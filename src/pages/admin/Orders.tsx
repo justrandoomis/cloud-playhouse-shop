@@ -504,6 +504,20 @@ const Orders = () => {
                       variant="outline"
                       size="icon"
                       className="h-8 w-8"
+                      onClick={() => copyToClipboard(
+                        `${order.customerName}\n${order.customerPhone}\n${order.customerAddress}\nالمجموع: ${order.totalPrice.toLocaleString()} د.ع`,
+                        `card-${order.id}`
+                      )}
+                      style={{ borderRadius: '10px' }}
+                      title="نسخ معلومات العميل"
+                    >
+                      {copiedField === `card-${order.id}` ? <Check size={16} className="text-green-500" /> : <Copy size={16} />}
+                    </Button>
+
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      className="h-8 w-8"
                       onClick={() => setSelectedOrder(order)}
                       style={{ borderRadius: '10px' }}
                     >

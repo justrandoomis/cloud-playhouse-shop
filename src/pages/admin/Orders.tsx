@@ -66,6 +66,14 @@ const Orders = () => {
   const [editItems, setEditItems] = useState<CartItem[]>([]);
   const [editProductSearch, setEditProductSearch] = useState('');
   const [showEditProductSearch, setShowEditProductSearch] = useState(false);
+  const [copiedField, setCopiedField] = useState<string | null>(null);
+
+  const copyToClipboard = useCallback((text: string, field: string) => {
+    navigator.clipboard.writeText(text);
+    setCopiedField(field);
+    toast({ title: 'تم النسخ', description: text, duration: 1500 });
+    setTimeout(() => setCopiedField(null), 2000);
+  }, [toast]);
 
   const editFilteredProducts = products.filter(p => 
     p.name.includes(editProductSearch) || p.category.includes(editProductSearch)

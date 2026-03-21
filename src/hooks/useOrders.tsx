@@ -156,6 +156,23 @@ export const useAdminOrders = () => {
 
   const deleteOrder = async (orderId: string) => {
     try {
+      // Find the order to restore stock
+      const order = orders.find(o => o.id === orderId);
+      if (order && order.items) {
+        // Restore stock for each item before deleting
+        for (const item of order.items) {
+          try {
+            await supabase.rpc('restore_stock' as any, {
+              p_product_id: item.product.id,
+              p_quantity: item.quantity,
+              p_variant_id: item.selectedVariant?.id || null,
+            });
+          } catch (stockErr) {
+            console.error('Error restoring stock for item:', item.product.id, stockErr);
+          }
+        }
+      }
+
       const { error: deleteError } = await supabase
         .from('orders')
         .delete()

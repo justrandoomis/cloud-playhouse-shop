@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Cloud, Search, Eye, Trash2, ShoppingBag, Loader2, Edit, Plus, Minus, X, PackagePlus } from 'lucide-react';
+import { Cloud, Search, Eye, Trash2, ShoppingBag, Loader2, Edit, Plus, Minus, X, PackagePlus, Copy, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';

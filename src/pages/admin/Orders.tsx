@@ -258,6 +258,62 @@ const Orders = () => {
     }, 0);
     const totalPrice = editSubtotal + editForm.deliveryPrice;
 
+    // Calculate stock differences between old and new items
+    const oldItemsMap = new Map<string, number>();
+    for (const item of editingOrder.items) {
+      const key = item.selectedVariant ? `${item.product.id}:${item.selectedVariant.id}` : item.product.id;
+      oldItemsMap.set(key, (oldItemsMap.get(key) || 0) + item.quantity);
+    }
+
+    const newItemsMap = new Map<string, { quantity: number; productId: string; variantId?: string }>();
+    for (const item of editItems) {
+      const key = item.selectedVariant ? `${item.product.id}:${item.selectedVariant.id}` : item.product.id;
+      const existing = newItemsMap.get(key);
+      newItemsMap.set(key, {
+        quantity: (existing?.quantity || 0) + item.quantity,
+        productId: item.product.id,
+        variantId: item.selectedVariant?.id,
+      });
+    }
+
+    // Restore stock for removed/reduced items
+    for (const [key, oldQty] of oldItemsMap) {
+      const newQty = newItemsMap.get(key)?.quantity || 0;
+      if (oldQty > newQty) {
+        const diff = oldQty - newQty;
+        const [productId, variantId] = key.split(':');
+        const { data: productData } = await supabase
+          .from('products')
+          .select('stock, variants')
+          .eq('id', productId)
+          .single();
+        if (productData) {
+          if (variantId && productData.variants) {
+            const variants = productData.variants as any[];
+            const updatedVariants = variants.map(v =>
+              v.id === variantId ? { ...v, stock: (v.stock || 0) + diff } : v
+            );
+            await supabase.from('products').update({ variants: updatedVariants }).eq('id', productId);
+          } else {
+            await supabase.from('products').update({ stock: (productData.stock || 0) + diff }).eq('id', productId);
+          }
+        }
+      }
+    }
+
+    // Deduct stock for added/increased items
+    for (const [key, newData] of newItemsMap) {
+      const oldQty = oldItemsMap.get(key) || 0;
+      if (newData.quantity > oldQty) {
+        const diff = newData.quantity - oldQty;
+        await supabase.rpc('deduct_stock', {
+          p_product_id: newData.productId,
+          p_quantity: diff,
+          p_variant_id: newData.variantId || null,
+        });
+      }
+    }
+
     const success = await updateOrderDetails(editingOrder.id, {
       customerName: editForm.customerName,
       customerPhone: editForm.customerPhone,

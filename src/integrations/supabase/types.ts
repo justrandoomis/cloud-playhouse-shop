@@ -1146,6 +1146,14 @@ export type Database = {
         Args: { coupon_code: string }
         Returns: undefined
       }
+      restore_stock: {
+        Args: {
+          p_product_id: string
+          p_quantity: number
+          p_variant_id?: string
+        }
+        Returns: undefined
+      }
     }
     Enums: {
       app_role: "admin" | "user"

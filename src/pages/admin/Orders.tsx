@@ -504,20 +504,6 @@ const Orders = () => {
                       variant="outline"
                       size="icon"
                       className="h-8 w-8"
-                      onClick={() => copyToClipboard(
-                        `${order.customerName}\n${order.customerPhone}\n${order.customerAddress}\nالمجموع: ${order.totalPrice.toLocaleString()} د.ع`,
-                        `card-${order.id}`
-                      )}
-                      style={{ borderRadius: '10px' }}
-                      title="نسخ معلومات العميل"
-                    >
-                      {copiedField === `card-${order.id}` ? <Check size={16} className="text-green-500" /> : <Copy size={16} />}
-                    </Button>
-
-                    <Button
-                      variant="outline"
-                      size="icon"
-                      className="h-8 w-8"
                       onClick={() => setSelectedOrder(order)}
                       style={{ borderRadius: '10px' }}
                     >
@@ -567,10 +553,32 @@ const Orders = () => {
                   </div>
                 </div>
 
-                {/* Customer Info */}
-                <div className="text-xs sm:text-sm text-muted-foreground space-y-0.5">
-                  <p>{order.customerPhone}</p>
-                  <p className="truncate">{order.customerAddress}</p>
+                {/* Customer Info with individual copy buttons */}
+                <div className="text-xs sm:text-sm text-muted-foreground space-y-1">
+                  <div className="flex items-center justify-between gap-1">
+                    <p className="font-medium text-foreground">{order.customerName}</p>
+                    <Button variant="ghost" size="icon" className="h-6 w-6 shrink-0" onClick={() => copyToClipboard(order.customerName, `name-${order.id}`)}>
+                      {copiedField === `name-${order.id}` ? <Check size={12} className="text-emerald-500" /> : <Copy size={12} />}
+                    </Button>
+                  </div>
+                  <div className="flex items-center justify-between gap-1">
+                    <p>{order.customerPhone}</p>
+                    <Button variant="ghost" size="icon" className="h-6 w-6 shrink-0" onClick={() => copyToClipboard(order.customerPhone, `phone-${order.id}`)}>
+                      {copiedField === `phone-${order.id}` ? <Check size={12} className="text-emerald-500" /> : <Copy size={12} />}
+                    </Button>
+                  </div>
+                  <div className="flex items-center justify-between gap-1">
+                    <p className="truncate">{order.customerAddress}</p>
+                    <Button variant="ghost" size="icon" className="h-6 w-6 shrink-0" onClick={() => copyToClipboard(order.customerAddress, `addr-${order.id}`)}>
+                      {copiedField === `addr-${order.id}` ? <Check size={12} className="text-emerald-500" /> : <Copy size={12} />}
+                    </Button>
+                  </div>
+                  <div className="flex items-center justify-between gap-1">
+                    <p className="font-bold text-primary">{order.totalPrice.toLocaleString()} د.ع</p>
+                    <Button variant="ghost" size="icon" className="h-6 w-6 shrink-0" onClick={() => copyToClipboard(`${order.totalPrice.toLocaleString()} د.ع`, `price-${order.id}`)}>
+                      {copiedField === `price-${order.id}` ? <Check size={12} className="text-emerald-500" /> : <Copy size={12} />}
+                    </Button>
+                  </div>
                 </div>
                 
                 {/* Order Info Row */}

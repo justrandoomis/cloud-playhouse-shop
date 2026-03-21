@@ -586,7 +586,6 @@ const Orders = () => {
                   <span className="text-muted-foreground">
                     {format(new Date(order.createdAt), 'dd MMM yyyy', { locale: ar })}
                   </span>
-                  <span className="font-bold text-primary">{order.totalPrice.toLocaleString()} د.ع</span>
                   <span className="text-success">ربح: {(order.totalPrice - order.deliveryPrice - order.totalCost).toLocaleString()} د.ع</span>
                 </div>
 

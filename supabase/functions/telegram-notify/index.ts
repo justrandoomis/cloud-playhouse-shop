@@ -35,7 +35,7 @@ const handler = async (req: Request): Promise<Response> => {
   }
 
   try {
-    // Validate authentication
+    // Validate authentication - accept both user JWT and service_role
     const authHeader = req.headers.get('authorization');
     if (!authHeader) {
       return new Response(
@@ -50,12 +50,22 @@ const handler = async (req: Request): Promise<Response> => {
       { global: { headers: { Authorization: authHeader } } }
     );
 
-    const { data: { user }, error: authError } = await supabaseClient.auth.getUser();
-    if (authError || !user) {
-      return new Response(
-        JSON.stringify({ error: 'Unauthorized' }),
-        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
+    // Check if it's a service_role call (from other edge functions)
+    const token = authHeader.replace('Bearer ', '');
+    const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+    const isServiceRole = token === serviceRoleKey;
+
+    if (!isServiceRole) {
+      const { data: { user }, error: authError } = await supabaseClient.auth.getUser();
+      if (authError || !user) {
+        return new Response(
+          JSON.stringify({ error: 'Unauthorized' }),
+          { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+      console.log('Received notification request from user:', user.id);
+    } else {
+      console.log('Received notification request from service_role');
     }
 
     const botToken = Deno.env.get('TELEGRAM_BOT_TOKEN');

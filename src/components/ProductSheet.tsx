@@ -335,6 +335,12 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
   if (!product) return null;
 
   return (
+    <>
+    <LoginRequiredAlert 
+      open={showLoginAlert} 
+      onOpenChange={setShowLoginAlert} 
+      productId={product.id} 
+    />
     <div
       className="fixed inset-0 z-50"
       style={{

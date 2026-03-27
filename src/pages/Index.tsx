@@ -51,14 +51,20 @@ const Index = () => {
     return matchesCategory && matchesSearch;
   });
 
-  // Handle product from URL query params
+  // Handle product from URL query params or pending product after login
   useEffect(() => {
     const productId = searchParams.get('product');
-    if (productId && products.length > 0 && !productsLoading) {
-      const product = products.find(p => p.id === productId);
+    const pendingProductId = localStorage.getItem('pending_product_id');
+    const targetProductId = productId || pendingProductId;
+    
+    if (targetProductId && products.length > 0 && !productsLoading) {
+      const product = products.find(p => p.id === targetProductId);
       if (product) {
         setSelectedProduct(product);
         setIsSheetOpen(true);
+      }
+      if (pendingProductId) {
+        localStorage.removeItem('pending_product_id');
       }
     }
   }, [searchParams, products, productsLoading]);

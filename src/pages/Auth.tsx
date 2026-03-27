@@ -1,22 +1,33 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import AuthSheet from '@/components/AuthSheet';
 import CloudBackground from '@/components/CloudBackground';
 
 const Auth = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { user, isLoading } = useAuth();
   const [showAuth, setShowAuth] = useState(true);
 
-  useEffect(() => {
-    if (user && !isLoading) {
-      navigate('/');
-    }
-  }, [user, isLoading, navigate]);
+  const redirectParam = searchParams.get('redirect');
+  const productParam = searchParams.get('product');
 
   useEffect(() => {
-    // Open the sheet when the page loads
+    if (user && !isLoading) {
+      handleRedirectAfterAuth();
+    }
+  }, [user, isLoading]);
+
+  const handleRedirectAfterAuth = () => {
+    if (redirectParam === 'home' && productParam) {
+      navigate(`/?product=${productParam}`);
+    } else {
+      navigate('/');
+    }
+  };
+
+  useEffect(() => {
     setShowAuth(true);
   }, []);
 
@@ -32,7 +43,7 @@ const Auth = () => {
       <AuthSheet 
         open={showAuth} 
         onOpenChange={handleClose}
-        onSuccess={() => navigate('/')}
+        onSuccess={handleRedirectAfterAuth}
       />
     </div>
   );

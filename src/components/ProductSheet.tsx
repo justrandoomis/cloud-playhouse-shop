@@ -9,8 +9,10 @@ import { useLanguage } from '@/context/LanguageContext';
 import { useProductTranslation } from '@/hooks/useProductTranslation';
 import { useVariantTranslation } from '@/hooks/useVariantTranslation';
 import { useSharedPromotions } from '@/context/PromotionsContext';
+import { useAuth } from '@/hooks/useAuth';
 import ProductDetailImage from './ProductDetailImage';
 import ProductReviews from './ProductReviews';
+import LoginRequiredAlert from './LoginRequiredAlert';
 
 interface ProductSheetProps {
   product: Product | null;
@@ -23,6 +25,8 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
   const { isFavorite, toggleFavorite } = useFavorites();
   const { toast } = useToast();
   const { t, language } = useLanguage();
+  const { user } = useAuth();
+  const [showLoginAlert, setShowLoginAlert] = useState(false);
   const [isClosing, setIsClosing] = useState(false);
   const [isVisible, setIsVisible] = useState(false);
   const [dragY, setDragY] = useState(0);
@@ -277,6 +281,11 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
 
   const handleAddToCart = async () => {
     if (!product) return;
+
+    if (!user) {
+      setShowLoginAlert(true);
+      return;
+    }
     
     if (product.variants && product.variants.length > 1 && !selectedVariant) {
       toast({
@@ -326,6 +335,12 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
   if (!product) return null;
 
   return (
+    <>
+    <LoginRequiredAlert 
+      open={showLoginAlert} 
+      onOpenChange={setShowLoginAlert} 
+      productId={product.id} 
+    />
     <div
       className="fixed inset-0 z-50"
       style={{
@@ -766,6 +781,7 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
         </div>
       </div>
     </div>
+    </>
   );
 };
 

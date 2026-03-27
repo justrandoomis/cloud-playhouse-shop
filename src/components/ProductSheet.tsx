@@ -281,6 +281,11 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
 
   const handleAddToCart = async () => {
     if (!product) return;
+
+    if (!user) {
+      setShowLoginAlert(true);
+      return;
+    }
     
     if (product.variants && product.variants.length > 1 && !selectedVariant) {
       toast({

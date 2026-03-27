@@ -25,6 +25,8 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
   const { isFavorite, toggleFavorite } = useFavorites();
   const { toast } = useToast();
   const { t, language } = useLanguage();
+  const { user } = useAuth();
+  const [showLoginAlert, setShowLoginAlert] = useState(false);
   const [isClosing, setIsClosing] = useState(false);
   const [isVisible, setIsVisible] = useState(false);
   const [dragY, setDragY] = useState(0);

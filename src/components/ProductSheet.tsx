@@ -781,6 +781,7 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
         </div>
       </div>
     </div>
+    </>
   );
 };
 

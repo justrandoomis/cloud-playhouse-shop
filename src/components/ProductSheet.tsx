@@ -9,8 +9,10 @@ import { useLanguage } from '@/context/LanguageContext';
 import { useProductTranslation } from '@/hooks/useProductTranslation';
 import { useVariantTranslation } from '@/hooks/useVariantTranslation';
 import { useSharedPromotions } from '@/context/PromotionsContext';
+import { useAuth } from '@/hooks/useAuth';
 import ProductDetailImage from './ProductDetailImage';
 import ProductReviews from './ProductReviews';
+import LoginRequiredAlert from './LoginRequiredAlert';
 
 interface ProductSheetProps {
   product: Product | null;

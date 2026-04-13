@@ -10,6 +10,8 @@ export interface ChatMessage {
   message: string | null;
   media_url: string | null;
   media_type: string | null;
+  is_pinned: boolean;
+  edited_at: string | null;
   created_at: string;
 }
 
@@ -20,7 +22,6 @@ export const useGlobalChat = () => {
   const [sending, setSending] = useState(false);
   const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
 
-  // Fetch messages
   const fetchMessages = useCallback(async () => {
     const { data, error } = await supabase
       .from('global_chat_messages')
@@ -34,51 +35,32 @@ export const useGlobalChat = () => {
     setLoading(false);
   }, []);
 
-  // Subscribe to realtime
   useEffect(() => {
     if (!user) return;
-
     fetchMessages();
 
     channelRef.current = supabase
       .channel('global-chat')
-      .on(
-        'postgres_changes',
-        { event: 'INSERT', schema: 'public', table: 'global_chat_messages' },
-        (payload) => {
-          setMessages((prev) => [...prev, payload.new as ChatMessage]);
-        }
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'global_chat_messages' },
+        (payload) => setMessages((prev) => [...prev, payload.new as ChatMessage])
       )
-      .on(
-        'postgres_changes',
-        { event: 'DELETE', schema: 'public', table: 'global_chat_messages' },
-        (payload) => {
-          setMessages((prev) => prev.filter((m) => m.id !== payload.old.id));
-        }
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'global_chat_messages' },
+        (payload) => setMessages((prev) => prev.filter((m) => m.id !== payload.old.id))
+      )
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'global_chat_messages' },
+        (payload) => setMessages((prev) => prev.map((m) => m.id === payload.new.id ? payload.new as ChatMessage : m))
       )
       .subscribe();
 
-    return () => {
-      channelRef.current?.unsubscribe();
-    };
+    return () => { channelRef.current?.unsubscribe(); };
   }, [user, fetchMessages]);
 
-  // Send message
-  const sendMessage = async (
-    message?: string,
-    mediaUrl?: string,
-    mediaType?: string
-  ) => {
+  const sendMessage = async (message?: string, mediaUrl?: string, mediaType?: string) => {
     if (!user) return;
-
     setSending(true);
     try {
-      // Get profile info
       const { data: profile } = await supabase
-        .from('profiles')
-        .select('full_name, avatar_url')
-        .eq('user_id', user.id)
-        .maybeSingle();
+        .from('profiles').select('full_name, avatar_url').eq('user_id', user.id).maybeSingle();
 
       const { error } = await supabase.from('global_chat_messages').insert({
         user_id: user.id,
@@ -88,32 +70,38 @@ export const useGlobalChat = () => {
         media_url: mediaUrl || null,
         media_type: mediaType || null,
       });
-
       if (error) throw error;
     } finally {
       setSending(false);
     }
   };
 
-  // Delete message
+  const editMessage = async (messageId: string, newText: string) => {
+    await supabase.from('global_chat_messages')
+      .update({ message: newText, edited_at: new Date().toISOString() })
+      .eq('id', messageId);
+  };
+
+  const togglePin = async (messageId: string, pinned: boolean) => {
+    await supabase.from('global_chat_messages')
+      .update({ is_pinned: !pinned })
+      .eq('id', messageId);
+  };
+
   const deleteMessage = async (messageId: string) => {
     await supabase.from('global_chat_messages').delete().eq('id', messageId);
   };
 
-  // Upload media
   const uploadMedia = async (file: File, type: 'image' | 'video' | 'gif' | 'voice'): Promise<string | null> => {
     const fileExt = file.name.split('.').pop() || (type === 'voice' ? 'webm' : 'bin');
     const fileName = `global-chat/${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
-
-    const { error: uploadError } = await supabase.storage
-      .from('images')
-      .upload(fileName, file, { cacheControl: '31536000' });
-
+    const { error: uploadError } = await supabase.storage.from('images').upload(fileName, file, { cacheControl: '31536000' });
     if (uploadError) throw uploadError;
-
     const { data: { publicUrl } } = supabase.storage.from('images').getPublicUrl(fileName);
     return publicUrl;
   };
 
-  return { messages, loading, sending, sendMessage, deleteMessage, uploadMedia };
+  const pinnedMessages = messages.filter((m) => m.is_pinned);
+
+  return { messages, pinnedMessages, loading, sending, sendMessage, editMessage, togglePin, deleteMessage, uploadMedia };
 };

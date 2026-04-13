@@ -12,7 +12,7 @@ const VoiceRecorder = ({ onRecorded, disabled }: VoiceRecorderProps) => {
   const [duration, setDuration] = useState(0);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
-  const timerRef = useRef<NodeJS.Timeout>();
+  const timerRef = useRef<ReturnType<typeof setInterval>>();
 
   const startRecording = async () => {
     try {

@@ -73,7 +73,7 @@ const App = () => (
                       <Route path="/cart" element={<Cart />} />
                       <Route path="/favorites" element={<Favorites />} />
                       <Route path="/reels" element={<Reels />} />
-                      <Route path="/support" element={<SupportPage />} />
+                      <Route path="/global-chat" element={<SupportPage />} />
                       <Route path="/special-order" element={<SpecialOrderPage />} />
                       <Route path="/auth" element={<Auth />} />
                       <Route path="/profile" element={

@@ -236,6 +236,57 @@ export type Database = {
         }
         Relationships: []
       }
+      global_chat_messages: {
+        Row: {
+          avatar_url: string | null
+          created_at: string
+          id: string
+          media_type: string | null
+          media_url: string | null
+          message: string | null
+          user_id: string
+          user_name: string
+        }
+        Insert: {
+          avatar_url?: string | null
+          created_at?: string
+          id?: string
+          media_type?: string | null
+          media_url?: string | null
+          message?: string | null
+          user_id: string
+          user_name?: string
+        }
+        Update: {
+          avatar_url?: string | null
+          created_at?: string
+          id?: string
+          media_type?: string | null
+          media_url?: string | null
+          message?: string | null
+          user_id?: string
+          user_name?: string
+        }
+        Relationships: []
+      }
+      instagram_follows: {
+        Row: {
+          confirmed_at: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          confirmed_at?: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          confirmed_at?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       manual_invoices: {
         Row: {
           created_at: string

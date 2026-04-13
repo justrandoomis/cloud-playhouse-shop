@@ -19,7 +19,7 @@ const BottomNav = () => {
     { path: '/', icon: Home, label: t('home') || 'الرئيسية' },
     { path: '/cart', icon: ShoppingCart, label: t('cart') || 'السلة', badge: cartCount },
     { path: '/reels', icon: Play, label: t('reels') || 'ريلز' },
-    { path: '/support', icon: MessageCircle, label: t('support') || 'الدعم' },
+    { path: '/global-chat', icon: MessageCircle, label: 'الدردشة' },
     { path: '/special-order', icon: ClipboardList, label: 'طلب خاص' },
   ];
 

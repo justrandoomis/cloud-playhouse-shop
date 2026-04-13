@@ -240,7 +240,9 @@ export type Database = {
         Row: {
           avatar_url: string | null
           created_at: string
+          edited_at: string | null
           id: string
+          is_pinned: boolean
           media_type: string | null
           media_url: string | null
           message: string | null
@@ -250,7 +252,9 @@ export type Database = {
         Insert: {
           avatar_url?: string | null
           created_at?: string
+          edited_at?: string | null
           id?: string
+          is_pinned?: boolean
           media_type?: string | null
           media_url?: string | null
           message?: string | null
@@ -260,7 +264,9 @@ export type Database = {
         Update: {
           avatar_url?: string | null
           created_at?: string
+          edited_at?: string | null
           id?: string
+          is_pinned?: boolean
           media_type?: string | null
           media_url?: string | null
           message?: string | null

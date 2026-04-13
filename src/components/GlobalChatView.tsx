@@ -170,7 +170,7 @@ const GlobalChatView = () => {
         </div>
 
         {/* Input */}
-        <div className="shrink-0 border-t border-border bg-card/95 backdrop-blur-xl px-4 py-3">
+        <div className="shrink-0 border-t border-border bg-card/95 backdrop-blur-xl px-4 py-3 mb-16 md:mb-0" style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom))' }}>
           <form
             onSubmit={(e) => { e.preventDefault(); handleSend(); }}
             className="max-w-2xl mx-auto flex items-center gap-2"

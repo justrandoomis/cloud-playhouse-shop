@@ -125,7 +125,7 @@ const Index = () => {
           onViewDetails={handleViewDetails}
         />
 
-        <section>
+        <section style={{ minHeight: productsLoading ? '100vh' : undefined }}>
           <div className="flex items-center gap-2 mb-6">
             <Cloud size={24} className="text-primary fill-primary/20" />
             <h2 className="text-xl font-bold text-foreground">{selectedCategory || t('allProducts')}</h2>
@@ -134,7 +134,7 @@ const Index = () => {
 
           <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4 md:gap-6">
             {productsLoading ? (
-              Array.from({ length: 10 }).map((_, i) => (
+              Array.from({ length: 20 }).map((_, i) => (
                 <ProductCardSkeleton key={i} delay={i * 50} />
               ))
             ) : (

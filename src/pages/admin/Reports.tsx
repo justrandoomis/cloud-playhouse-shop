@@ -164,18 +164,19 @@ const Reports = () => {
       const deliveredOrders = periodOrders.filter(o => o.status === 'delivered');
       const revenue = deliveredOrders.reduce((sum, o) => sum + o.totalPrice - o.deliveryPrice, 0);
       const cost = deliveredOrders.reduce((sum, o) => sum + o.totalCost, 0);
+      const deliveryLoss = calcDeliveryLoss(deliveredOrders);
 
       data.push({
         label,
         date,
         revenue,
-        profit: revenue - cost,
+        profit: revenue - cost - deliveryLoss,
         orders: periodOrders.length,
       });
     }
 
     return data;
-  }, [orders, selectedPeriod]);
+  }, [orders, selectedPeriod, baseDeliveryByProvince]);
 
   const maxRevenue = Math.max(...getHistoricalData.map(d => d.revenue), 1);
 

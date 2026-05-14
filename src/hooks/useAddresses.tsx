@@ -109,18 +109,22 @@ export const useAddresses = () => {
   };
 
   const updateAddress = async (address: DeliveryAddress) => {
-    if (!user) return false;
+    if (!user) {
+      toast({ title: 'خطأ', description: 'يجب تسجيل الدخول أولاً', variant: 'destructive' });
+      return false;
+    }
 
     try {
       // If setting as default, unset all others first
       if (address.isDefault) {
-        await supabase
+        const { error: clearErr } = await supabase
           .from('user_addresses')
           .update({ is_default: false })
           .eq('user_id', user.id);
+        if (clearErr) throw clearErr;
       }
 
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from('user_addresses')
         .update({
           name: address.name,
@@ -130,9 +134,14 @@ export const useAddresses = () => {
           full_address: address.fullAddress,
           is_default: address.isDefault,
         })
-        .eq('id', address.id);
+        .eq('id', address.id)
+        .eq('user_id', user.id)
+        .select();
 
       if (error) throw error;
+      if (!data || data.length === 0) {
+        throw new Error('لم يتم تحديث أي عنوان (تحقق من الصلاحيات)');
+      }
 
       // Update local state
       if (address.isDefault) {
@@ -146,7 +155,11 @@ export const useAddresses = () => {
       return true;
     } catch (err: any) {
       console.error('Error updating address:', err);
-      toast({ title: 'خطأ', description: 'فشل في تحديث العنوان', variant: 'destructive' });
+      toast({
+        title: 'خطأ',
+        description: err?.message || 'فشل في تحديث العنوان',
+        variant: 'destructive',
+      });
       return false;
     }
   };

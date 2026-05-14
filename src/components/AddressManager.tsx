@@ -125,8 +125,9 @@ const AddressManager: React.FC<AddressManagerProps> = ({
     setIsSaving(true);
 
     try {
+      let success = false;
       if (editingAddress) {
-        const success = await updateAddress({
+        success = await updateAddress({
           id: editingAddress.id,
           ...formData,
         });
@@ -136,16 +137,18 @@ const AddressManager: React.FC<AddressManagerProps> = ({
       } else {
         const newAddress = await addAddress(formData);
         if (newAddress) {
+          success = true;
           toast({ title: t('addressAdded') });
-          // Auto-select the new address if selectable
           if (selectable && onSelect) {
             onSelect(newAddress);
           }
         }
       }
 
-      setIsDialogOpen(false);
-      resetForm();
+      if (success) {
+        setIsDialogOpen(false);
+        resetForm();
+      }
     } finally {
       setIsSaving(false);
     }

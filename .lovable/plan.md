@@ -1,26 +1,49 @@
-## خطة: خصم فارق التوصيل من الأرباح في التقارير المالية
+## المشكلة
+عند تعديل عنوان موجود والضغط على "حفظ التغييرات"، الزر لا يستجيب — لا يُغلق الحوار ولا تظهر رسالة خطأ. يحدث في صفحتي الملف الشخصي والسلة.
 
-### الفكرة
-عندما يحصل الزبون على خصم في التوصيل (مثلاً سعر بغداد الأساسي 5000 لكنه دفع 3000 بسبب tier المشتريات الكبيرة)، الفارق (2000) يُعتبر خسارة على المتجر ويُخصم من صافي الربح في صفحة التقارير المالية.
+## التشخيص
+بعد مراجعة `src/components/AddressManager.tsx` و `src/hooks/useAddresses.tsx`، الكود يبدو سليمًا منطقيًا (الزر يستخدم `isSaving` مع `finally`، و `updateAddress` يُرجع `boolean`). لذا السبب الأرجح أحد التالي:
 
-### آلية الحساب
-لكل طلب مكتمل (delivered):
-1. جلب سعر التوصيل الأساسي للمحافظة من جدول `delivery_prices` (السعر الافتراضي للمحافظة وليس exception).
-2. حساب الفارق = `سعر المحافظة الأساسي − delivery_price المدفوع فعلياً`.
-3. إذا كان الفارق موجباً، يُخصم من صافي الربح. إذا كان صفراً أو سالباً (دفع أكثر) لا يُحسب.
-4. تجميع كل الفروقات للفترة المختارة وعرضها كبند مستقل.
+1. **استثناء صامت في `updateAddress`** يصل إلى `catch` ويظهر toast لكن لا يُغلق الحوار (لأن `setIsDialogOpen(false)` خارج `try/finally` ويُستدعى فقط عند النجاح).
+2. **سياسة RLS** على `user_addresses`: السياسة الحالية `FOR ALL ... USING (auth.uid() = user_id)` بدون `WITH CHECK` صريحة. في بعض حالات `UPDATE` قد يفشل التحقق صامتًا فيرجع 0 صفوف بدون رمي خطأ.
+3. **توقيت الجلسة**: قد يكون `user.id` مفقودًا لحظة الضغط، فيُرجع `false` صامتًا.
 
-### التغييرات
+## الإصلاح المقترح
 
-**`src/pages/admin/Reports.tsx`**
-- استدعاء hook `useDeliveryPrices` لجلب أسعار المحافظات الأساسية وبناء `Map<province, basePrice>`.
-- في `useMemo` الخاص بالإحصائيات: حساب `deliveryDiscountLoss` لجميع الطلبات المسلّمة في الفترة.
-- تعديل صيغة `netProfit` لتصبح: `revenue − cost − deliveryDiscountLoss`.
-- إضافة بطاقة جديدة في قسم الإحصائيات تعرض "خسارة خصم التوصيل" بقيمة `deliveryDiscountLoss` (لون تحذيري amber/destructive).
-- تطبيق نفس المنطق على `getHistoricalData` ليظهر التأثير في الرسم البياني التاريخي.
+### 1) `src/hooks/useAddresses.tsx` — `updateAddress`
+- إضافة `.select()` بعد `update()` للتحقق من عدد الصفوف المُحدَّثة.
+- إذا رجع 0 صفوف → رمي خطأ واضح "تعذّر التحديث (صلاحيات)".
+- طباعة `console.error` مفصّل + إظهار الخطأ الفعلي في الـ toast بدلاً من رسالة عامة.
 
-### ملاحظات
-- لا تغييرات في قاعدة البيانات (الحساب يتم تلقائياً من البيانات الموجودة).
-- يُطبَّق على جميع الطلبات القديمة والجديدة تلقائياً.
-- المحافظات التي لها `is_exception=true` تُستخدم كسعر أساسي طبيعي (لا فارق).
-- إذا لم يوجد سعر للمحافظة في الجدول، يُهمَل الفارق لتلك الطلبية.
+### 2) `src/components/AddressManager.tsx` — `handleSubmit`
+- نقل `setIsDialogOpen(false)` ليعتمد على نتيجة `success` صراحةً (إذا فشل، نُبقي الحوار مفتوحًا ونعرض toast الخطأ).
+- إضافة toast خطأ صريح عند `success === false` (حاليًا لا يوجد — إذا فشل التحديث، لا توجد أي رسالة للمستخدم).
+
+### 3) ترحيل قاعدة البيانات (وقائي)
+إضافة سياسة `WITH CHECK` صريحة على `user_addresses` للتأكد من أن `UPDATE` يعمل دومًا للمالك:
+
+```sql
+DROP POLICY IF EXISTS "Users can manage their own addresses" ON public.user_addresses;
+
+CREATE POLICY "Users can update their own addresses"
+ON public.user_addresses FOR UPDATE
+USING (auth.uid() = user_id)
+WITH CHECK (auth.uid() = user_id);
+
+CREATE POLICY "Users can insert their own addresses"
+ON public.user_addresses FOR INSERT
+WITH CHECK (auth.uid() = user_id);
+
+CREATE POLICY "Users can delete their own addresses"
+ON public.user_addresses FOR DELETE
+USING (auth.uid() = user_id);
+```
+
+## الملفات المتأثرة
+- `src/hooks/useAddresses.tsx` (تحسين معالجة الأخطاء + `.select()`)
+- `src/components/AddressManager.tsx` (toast خطأ + إبقاء الحوار مفتوحًا عند الفشل)
+- ترحيل SQL لتقسيم سياسات RLS بشكل صريح
+
+## النتيجة المتوقعة
+- إذا كانت RLS هي السبب → يعمل الحفظ بعد الترحيل.
+- إذا كان شيء آخر → ستظهر رسالة خطأ واضحة للمستخدم وفي الـ console بدلاً من زر صامت، ويمكن تشخيصه فورًا في الجولة التالية.

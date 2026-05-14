@@ -155,7 +155,11 @@ export const useAddresses = () => {
       return true;
     } catch (err: any) {
       console.error('Error updating address:', err);
-      toast({ title: 'خطأ', description: 'فشل في تحديث العنوان', variant: 'destructive' });
+      toast({
+        title: 'خطأ',
+        description: err?.message || 'فشل في تحديث العنوان',
+        variant: 'destructive',
+      });
       return false;
     }
   };

@@ -11,6 +11,7 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover';
 import { useAdminOrders } from '@/hooks/useOrders';
+import { useDeliveryPrices } from '@/hooks/useDeliveryPrices';
 import { format, startOfDay, startOfMonth, startOfYear, isAfter, isBefore, addDays, addMonths, addYears, parseISO } from 'date-fns';
 import { ar } from 'date-fns/locale';
 
@@ -18,9 +19,34 @@ type PeriodType = 'daily' | 'monthly' | 'yearly' | 'custom';
 
 const Reports = () => {
   const { orders, loading } = useAdminOrders();
+  const { deliveryPrices } = useDeliveryPrices();
   const [selectedPeriod, setSelectedPeriod] = useState<PeriodType>('monthly');
   const [customStartDate, setCustomStartDate] = useState('');
   const [customEndDate, setCustomEndDate] = useState('');
+
+  // Build base delivery price per province (exception price takes precedence as the canonical base)
+  const baseDeliveryByProvince = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const dp of deliveryPrices) {
+      if (dp.isException) {
+        map.set(dp.province, dp.price);
+      } else if (!map.has(dp.province)) {
+        map.set(dp.province, dp.price);
+      }
+    }
+    return map;
+  }, [deliveryPrices]);
+
+  const calcDeliveryLoss = (ordersList: typeof orders) => {
+    let loss = 0;
+    for (const o of ordersList) {
+      const base = baseDeliveryByProvince.get(o.province);
+      if (base === undefined) continue;
+      const diff = base - (o.deliveryPrice || 0);
+      if (diff > 0) loss += diff;
+    }
+    return loss;
+  };
 
   const stats = useMemo(() => {
     const now = new Date();

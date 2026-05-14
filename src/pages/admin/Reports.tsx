@@ -379,7 +379,21 @@ const Reports = () => {
       </div>
 
       {/* Cost & Cancelled/Returned */}
-      <div className="grid sm:grid-cols-3 gap-4 mb-8">
+      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+        <Card className="border-warning/20" style={{ borderRadius: '25px' }}>
+          <CardContent className="p-6">
+            <div className="flex items-center gap-4">
+              <div className="p-3 bg-warning/10" style={{ borderRadius: '50%' }}>
+                <Truck size={24} className="text-warning" />
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">خسارة خصم التوصيل</p>
+                <p className="text-2xl font-bold text-warning">-{stats.deliveryDiscountLoss.toLocaleString()} د.ع</p>
+                <p className="text-xs text-muted-foreground">مخصومة من الأرباح</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
         <Card style={{ borderRadius: '25px' }}>
           <CardContent className="p-6">
             <div className="flex items-center gap-4">

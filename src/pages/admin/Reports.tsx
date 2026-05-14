@@ -11,6 +11,7 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover';
 import { useAdminOrders } from '@/hooks/useOrders';
+import { useDeliveryPrices } from '@/hooks/useDeliveryPrices';
 import { format, startOfDay, startOfMonth, startOfYear, isAfter, isBefore, addDays, addMonths, addYears, parseISO } from 'date-fns';
 import { ar } from 'date-fns/locale';
 
@@ -18,9 +19,34 @@ type PeriodType = 'daily' | 'monthly' | 'yearly' | 'custom';
 
 const Reports = () => {
   const { orders, loading } = useAdminOrders();
+  const { deliveryPrices } = useDeliveryPrices();
   const [selectedPeriod, setSelectedPeriod] = useState<PeriodType>('monthly');
   const [customStartDate, setCustomStartDate] = useState('');
   const [customEndDate, setCustomEndDate] = useState('');
+
+  // Build base delivery price per province (exception price takes precedence as the canonical base)
+  const baseDeliveryByProvince = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const dp of deliveryPrices) {
+      if (dp.isException) {
+        map.set(dp.province, dp.price);
+      } else if (!map.has(dp.province)) {
+        map.set(dp.province, dp.price);
+      }
+    }
+    return map;
+  }, [deliveryPrices]);
+
+  const calcDeliveryLoss = (ordersList: typeof orders) => {
+    let loss = 0;
+    for (const o of ordersList) {
+      const base = baseDeliveryByProvince.get(o.province);
+      if (base === undefined) continue;
+      const diff = base - (o.deliveryPrice || 0);
+      if (diff > 0) loss += diff;
+    }
+    return loss;
+  };
 
   const stats = useMemo(() => {
     const now = new Date();
@@ -68,7 +94,8 @@ const Reports = () => {
     const revenue = deliveredOrders.reduce((sum, o) => sum + o.totalPrice - o.deliveryPrice, 0);
     const cost = deliveredOrders.reduce((sum, o) => sum + o.totalCost, 0);
     const deliveryCost = deliveredOrders.reduce((sum, o) => sum + o.deliveryPrice, 0);
-    const netProfit = revenue - cost;
+    const deliveryDiscountLoss = calcDeliveryLoss(deliveredOrders);
+    const netProfit = revenue - cost - deliveryDiscountLoss;
 
     const cancelledRevenue = cancelledOrders.reduce((sum, o) => sum + o.totalPrice, 0);
     const returnedRevenue = returnedOrders.reduce((sum, o) => sum + o.totalPrice, 0);
@@ -83,12 +110,13 @@ const Reports = () => {
       revenue,
       cost,
       deliveryCost,
+      deliveryDiscountLoss,
       netProfit,
       cancelledRevenue,
       returnedRevenue,
       profitMargin: revenue > 0 ? ((netProfit / revenue) * 100).toFixed(1) : 0,
     };
-  }, [orders, selectedPeriod, customStartDate, customEndDate]);
+  }, [orders, selectedPeriod, customStartDate, customEndDate, baseDeliveryByProvince]);
 
   const getHistoricalData = useMemo(() => {
     const data: { label: string; date: string; revenue: number; profit: number; orders: number }[] = [];
@@ -136,18 +164,19 @@ const Reports = () => {
       const deliveredOrders = periodOrders.filter(o => o.status === 'delivered');
       const revenue = deliveredOrders.reduce((sum, o) => sum + o.totalPrice - o.deliveryPrice, 0);
       const cost = deliveredOrders.reduce((sum, o) => sum + o.totalCost, 0);
+      const deliveryLoss = calcDeliveryLoss(deliveredOrders);
 
       data.push({
         label,
         date,
         revenue,
-        profit: revenue - cost,
+        profit: revenue - cost - deliveryLoss,
         orders: periodOrders.length,
       });
     }
 
     return data;
-  }, [orders, selectedPeriod]);
+  }, [orders, selectedPeriod, baseDeliveryByProvince]);
 
   const maxRevenue = Math.max(...getHistoricalData.map(d => d.revenue), 1);
 
@@ -350,7 +379,21 @@ const Reports = () => {
       </div>
 
       {/* Cost & Cancelled/Returned */}
-      <div className="grid sm:grid-cols-3 gap-4 mb-8">
+      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+        <Card className="border-warning/20" style={{ borderRadius: '25px' }}>
+          <CardContent className="p-6">
+            <div className="flex items-center gap-4">
+              <div className="p-3 bg-warning/10" style={{ borderRadius: '50%' }}>
+                <Truck size={24} className="text-warning" />
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">خسارة خصم التوصيل</p>
+                <p className="text-2xl font-bold text-warning">-{stats.deliveryDiscountLoss.toLocaleString()} د.ع</p>
+                <p className="text-xs text-muted-foreground">مخصومة من الأرباح</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
         <Card style={{ borderRadius: '25px' }}>
           <CardContent className="p-6">
             <div className="flex items-center gap-4">

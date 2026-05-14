@@ -94,7 +94,8 @@ const Reports = () => {
     const revenue = deliveredOrders.reduce((sum, o) => sum + o.totalPrice - o.deliveryPrice, 0);
     const cost = deliveredOrders.reduce((sum, o) => sum + o.totalCost, 0);
     const deliveryCost = deliveredOrders.reduce((sum, o) => sum + o.deliveryPrice, 0);
-    const netProfit = revenue - cost;
+    const deliveryDiscountLoss = calcDeliveryLoss(deliveredOrders);
+    const netProfit = revenue - cost - deliveryDiscountLoss;
 
     const cancelledRevenue = cancelledOrders.reduce((sum, o) => sum + o.totalPrice, 0);
     const returnedRevenue = returnedOrders.reduce((sum, o) => sum + o.totalPrice, 0);
@@ -109,12 +110,13 @@ const Reports = () => {
       revenue,
       cost,
       deliveryCost,
+      deliveryDiscountLoss,
       netProfit,
       cancelledRevenue,
       returnedRevenue,
       profitMargin: revenue > 0 ? ((netProfit / revenue) * 100).toFixed(1) : 0,
     };
-  }, [orders, selectedPeriod, customStartDate, customEndDate]);
+  }, [orders, selectedPeriod, customStartDate, customEndDate, baseDeliveryByProvince]);
 
   const getHistoricalData = useMemo(() => {
     const data: { label: string; date: string; revenue: number; profit: number; orders: number }[] = [];

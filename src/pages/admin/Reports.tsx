@@ -438,12 +438,9 @@ const Reports = () => {
         <Card style={{ borderRadius: '25px' }}>
           <CardContent className="p-6">
             <div className="flex items-center gap-4">
-              <div 
-                className="p-3 bg-accent/20"
-                style={{ borderRadius: '50%' }}
-              >
-                <Truck size={24} className="text-accent" />
-              </div>
+              <PlanetIcon hue={30}>
+                <Truck size={22} />
+              </PlanetIcon>
               <div>
                 <p className="text-sm text-muted-foreground">كلفة التوصيل</p>
                 <p className="text-2xl font-bold text-accent">{stats.deliveryCost.toLocaleString()} د.ع</p>

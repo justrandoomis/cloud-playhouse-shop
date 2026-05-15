@@ -394,12 +394,9 @@ const Reports = () => {
         <Card style={{ borderRadius: '25px' }}>
           <CardContent className="p-6">
             <div className="flex items-center gap-4">
-              <div 
-                className="p-3 bg-primary/10"
-                style={{ borderRadius: '50%' }}
-              >
-                <DollarSign size={24} className="text-primary" />
-              </div>
+              <PlanetIcon hue={210}>
+                <DollarSign size={22} />
+              </PlanetIcon>
               <div>
                 <p className="text-sm text-muted-foreground">الإيرادات</p>
                 <p className="text-2xl font-bold text-foreground">{stats.revenue.toLocaleString()} د.ع</p>

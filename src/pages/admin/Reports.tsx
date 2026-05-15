@@ -469,12 +469,9 @@ const Reports = () => {
         <Card style={{ borderRadius: '25px' }}>
           <CardContent className="p-6">
             <div className="flex items-center gap-4">
-              <div 
-                className="p-3 bg-destructive/10"
-                style={{ borderRadius: '50%' }}
-              >
-                <TrendingDown size={24} className="text-destructive" />
-              </div>
+              <PlanetIcon hue={0}>
+                <TrendingDown size={22} />
+              </PlanetIcon>
               <div>
                 <p className="text-sm text-muted-foreground">تكلفة المنتجات</p>
                 <p className="text-2xl font-bold text-foreground">{stats.cost.toLocaleString()} د.ع</p>

@@ -1,10 +1,79 @@
 import { useState, useMemo } from 'react';
-import { BarChart3, TrendingUp, TrendingDown, DollarSign, Package, XCircle, RotateCcw, Calendar, Cloud, Truck, Filter } from 'lucide-react';
+import { BarChart3, TrendingUp, TrendingDown, DollarSign, Package, XCircle, RotateCcw, Calendar, Cloud, Truck, Filter, ChevronDown, ChevronUp, FileText } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+
+// Planet-styled icon container with ring, glow, crater, and shading
+type PlanetIconProps = {
+  children: React.ReactNode;
+  hue: number; // base hue for the planet
+  size?: number; // outer size in px
+  withRing?: boolean;
+};
+const PlanetIcon = ({ children, hue, size = 56, withRing = true }: PlanetIconProps) => {
+  return (
+    <div
+      className="relative shrink-0"
+      style={{ width: size, height: size }}
+    >
+      {/* Orbiting ring */}
+      {withRing && (
+        <div
+          className="absolute inset-0 pointer-events-none"
+          style={{
+            borderRadius: '50%',
+            transform: 'rotate(-22deg)',
+            border: `2px solid hsl(${hue} 70% 60% / 0.35)`,
+            boxShadow: `0 0 0 1px hsl(${hue} 80% 75% / 0.15) inset`,
+            scale: '1.18 0.45',
+          }}
+        />
+      )}
+      {/* Outer glow */}
+      <div
+        className="absolute inset-0"
+        style={{
+          borderRadius: '50%',
+          boxShadow: `0 0 18px 2px hsl(${hue} 80% 60% / 0.35), 0 0 40px 6px hsl(${hue} 80% 55% / 0.15)`,
+        }}
+      />
+      {/* Planet body */}
+      <div
+        className="absolute inset-0 flex items-center justify-center overflow-hidden"
+        style={{
+          borderRadius: '50%',
+          background: `radial-gradient(circle at 30% 28%, hsl(${hue} 85% 72%) 0%, hsl(${hue} 70% 50%) 45%, hsl(${hue} 75% 28%) 100%)`,
+          boxShadow: `inset -6px -8px 14px hsl(${hue} 70% 18% / 0.55), inset 4px 5px 10px hsl(${hue} 90% 90% / 0.35)`,
+        }}
+      >
+        {/* Surface highlight */}
+        <div
+          className="absolute"
+          style={{
+            top: '14%', left: '20%',
+            width: '32%', height: '22%',
+            borderRadius: '50%',
+            background: 'radial-gradient(ellipse, hsl(0 0% 100% / 0.55) 0%, transparent 70%)',
+            filter: 'blur(2px)',
+          }}
+        />
+        {/* Craters */}
+        <div className="absolute" style={{ top: '55%', left: '22%', width: 8, height: 8, borderRadius: '50%', background: `hsl(${hue} 60% 22% / 0.55)`, boxShadow: `inset 1px 1px 1px hsl(${hue} 30% 10% / 0.6)` }} />
+        <div className="absolute" style={{ top: '30%', right: '18%', width: 5, height: 5, borderRadius: '50%', background: `hsl(${hue} 60% 22% / 0.5)` }} />
+        <div className="absolute" style={{ bottom: '18%', right: '28%', width: 6, height: 6, borderRadius: '50%', background: `hsl(${hue} 60% 22% / 0.45)` }} />
+        {/* Icon on top */}
+        <div className="relative z-10 text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.5)]">
+          {children}
+        </div>
+      </div>
+    </div>
+  );
+};
 import {
   Popover,
   PopoverContent,

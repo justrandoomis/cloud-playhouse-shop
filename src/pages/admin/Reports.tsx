@@ -261,16 +261,11 @@ const Reports = () => {
     <div>
       {/* Header */}
       <div className="flex items-center gap-3 mb-6">
-        <div 
-          className="p-2 bg-primary/10"
-          style={{
-            borderRadius: '60% 40% 60% 40% / 50% 60% 40% 50%',
-          }}
-        >
-          <BarChart3 size={24} className="text-primary" />
-        </div>
+        <PlanetIcon hue={260} size={48}>
+          <BarChart3 size={22} />
+        </PlanetIcon>
         <div>
-          <h1 className="text-2xl font-bold text-foreground">التقارير المالية</h1>
+          <h1 className="text-2xl font-bold text-foreground">🧿 التقارير المالية</h1>
           <p className="text-sm text-muted-foreground">تتبع الإيرادات والأرباح</p>
         </div>
       </div>

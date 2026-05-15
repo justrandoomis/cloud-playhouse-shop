@@ -423,12 +423,9 @@ const Reports = () => {
         <Card style={{ borderRadius: '25px' }}>
           <CardContent className="p-6">
             <div className="flex items-center gap-4">
-              <div 
-                className="p-3 bg-secondary"
-                style={{ borderRadius: '50%' }}
-              >
-                <Package size={24} className="text-foreground" />
-              </div>
+              <PlanetIcon hue={280}>
+                <Package size={22} />
+              </PlanetIcon>
               <div>
                 <p className="text-sm text-muted-foreground">الطلبات</p>
                 <p className="text-2xl font-bold text-foreground">{stats.totalOrders}</p>

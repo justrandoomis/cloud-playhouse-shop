@@ -91,7 +91,6 @@ const Reports = () => {
   const [selectedPeriod, setSelectedPeriod] = useState<PeriodType>('monthly');
   const [customStartDate, setCustomStartDate] = useState('');
   const [customEndDate, setCustomEndDate] = useState('');
-  const [showDetails, setShowDetails] = useState(false);
   const [mainTab, setMainTab] = useState<'financial' | 'details'>('financial');
   const [detailsPage, setDetailsPage] = useState(1);
   const PAGE_SIZE = 50;

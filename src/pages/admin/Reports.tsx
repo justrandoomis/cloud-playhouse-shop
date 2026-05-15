@@ -482,12 +482,9 @@ const Reports = () => {
         <Card className="border-destructive/20" style={{ borderRadius: '25px' }}>
           <CardContent className="p-6">
             <div className="flex items-center gap-4">
-              <div 
-                className="p-3 bg-destructive/10"
-                style={{ borderRadius: '50%' }}
-              >
-                <XCircle size={24} className="text-destructive" />
-              </div>
+              <PlanetIcon hue={355}>
+                <XCircle size={22} />
+              </PlanetIcon>
               <div>
                 <p className="text-sm text-muted-foreground">الطلبات الملغية</p>
                 <p className="text-2xl font-bold text-destructive">{stats.cancelledCount}</p>

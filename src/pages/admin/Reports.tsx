@@ -388,14 +388,6 @@ const Reports = () => {
           </div>
         </CardContent>
       </Card>
-            <div>
-              <p className="text-sm text-muted-foreground">فترة التقرير</p>
-              <p className="font-bold text-foreground">{stats.periodLabel}</p>
-              <p className="text-xs text-muted-foreground">{stats.dateRange}</p>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
 
       {/* Stats Cards */}
       <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">

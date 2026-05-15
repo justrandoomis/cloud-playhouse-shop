@@ -296,6 +296,18 @@ const Reports = () => {
         </div>
       </div>
 
+      {/* Main Tabs: Financial Reports / Order Details */}
+      <Tabs value={mainTab} onValueChange={(v) => setMainTab(v as 'financial' | 'details')} className="mb-6">
+        <TabsList className="grid grid-cols-2 bg-secondary/50 w-full max-w-md" style={{ borderRadius: '30px' }}>
+          <TabsTrigger value="financial" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground" style={{ borderRadius: '25px' }}>
+            التقارير المالية
+          </TabsTrigger>
+          <TabsTrigger value="details" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground" style={{ borderRadius: '25px' }}>
+            تفاصيل الطلبات
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="financial" className="mt-6">
       {/* Period Tabs */}
       <div className="flex flex-wrap items-center gap-4 mb-6">
         <Tabs value={selectedPeriod} onValueChange={(v) => setSelectedPeriod(v as PeriodType)}>

@@ -377,12 +377,17 @@ const Reports = () => {
       >
         <CardContent className="p-4">
           <div className="flex items-center gap-3">
-            <div 
-              className="p-2 bg-primary/10"
-              style={{ borderRadius: '50%' }}
-            >
-              <Calendar size={20} className="text-primary" />
+            <PlanetIcon hue={210} size={44}>
+              <Calendar size={18} />
+            </PlanetIcon>
+            <div>
+              <p className="text-sm text-muted-foreground">فترة التقرير</p>
+              <p className="font-bold text-foreground">{stats.periodLabel}</p>
+              <p className="text-xs text-muted-foreground">{stats.dateRange}</p>
             </div>
+          </div>
+        </CardContent>
+      </Card>
             <div>
               <p className="text-sm text-muted-foreground">فترة التقرير</p>
               <p className="font-bold text-foreground">{stats.periodLabel}</p>

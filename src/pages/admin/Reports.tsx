@@ -169,6 +169,27 @@ const Reports = () => {
     const cancelledRevenue = cancelledOrders.reduce((sum, o) => sum + o.totalPrice, 0);
     const returnedRevenue = returnedOrders.reduce((sum, o) => sum + o.totalPrice, 0);
 
+    // Per-order detailed breakdown for delivered orders
+    const orderBreakdown = deliveredOrders
+      .map(o => {
+        const base = baseDeliveryByProvince.get(o.province);
+        const deliveryLoss = base !== undefined ? Math.max(0, base - (o.deliveryPrice || 0)) : 0;
+        const itemsRevenue = o.totalPrice - o.deliveryPrice;
+        const profit = itemsRevenue - o.totalCost - deliveryLoss;
+        return {
+          id: o.id,
+          createdAt: o.createdAt,
+          customerName: o.customerName,
+          province: o.province,
+          totalPrice: o.totalPrice,
+          deliveryPrice: o.deliveryPrice,
+          deliveryLoss,
+          totalCost: o.totalCost,
+          profit,
+        };
+      })
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+
     return {
       periodLabel,
       dateRange,
@@ -184,6 +205,7 @@ const Reports = () => {
       cancelledRevenue,
       returnedRevenue,
       profitMargin: revenue > 0 ? ((netProfit / revenue) * 100).toFixed(1) : 0,
+      orderBreakdown,
     };
   }, [orders, selectedPeriod, customStartDate, customEndDate, baseDeliveryByProvince]);
 

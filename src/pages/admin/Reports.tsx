@@ -408,12 +408,9 @@ const Reports = () => {
         <Card style={{ borderRadius: '25px' }}>
           <CardContent className="p-6">
             <div className="flex items-center gap-4">
-              <div 
-                className="p-3 bg-success/10"
-                style={{ borderRadius: '50%' }}
-              >
-                <TrendingUp size={24} className="text-success" />
-              </div>
+              <PlanetIcon hue={140}>
+                <TrendingUp size={22} />
+              </PlanetIcon>
               <div>
                 <p className="text-sm text-muted-foreground">صافي الربح</p>
                 <p className="text-2xl font-bold text-success">{stats.netProfit.toLocaleString()} د.ع</p>

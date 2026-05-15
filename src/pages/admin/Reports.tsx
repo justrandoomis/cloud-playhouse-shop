@@ -1,10 +1,79 @@
 import { useState, useMemo } from 'react';
-import { BarChart3, TrendingUp, TrendingDown, DollarSign, Package, XCircle, RotateCcw, Calendar, Cloud, Truck, Filter } from 'lucide-react';
+import { BarChart3, TrendingUp, TrendingDown, DollarSign, Package, XCircle, RotateCcw, Calendar, Cloud, Truck, Filter, ChevronDown, ChevronUp, FileText } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+
+// Planet-styled icon container with ring, glow, crater, and shading
+type PlanetIconProps = {
+  children: React.ReactNode;
+  hue: number; // base hue for the planet
+  size?: number; // outer size in px
+  withRing?: boolean;
+};
+const PlanetIcon = ({ children, hue, size = 56, withRing = true }: PlanetIconProps) => {
+  return (
+    <div
+      className="relative shrink-0"
+      style={{ width: size, height: size }}
+    >
+      {/* Orbiting ring */}
+      {withRing && (
+        <div
+          className="absolute inset-0 pointer-events-none"
+          style={{
+            borderRadius: '50%',
+            transform: 'rotate(-22deg)',
+            border: `2px solid hsl(${hue} 70% 60% / 0.35)`,
+            boxShadow: `0 0 0 1px hsl(${hue} 80% 75% / 0.15) inset`,
+            scale: '1.18 0.45',
+          }}
+        />
+      )}
+      {/* Outer glow */}
+      <div
+        className="absolute inset-0"
+        style={{
+          borderRadius: '50%',
+          boxShadow: `0 0 18px 2px hsl(${hue} 80% 60% / 0.35), 0 0 40px 6px hsl(${hue} 80% 55% / 0.15)`,
+        }}
+      />
+      {/* Planet body */}
+      <div
+        className="absolute inset-0 flex items-center justify-center overflow-hidden"
+        style={{
+          borderRadius: '50%',
+          background: `radial-gradient(circle at 30% 28%, hsl(${hue} 85% 72%) 0%, hsl(${hue} 70% 50%) 45%, hsl(${hue} 75% 28%) 100%)`,
+          boxShadow: `inset -6px -8px 14px hsl(${hue} 70% 18% / 0.55), inset 4px 5px 10px hsl(${hue} 90% 90% / 0.35)`,
+        }}
+      >
+        {/* Surface highlight */}
+        <div
+          className="absolute"
+          style={{
+            top: '14%', left: '20%',
+            width: '32%', height: '22%',
+            borderRadius: '50%',
+            background: 'radial-gradient(ellipse, hsl(0 0% 100% / 0.55) 0%, transparent 70%)',
+            filter: 'blur(2px)',
+          }}
+        />
+        {/* Craters */}
+        <div className="absolute" style={{ top: '55%', left: '22%', width: 8, height: 8, borderRadius: '50%', background: `hsl(${hue} 60% 22% / 0.55)`, boxShadow: `inset 1px 1px 1px hsl(${hue} 30% 10% / 0.6)` }} />
+        <div className="absolute" style={{ top: '30%', right: '18%', width: 5, height: 5, borderRadius: '50%', background: `hsl(${hue} 60% 22% / 0.5)` }} />
+        <div className="absolute" style={{ bottom: '18%', right: '28%', width: 6, height: 6, borderRadius: '50%', background: `hsl(${hue} 60% 22% / 0.45)` }} />
+        {/* Icon on top */}
+        <div className="relative z-10 text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.5)]">
+          {children}
+        </div>
+      </div>
+    </div>
+  );
+};
 import {
   Popover,
   PopoverContent,
@@ -23,6 +92,7 @@ const Reports = () => {
   const [selectedPeriod, setSelectedPeriod] = useState<PeriodType>('monthly');
   const [customStartDate, setCustomStartDate] = useState('');
   const [customEndDate, setCustomEndDate] = useState('');
+  const [showDetails, setShowDetails] = useState(false);
 
   // Build base delivery price per province (exception price takes precedence as the canonical base)
   const baseDeliveryByProvince = useMemo(() => {
@@ -100,6 +170,27 @@ const Reports = () => {
     const cancelledRevenue = cancelledOrders.reduce((sum, o) => sum + o.totalPrice, 0);
     const returnedRevenue = returnedOrders.reduce((sum, o) => sum + o.totalPrice, 0);
 
+    // Per-order detailed breakdown for delivered orders
+    const orderBreakdown = deliveredOrders
+      .map(o => {
+        const base = baseDeliveryByProvince.get(o.province);
+        const deliveryLoss = base !== undefined ? Math.max(0, base - (o.deliveryPrice || 0)) : 0;
+        const itemsRevenue = o.totalPrice - o.deliveryPrice;
+        const profit = itemsRevenue - o.totalCost - deliveryLoss;
+        return {
+          id: o.id,
+          createdAt: o.createdAt,
+          customerName: o.customerName,
+          province: o.province,
+          totalPrice: o.totalPrice,
+          deliveryPrice: o.deliveryPrice,
+          deliveryLoss,
+          totalCost: o.totalCost,
+          profit,
+        };
+      })
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+
     return {
       periodLabel,
       dateRange,
@@ -115,6 +206,7 @@ const Reports = () => {
       cancelledRevenue,
       returnedRevenue,
       profitMargin: revenue > 0 ? ((netProfit / revenue) * 100).toFixed(1) : 0,
+      orderBreakdown,
     };
   }, [orders, selectedPeriod, customStartDate, customEndDate, baseDeliveryByProvince]);
 
@@ -192,16 +284,11 @@ const Reports = () => {
     <div>
       {/* Header */}
       <div className="flex items-center gap-3 mb-6">
-        <div 
-          className="p-2 bg-primary/10"
-          style={{
-            borderRadius: '60% 40% 60% 40% / 50% 60% 40% 50%',
-          }}
-        >
-          <BarChart3 size={24} className="text-primary" />
-        </div>
+        <PlanetIcon hue={260} size={48}>
+          <BarChart3 size={22} />
+        </PlanetIcon>
         <div>
-          <h1 className="text-2xl font-bold text-foreground">التقارير المالية</h1>
+          <h1 className="text-2xl font-bold text-foreground">🧿 التقارير المالية</h1>
           <p className="text-sm text-muted-foreground">تتبع الإيرادات والأرباح</p>
         </div>
       </div>
@@ -290,12 +377,9 @@ const Reports = () => {
       >
         <CardContent className="p-4">
           <div className="flex items-center gap-3">
-            <div 
-              className="p-2 bg-primary/10"
-              style={{ borderRadius: '50%' }}
-            >
-              <Calendar size={20} className="text-primary" />
-            </div>
+            <PlanetIcon hue={210} size={44}>
+              <Calendar size={18} />
+            </PlanetIcon>
             <div>
               <p className="text-sm text-muted-foreground">فترة التقرير</p>
               <p className="font-bold text-foreground">{stats.periodLabel}</p>
@@ -310,12 +394,9 @@ const Reports = () => {
         <Card style={{ borderRadius: '25px' }}>
           <CardContent className="p-6">
             <div className="flex items-center gap-4">
-              <div 
-                className="p-3 bg-primary/10"
-                style={{ borderRadius: '50%' }}
-              >
-                <DollarSign size={24} className="text-primary" />
-              </div>
+              <PlanetIcon hue={210}>
+                <DollarSign size={22} />
+              </PlanetIcon>
               <div>
                 <p className="text-sm text-muted-foreground">الإيرادات</p>
                 <p className="text-2xl font-bold text-foreground">{stats.revenue.toLocaleString()} د.ع</p>
@@ -327,12 +408,9 @@ const Reports = () => {
         <Card style={{ borderRadius: '25px' }}>
           <CardContent className="p-6">
             <div className="flex items-center gap-4">
-              <div 
-                className="p-3 bg-success/10"
-                style={{ borderRadius: '50%' }}
-              >
-                <TrendingUp size={24} className="text-success" />
-              </div>
+              <PlanetIcon hue={140}>
+                <TrendingUp size={22} />
+              </PlanetIcon>
               <div>
                 <p className="text-sm text-muted-foreground">صافي الربح</p>
                 <p className="text-2xl font-bold text-success">{stats.netProfit.toLocaleString()} د.ع</p>
@@ -345,12 +423,9 @@ const Reports = () => {
         <Card style={{ borderRadius: '25px' }}>
           <CardContent className="p-6">
             <div className="flex items-center gap-4">
-              <div 
-                className="p-3 bg-secondary"
-                style={{ borderRadius: '50%' }}
-              >
-                <Package size={24} className="text-foreground" />
-              </div>
+              <PlanetIcon hue={280}>
+                <Package size={22} />
+              </PlanetIcon>
               <div>
                 <p className="text-sm text-muted-foreground">الطلبات</p>
                 <p className="text-2xl font-bold text-foreground">{stats.totalOrders}</p>
@@ -363,12 +438,9 @@ const Reports = () => {
         <Card style={{ borderRadius: '25px' }}>
           <CardContent className="p-6">
             <div className="flex items-center gap-4">
-              <div 
-                className="p-3 bg-accent/20"
-                style={{ borderRadius: '50%' }}
-              >
-                <Truck size={24} className="text-accent" />
-              </div>
+              <PlanetIcon hue={30}>
+                <Truck size={22} />
+              </PlanetIcon>
               <div>
                 <p className="text-sm text-muted-foreground">كلفة التوصيل</p>
                 <p className="text-2xl font-bold text-accent">{stats.deliveryCost.toLocaleString()} د.ع</p>
@@ -383,9 +455,9 @@ const Reports = () => {
         <Card className="border-warning/20" style={{ borderRadius: '25px' }}>
           <CardContent className="p-6">
             <div className="flex items-center gap-4">
-              <div className="p-3 bg-warning/10" style={{ borderRadius: '50%' }}>
-                <Truck size={24} className="text-warning" />
-              </div>
+              <PlanetIcon hue={45}>
+                <Truck size={22} />
+              </PlanetIcon>
               <div>
                 <p className="text-sm text-muted-foreground">خسارة خصم التوصيل</p>
                 <p className="text-2xl font-bold text-warning">-{stats.deliveryDiscountLoss.toLocaleString()} د.ع</p>
@@ -397,12 +469,9 @@ const Reports = () => {
         <Card style={{ borderRadius: '25px' }}>
           <CardContent className="p-6">
             <div className="flex items-center gap-4">
-              <div 
-                className="p-3 bg-destructive/10"
-                style={{ borderRadius: '50%' }}
-              >
-                <TrendingDown size={24} className="text-destructive" />
-              </div>
+              <PlanetIcon hue={0}>
+                <TrendingDown size={22} />
+              </PlanetIcon>
               <div>
                 <p className="text-sm text-muted-foreground">تكلفة المنتجات</p>
                 <p className="text-2xl font-bold text-foreground">{stats.cost.toLocaleString()} د.ع</p>
@@ -413,12 +482,9 @@ const Reports = () => {
         <Card className="border-destructive/20" style={{ borderRadius: '25px' }}>
           <CardContent className="p-6">
             <div className="flex items-center gap-4">
-              <div 
-                className="p-3 bg-destructive/10"
-                style={{ borderRadius: '50%' }}
-              >
-                <XCircle size={24} className="text-destructive" />
-              </div>
+              <PlanetIcon hue={355}>
+                <XCircle size={22} />
+              </PlanetIcon>
               <div>
                 <p className="text-sm text-muted-foreground">الطلبات الملغية</p>
                 <p className="text-2xl font-bold text-destructive">{stats.cancelledCount}</p>
@@ -431,12 +497,9 @@ const Reports = () => {
         <Card className="border-warning/20" style={{ borderRadius: '25px' }}>
           <CardContent className="p-6">
             <div className="flex items-center gap-4">
-              <div 
-                className="p-3 bg-warning/10"
-                style={{ borderRadius: '50%' }}
-              >
-                <RotateCcw size={24} className="text-warning" />
-              </div>
+              <PlanetIcon hue={50}>
+                <RotateCcw size={22} />
+              </PlanetIcon>
               <div>
                 <p className="text-sm text-muted-foreground">المرتجعات</p>
                 <p className="text-2xl font-bold text-warning">{stats.returnedCount}</p>
@@ -446,6 +509,87 @@ const Reports = () => {
           </CardContent>
         </Card>
       </div>
+
+      {/* Internal: Per-order detailed breakdown (delivered orders only) */}
+      <Card className="mb-8 border-primary/20" style={{ borderRadius: '25px' }}>
+        <Collapsible open={showDetails} onOpenChange={setShowDetails}>
+          <CollapsibleTrigger asChild>
+            <button
+              type="button"
+              className="w-full flex items-center justify-between p-5 hover:bg-secondary/40 transition-colors"
+              style={{ borderRadius: '25px' }}
+            >
+              <div className="flex items-center gap-3">
+                <PlanetIcon hue={195} size={44}>
+                  <FileText size={18} />
+                </PlanetIcon>
+                <div className="text-right">
+                  <p className="font-bold text-foreground">تفاصيل الطلبات (داخلي)</p>
+                  <p className="text-xs text-muted-foreground">
+                    {stats.orderBreakdown.length} طلب موصول · المجموع · التوصيل · التكلفة · الربح الصافي
+                  </p>
+                </div>
+              </div>
+              {showDetails ? <ChevronUp size={20} /> : <ChevronDown size={20} />}
+            </button>
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            <CardContent className="pt-0">
+              {stats.orderBreakdown.length === 0 ? (
+                <p className="text-center text-muted-foreground py-6">لا توجد طلبات موصولة في هذه الفترة</p>
+              ) : (
+                <div className="overflow-x-auto rounded-2xl border border-border">
+                  <Table>
+                    <TableHeader>
+                      <TableRow className="bg-secondary/40">
+                        <TableHead className="text-right">الطلب</TableHead>
+                        <TableHead className="text-right">التاريخ</TableHead>
+                        <TableHead className="text-right">الزبون</TableHead>
+                        <TableHead className="text-right">المجموع الكلي</TableHead>
+                        <TableHead className="text-right">التوصيل</TableHead>
+                        <TableHead className="text-right">خصم التوصيل</TableHead>
+                        <TableHead className="text-right">التكلفة</TableHead>
+                        <TableHead className="text-right">الربح الصافي</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {stats.orderBreakdown.map((o) => (
+                        <TableRow key={o.id}>
+                          <TableCell className="font-mono text-xs">{o.id}</TableCell>
+                          <TableCell className="text-xs whitespace-nowrap">
+                            {format(new Date(o.createdAt), 'dd/MM/yyyy', { locale: ar })}
+                          </TableCell>
+                          <TableCell className="text-xs">
+                            <div>{o.customerName}</div>
+                            <div className="text-muted-foreground">{o.province}</div>
+                          </TableCell>
+                          <TableCell className="font-semibold">{o.totalPrice.toLocaleString()}</TableCell>
+                          <TableCell className="text-accent">{o.deliveryPrice.toLocaleString()}</TableCell>
+                          <TableCell className={o.deliveryLoss > 0 ? 'text-warning' : 'text-muted-foreground'}>
+                            {o.deliveryLoss > 0 ? `-${o.deliveryLoss.toLocaleString()}` : '0'}
+                          </TableCell>
+                          <TableCell className="text-destructive">{o.totalCost.toLocaleString()}</TableCell>
+                          <TableCell className={o.profit >= 0 ? 'text-success font-bold' : 'text-destructive font-bold'}>
+                            {o.profit.toLocaleString()}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                      <TableRow className="bg-primary/5 font-bold">
+                        <TableCell colSpan={3} className="text-right">الإجمالي</TableCell>
+                        <TableCell>{stats.orderBreakdown.reduce((s, o) => s + o.totalPrice, 0).toLocaleString()}</TableCell>
+                        <TableCell className="text-accent">{stats.deliveryCost.toLocaleString()}</TableCell>
+                        <TableCell className="text-warning">-{stats.deliveryDiscountLoss.toLocaleString()}</TableCell>
+                        <TableCell className="text-destructive">{stats.cost.toLocaleString()}</TableCell>
+                        <TableCell className="text-success">{stats.netProfit.toLocaleString()}</TableCell>
+                      </TableRow>
+                    </TableBody>
+                  </Table>
+                </div>
+              )}
+            </CardContent>
+          </CollapsibleContent>
+        </Collapsible>
+      </Card>
 
       {/* Chart */}
       <Card style={{ borderRadius: '25px' }}>

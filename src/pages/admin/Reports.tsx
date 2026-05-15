@@ -455,9 +455,9 @@ const Reports = () => {
         <Card className="border-warning/20" style={{ borderRadius: '25px' }}>
           <CardContent className="p-6">
             <div className="flex items-center gap-4">
-              <div className="p-3 bg-warning/10" style={{ borderRadius: '50%' }}>
-                <Truck size={24} className="text-warning" />
-              </div>
+              <PlanetIcon hue={45}>
+                <Truck size={22} />
+              </PlanetIcon>
               <div>
                 <p className="text-sm text-muted-foreground">خسارة خصم التوصيل</p>
                 <p className="text-2xl font-bold text-warning">-{stats.deliveryDiscountLoss.toLocaleString()} د.ع</p>

@@ -884,7 +884,11 @@ const Products = () => {
             </div>
           </DialogContent>
         </Dialog>
+        </div>
       </div>
+
+      <BundlesManager open={bundlesOpen} onOpenChange={setBundlesOpen} products={products} />
+
 
       {/* Search & Filters */}
       <Card className="mb-6" style={{ borderRadius: '20px' }}>

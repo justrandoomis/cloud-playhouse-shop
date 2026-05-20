@@ -152,29 +152,19 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
 
   const removeFromCart = (productId: string, variantId?: string, bundleInstanceId?: string) => {
     setCart((prev) => {
-      const target = prev.find(
+      const targetIdx = prev.findIndex(
         (it) =>
           it.product.id === productId &&
           it.selectedVariant?.id === variantId &&
           it.bundleInstanceId === bundleInstanceId
       );
+      if (targetIdx === -1) return prev;
+      const target = prev[targetIdx];
       let next = prev;
-      if (target?.bundleInstanceId) {
+      if (target.bundleInstanceId) {
         next = dissociateBundle(next, target.bundleInstanceId);
       }
-      return next.filter(
-        (it) =>
-          !(
-            it.product.id === productId &&
-            it.selectedVariant?.id === variantId &&
-            // after dissociation, instanceId is undefined for siblings; match target by reference id
-            (target?.bundleInstanceId ? true : it.bundleInstanceId === bundleInstanceId) &&
-            // but only remove the specific target line, not other siblings
-            it === (target?.bundleInstanceId
-              ? next.find((x) => x.product.id === productId && x.selectedVariant?.id === variantId && x.bundleId === undefined && x !== undefined) || it
-              : it)
-          )
-      );
+      return next.filter((_, i) => i !== targetIdx);
     });
   };
 
@@ -184,21 +174,19 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
       return;
     }
     setCart((prev) => {
-      const target = prev.find(
+      const targetIdx = prev.findIndex(
         (it) =>
           it.product.id === productId &&
           it.selectedVariant?.id === variantId &&
           it.bundleInstanceId === bundleInstanceId
       );
+      if (targetIdx === -1) return prev;
+      const target = prev[targetIdx];
       let next = prev;
-      if (target?.bundleInstanceId) {
+      if (target.bundleInstanceId) {
         next = dissociateBundle(next, target.bundleInstanceId);
       }
-      return next.map((it) =>
-        it.product.id === productId && it.selectedVariant?.id === variantId && it === (target ? next.find((x) => x.product.id === productId && x.selectedVariant?.id === variantId) : it)
-          ? { ...it, quantity }
-          : it
-      );
+      return next.map((it, i) => (i === targetIdx ? { ...it, quantity } : it));
     });
   };
 

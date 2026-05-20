@@ -87,7 +87,7 @@ import { ar } from 'date-fns/locale';
 type PeriodType = 'daily' | 'monthly' | 'yearly' | 'custom';
 
 const Reports = () => {
-  const { orders, loading } = useAdminOrders();
+  const { orders, loading, updateOrderDetails } = useAdminOrders();
   const { deliveryPrices } = useDeliveryPrices();
   const [selectedPeriod, setSelectedPeriod] = useState<PeriodType>('monthly');
   const [customStartDate, setCustomStartDate] = useState('');

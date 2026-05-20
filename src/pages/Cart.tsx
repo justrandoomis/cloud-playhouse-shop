@@ -329,130 +329,191 @@ const Cart = () => {
           <div className="grid lg:grid-cols-3 gap-8">
             {/* Cart Items */}
             <div className="lg:col-span-2 space-y-4">
-              {cart.map((item, index) => {
-                const itemKey = getItemKey(item.product.id, item.selectedVariant?.id);
-                return (
-                  <Card 
-                    key={itemKey} 
-                    className="overflow-hidden"
-                    style={{ borderRadius: '20px' }}
-                  >
-                    <CardContent className="p-4">
-                      <div className="flex gap-4">
-                        <img
-                          src={item.product.image}
-                          alt={item.product.name}
-                          className="w-24 h-24 object-cover"
-                          style={{ borderRadius: '15px' }}
-                        />
-                        
-                        <div className="flex-1">
-                          <h3 className="font-bold text-foreground mb-1">{item.product.name}</h3>
-                          <p className="text-sm text-muted-foreground mb-1">{item.product.category}</p>
-                          {item.selectedVariant && (
-                            <div className="flex items-center gap-2 mb-2">
-                              <div 
-                                className="w-4 h-4 border border-border"
-                                style={{ 
-                                  backgroundColor: item.selectedVariant.color,
-                                  borderRadius: '50%',
-                                }}
-                              />
-                              <span className="text-xs text-muted-foreground">
-                                {item.selectedVariant.name}
-                              </span>
-                            </div>
-                          )}
-                          <div className="flex flex-col">
-                            {getItemPromotion(item) ? (
-                              <>
-                                <span className="text-xs text-muted-foreground line-through">
-                                  {getItemOriginalPrice(item).toLocaleString()} {t('currency')}
-                                </span>
-                                <span className="text-destructive font-bold">
+              {(() => {
+                // Build render groups: each group is either { type: 'single', item } or { type: 'bundle', instanceId, items, title, bundlePrice, intact, savings }
+                type Group =
+                  | { type: 'single'; item: CartItem; index: number }
+                  | { type: 'bundle'; instanceId: string; items: { item: CartItem; index: number }[]; title: string; bundlePrice: number; intact: boolean; originalSum: number };
+                const groups: Group[] = [];
+                const seenInstances = new Set<string>();
+                cart.forEach((item, index) => {
+                  if (item.bundleInstanceId) {
+                    if (seenInstances.has(item.bundleInstanceId)) return;
+                    seenInstances.add(item.bundleInstanceId);
+                    const bundleItems = cart
+                      .map((it, i) => ({ item: it, index: i }))
+                      .filter(({ item: it }) => it.bundleInstanceId === item.bundleInstanceId);
+                    const requiredIds = item.bundleProductIds || [];
+                    const presentIds = bundleItems.map(({ item: it }) => it.product.id);
+                    const intact =
+                      requiredIds.length > 0 &&
+                      bundleItems.length === requiredIds.length &&
+                      requiredIds.every((id) => presentIds.includes(id)) &&
+                      bundleItems.every(({ item: it }) => it.quantity === 1);
+                    const originalSum = bundleItems.reduce((s, { item: it }) => s + (it.selectedVariant?.price ?? it.product.price), 0);
+                    groups.push({
+                      type: 'bundle',
+                      instanceId: item.bundleInstanceId,
+                      items: bundleItems,
+                      title: item.bundleTitle || 'بندل',
+                      bundlePrice: item.bundlePrice || 0,
+                      intact,
+                      originalSum,
+                    });
+                  } else {
+                    groups.push({ type: 'single', item, index });
+                  }
+                });
+
+                const renderItemCard = (item: CartItem, opts?: { hideNote?: boolean }) => {
+                  const itemKey = `${item.product.id}-${item.selectedVariant?.id || 'default'}-${item.bundleInstanceId || 'main'}`;
+                  return (
+                    <Card key={itemKey} className="overflow-hidden" style={{ borderRadius: '20px' }}>
+                      <CardContent className="p-4">
+                        <div className="flex gap-4">
+                          <img
+                            src={item.product.image}
+                            alt={item.product.name}
+                            className="w-24 h-24 object-cover"
+                            style={{ borderRadius: '15px' }}
+                          />
+                          <div className="flex-1">
+                            <h3 className="font-bold text-foreground mb-1">{item.product.name}</h3>
+                            <p className="text-sm text-muted-foreground mb-1">{item.product.category}</p>
+                            {item.selectedVariant && (
+                              <div className="flex items-center gap-2 mb-2">
+                                <div className="w-4 h-4 border border-border" style={{ backgroundColor: item.selectedVariant.color, borderRadius: '50%' }} />
+                                <span className="text-xs text-muted-foreground">{item.selectedVariant.name}</span>
+                              </div>
+                            )}
+                            <div className="flex flex-col">
+                              {getItemPromotion(item) ? (
+                                <>
+                                  <span className="text-xs text-muted-foreground line-through">
+                                    {getItemOriginalPrice(item).toLocaleString()} {t('currency')}
+                                  </span>
+                                  <span className="text-destructive font-bold">
+                                    {getItemPrice(item).toLocaleString()} {t('currency')}
+                                  </span>
+                                </>
+                              ) : (
+                                <span className="text-primary font-bold">
                                   {getItemPrice(item).toLocaleString()} {t('currency')}
                                 </span>
-                              </>
-                            ) : (
-                              <span className="text-primary font-bold">
-                                {getItemPrice(item).toLocaleString()} {t('currency')}
-                              </span>
-                            )}
+                              )}
+                            </div>
+                          </div>
+                          <div className="flex flex-col items-end justify-between">
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => removeFromCart(item.product.id, item.selectedVariant?.id, item.bundleInstanceId)}
+                              className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                            >
+                              <Trash2 size={18} />
+                            </Button>
+                            <div className="flex items-center gap-2">
+                              <Button variant="outline" size="icon" className="h-8 w-8" style={{ borderRadius: '10px' }}
+                                onClick={() => updateCartQuantity(item.product.id, item.quantity - 1, item.selectedVariant?.id, item.bundleInstanceId)}>
+                                <Minus size={14} />
+                              </Button>
+                              <span className="w-8 text-center font-bold">{item.quantity}</span>
+                              <Button variant="outline" size="icon" className="h-8 w-8" style={{ borderRadius: '10px' }}
+                                onClick={() => updateCartQuantity(item.product.id, item.quantity + 1, item.selectedVariant?.id, item.bundleInstanceId)}
+                                disabled={item.quantity >= (item.selectedVariant?.stock ?? item.product.stock)}>
+                                <Plus size={14} />
+                              </Button>
+                            </div>
                           </div>
                         </div>
-
-                        <div className="flex flex-col items-end justify-between">
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => removeFromCart(item.product.id, item.selectedVariant?.id)}
-                            className="text-destructive hover:text-destructive hover:bg-destructive/10"
-                          >
-                            <Trash2 size={18} />
-                          </Button>
-
-                          <div className="flex items-center gap-2">
-                            <Button
-                              variant="outline"
-                              size="icon"
-                              className="h-8 w-8"
-                              style={{ borderRadius: '10px' }}
-                              onClick={() => updateCartQuantity(item.product.id, item.quantity - 1, item.selectedVariant?.id)}
-                            >
-                              <Minus size={14} />
-                            </Button>
-                            <span className="w-8 text-center font-bold">{item.quantity}</span>
-                            <Button
-                              variant="outline"
-                              size="icon"
-                              className="h-8 w-8"
-                              style={{ borderRadius: '10px' }}
-                              onClick={() => updateCartQuantity(item.product.id, item.quantity + 1, item.selectedVariant?.id)}
-                              disabled={item.quantity >= (item.selectedVariant?.stock ?? item.product.stock)}
-                            >
-                              <Plus size={14} />
-                            </Button>
+                        {!opts?.hideNote && (
+                          <div className="mt-3 pt-3 border-t border-border">
+                            <Collapsible open={openNoteItems[itemKey]} onOpenChange={() => toggleItemNote(itemKey)}>
+                              <CollapsibleTrigger asChild>
+                                <Button variant="ghost" size="sm" className="w-full justify-between p-2 h-auto text-muted-foreground hover:text-foreground">
+                                  <div className="flex items-center gap-2">
+                                    <StickyNote size={14} />
+                                    <span className="text-sm">{itemNotes[itemKey] ? t('editNote') : t('addNote')}</span>
+                                  </div>
+                                  <ChevronDown size={14} className={`transition-transform ${openNoteItems[itemKey] ? 'rotate-180' : ''}`} />
+                                </Button>
+                              </CollapsibleTrigger>
+                              <CollapsibleContent className="pt-2">
+                                <Textarea
+                                  value={itemNotes[itemKey] || ''}
+                                  onChange={(e) => setItemNotes(prev => ({ ...prev, [itemKey]: e.target.value }))}
+                                  placeholder={t('itemNote')}
+                                  style={{ borderRadius: '12px' }}
+                                  rows={2}
+                                  className="text-sm"
+                                />
+                              </CollapsibleContent>
+                            </Collapsible>
                           </div>
-                        </div>
-                      </div>
+                        )}
+                      </CardContent>
+                    </Card>
+                  );
+                };
 
-                      {/* Item Note Button - Below Product */}
-                      <div className="mt-3 pt-3 border-t border-border">
-                        <Collapsible open={openNoteItems[itemKey]} onOpenChange={() => toggleItemNote(itemKey)}>
-                          <CollapsibleTrigger asChild>
-                            <Button 
-                              variant="ghost" 
-                              size="sm"
-                              className="w-full justify-between p-2 h-auto text-muted-foreground hover:text-foreground"
-                            >
-                              <div className="flex items-center gap-2">
-                                <StickyNote size={14} />
-                                <span className="text-sm">
-                                  {itemNotes[itemKey] ? t('editNote') : t('addNote')}
-                                </span>
-                              </div>
-                              <ChevronDown 
-                                size={14} 
-                                className={`transition-transform ${openNoteItems[itemKey] ? 'rotate-180' : ''}`}
-                              />
-                            </Button>
-                          </CollapsibleTrigger>
-                          <CollapsibleContent className="pt-2">
-                            <Textarea
-                              value={itemNotes[itemKey] || ''}
-                              onChange={(e) => setItemNotes(prev => ({ ...prev, [itemKey]: e.target.value }))}
-                              placeholder={t('itemNote')}
-                              style={{ borderRadius: '12px' }}
-                              rows={2}
-                              className="text-sm"
-                            />
-                          </CollapsibleContent>
-                        </Collapsible>
+                return groups.map((g) => {
+                  if (g.type === 'single') {
+                    return renderItemCard(g.item);
+                  }
+                  // Bundle frame
+                  const savings = Math.max(0, g.originalSum - g.bundlePrice);
+                  return (
+                    <div
+                      key={`bundle-${g.instanceId}`}
+                      className="relative rounded-[22px] border-2 border-primary/40 bg-primary/5 p-3 space-y-2"
+                    >
+                      <div className="flex items-center justify-between gap-2 px-1">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <Gift size={18} className="text-primary shrink-0" />
+                          <span className="text-sm font-bold text-foreground truncate">🎁 {g.title}</span>
+                          {g.intact && savings > 0 && (
+                            <span className="text-[10px] font-bold bg-amber-500/15 text-amber-600 dark:text-amber-400 px-2 py-0.5 rounded-full whitespace-nowrap">
+                              -{savings.toLocaleString()} {t('currency')}
+                            </span>
+                          )}
+                          {!g.intact && (
+                            <span className="text-[10px] font-bold bg-destructive/15 text-destructive px-2 py-0.5 rounded-full whitespace-nowrap">
+                              تم تفكيك البندل
+                            </span>
+                          )}
+                        </div>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="text-destructive hover:text-destructive hover:bg-destructive/10 h-7 px-2"
+                          onClick={() => {
+                            // remove entire bundle: remove each item (first removal dissociates, then we just delete one by one)
+                            // Capture snapshot of items to remove
+                            const toRemove = g.items.map(({ item }) => ({
+                              pid: item.product.id,
+                              vid: item.selectedVariant?.id,
+                            }));
+                            // First removal will dissociate bundle metadata from siblings
+                            const first = toRemove[0];
+                            removeFromCart(first.pid, first.vid, g.instanceId);
+                            // Remove the remaining (now non-bundle) items
+                            setTimeout(() => {
+                              toRemove.slice(1).forEach((x) => removeFromCart(x.pid, x.vid, undefined));
+                            }, 0);
+                          }}
+                        >
+                          <Trash2 size={14} className="ml-1" />
+                          <span className="text-xs">حذف البندل</span>
+                        </Button>
                       </div>
-                    </CardContent>
-                  </Card>
-                );
-              })}
+                      <div className="space-y-2">
+                        {g.items.map(({ item }) => renderItemCard(item, { hideNote: true }))}
+                      </div>
+                    </div>
+                  );
+                });
+              })()}
+            </div>
             </div>
 
             {/* Order Summary & Customer Info */}

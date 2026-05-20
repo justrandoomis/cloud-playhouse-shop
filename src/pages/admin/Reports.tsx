@@ -605,6 +605,22 @@ const Reports = () => {
             </div>
           </CardContent>
         </Card>
+        <Card className="border-warning/30" style={{ borderRadius: '25px' }}>
+          <CardContent className="p-6">
+            <div className="flex items-center gap-4">
+              <PlanetIcon hue={20}>
+                <Megaphone size={22} />
+              </PlanetIcon>
+              <div>
+                <p className="text-sm text-muted-foreground">تكاليف الترويج/الإضافية</p>
+                <p className="text-2xl font-bold text-warning">-{stats.promotionCostsTotal.toLocaleString()} د.ع</p>
+                <p className="text-xs text-muted-foreground">
+                  طلبات: {stats.extraOrderCostsTotal.toLocaleString()} · عامة: {stats.periodExpensesTotal.toLocaleString()}
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
         <Card style={{ borderRadius: '25px' }}>
           <CardContent className="p-6">
             <div className="flex items-center gap-4">

@@ -86,16 +86,44 @@ const Cart = () => {
   };
 
   const subtotal = cart.reduce((sum, item) => sum + getItemPrice(item) * item.quantity, 0);
-  
-  // Use tiered delivery price based on province and order subtotal
-  const deliveryPrice = selectedAddress ? getDbDeliveryPrice(selectedAddress.province, subtotal) : 0;
+
+  // Bundle discount: only applies when an instance is intact
+  // (all original products present, qty=1 each, bundle metadata still attached)
+  const bundleDiscount = (() => {
+    const groups = new Map<string, CartItem[]>();
+    cart.forEach((it) => {
+      if (it.bundleInstanceId) {
+        const list = groups.get(it.bundleInstanceId) || [];
+        list.push(it);
+        groups.set(it.bundleInstanceId, list);
+      }
+    });
+    let total = 0;
+    groups.forEach((list) => {
+      const sample = list[0];
+      const requiredIds = sample.bundleProductIds || [];
+      const presentIds = list.map((x) => x.product.id);
+      const allPresent = requiredIds.length > 0 && requiredIds.every((id) => presentIds.includes(id)) && list.length === requiredIds.length;
+      const allQtyOne = list.every((x) => x.quantity === 1);
+      if (allPresent && allQtyOne && typeof sample.bundlePrice === 'number') {
+        const originalSum = list.reduce((s, x) => s + (x.selectedVariant?.price ?? x.product.price), 0);
+        const discount = Math.max(0, originalSum - sample.bundlePrice);
+        total += discount;
+      }
+    });
+    return total;
+  })();
+
+  // Use tiered delivery price based on (subtotal - bundleDiscount)
+  const effectiveSubtotal = subtotal - bundleDiscount;
+  const deliveryPrice = selectedAddress ? getDbDeliveryPrice(selectedAddress.province, effectiveSubtotal) : 0;
   // Base delivery price (without tier discount) for strikethrough display
   const baseDeliveryPrice = selectedAddress ? getDbDeliveryPrice(selectedAddress.province) : 0;
   const hasDeliveryDiscount = baseDeliveryPrice > 0 && deliveryPrice < baseDeliveryPrice;
-  
-  const couponDiscount = couponValidation ? applyCoupon(subtotal, couponValidation) : 0;
-  const autoDiscount = calculateAutoDiscount(subtotal);
-  const total = subtotal - couponDiscount - autoDiscount + deliveryPrice;
+
+  const couponDiscount = couponValidation ? applyCoupon(effectiveSubtotal, couponValidation) : 0;
+  const autoDiscount = calculateAutoDiscount(effectiveSubtotal);
+  const total = subtotal - bundleDiscount - couponDiscount - autoDiscount + deliveryPrice;
   const totalCost = cart.reduce((sum, item) => {
     const cost = item.selectedVariant?.cost ?? item.product.cost ?? 0;
     return sum + cost * item.quantity;

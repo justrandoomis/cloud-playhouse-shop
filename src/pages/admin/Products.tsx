@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Plus, Pencil, Trash2, Cloud, Search, Package, Palette, ChevronDown, ChevronUp, Filter, CheckCircle, XCircle, Grid3X3, List, EyeOff, Eye, MapPin } from 'lucide-react';
+import { Plus, Pencil, Trash2, Cloud, Search, Package, Palette, ChevronDown, ChevronUp, Filter, CheckCircle, XCircle, Grid3X3, List, EyeOff, Eye, MapPin, Package2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -51,6 +51,7 @@ import { useTranslation } from '@/hooks/useTranslation';
 import { Product, ProductVariant } from '@/types';
 import ImageUploader from '@/components/ImageUploader';
 import VariantImageUploader from '@/components/VariantImageUploader';
+import BundlesManager from '@/components/admin/BundlesManager';
 import VideoUploader from '@/components/VideoUploader';
 import { Switch } from '@/components/ui/switch';
 
@@ -67,6 +68,7 @@ const Products = () => {
   const { translateProductFields, translating } = useTranslation();
   const [searchQuery, setSearchQuery] = useState('');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [bundlesOpen, setBundlesOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
   
@@ -345,7 +347,18 @@ const Products = () => {
           </div>
         </div>
 
-        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <div className="flex items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => setBundlesOpen(true)}
+            className="gap-2"
+            style={{ borderRadius: '50% 50% 50% 50% / 40% 40% 40% 40%' }}
+          >
+            <Package2 size={18} />
+            إضافة بندل
+          </Button>
+          <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogTrigger asChild>
             <Button 
               onClick={openAddDialog} 
@@ -871,7 +884,11 @@ const Products = () => {
             </div>
           </DialogContent>
         </Dialog>
+        </div>
       </div>
+
+      <BundlesManager open={bundlesOpen} onOpenChange={setBundlesOpen} products={products} />
+
 
       {/* Search & Filters */}
       <Card className="mb-6" style={{ borderRadius: '20px' }}>

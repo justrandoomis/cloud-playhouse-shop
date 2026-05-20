@@ -10,6 +10,7 @@ import BannerCarousel from '@/components/BannerCarousel';
 import LCPPreloader from '@/components/LCPPreloader';
 import InstallBanner from '@/components/InstallBanner';
 import DealsSection from '@/components/DealsSection';
+import BundlesSection from '@/components/BundlesSection';
 import NotificationPermissionCard from '@/components/NotificationPermissionCard';
 import { useProducts } from '@/hooks/useProducts';
 import { Product } from '@/types';
@@ -124,6 +125,8 @@ const Index = () => {
           onSelectCategory={setSelectedCategory}
           onViewDetails={handleViewDetails}
         />
+
+        <BundlesSection products={products} />
 
         <section style={{ minHeight: productsLoading ? '100vh' : undefined }}>
           <div className="flex items-center gap-2 mb-6">

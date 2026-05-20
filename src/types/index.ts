@@ -35,6 +35,18 @@ export interface CartItem {
   product: Product;
   quantity: number;
   selectedVariant?: ProductVariant;
+  bundleId?: string;
+  bundleTitle?: string;
+}
+
+export interface Bundle {
+  id: string;
+  title: string;
+  imageUrl: string;
+  bundlePrice: number;
+  productIds: string[];
+  sortOrder: number;
+  isActive: boolean;
 }
 
 export type OrderStatus = 'pending' | 'processing' | 'shipped' | 'delivered' | 'cancelled' | 'returned';

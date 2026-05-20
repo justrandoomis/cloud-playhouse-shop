@@ -10,6 +10,7 @@ interface CartItemInput {
   productId: string;
   variantId?: string;
   quantity: number;
+  bundleId?: string;
 }
 
 interface OrderInput {
@@ -105,12 +106,74 @@ Deno.serve(async (req) => {
       return null;
     };
 
+    // 2.5 Fetch bundles referenced in cart
+    const bundleIds = [...new Set(items.map((i) => i.bundleId).filter(Boolean))] as string[];
+    const bundleMap = new Map<string, any>();
+    if (bundleIds.length > 0) {
+      const { data: bundleRows } = await supabaseAdmin
+        .from("bundles")
+        .select("id, title, bundle_price, product_ids, is_active")
+        .in("id", bundleIds);
+      (bundleRows || []).forEach((b: any) => {
+        if (b.is_active) bundleMap.set(b.id, b);
+      });
+    }
+
     // 3. Calculate prices server-side
     let subtotal = 0;
     let totalCost = 0;
     const itemsForDb = [];
 
-    for (const item of items) {
+    // Helper to compute base price of an item (variant or product)
+    const computeBasePrice = (item: CartItemInput): { basePrice: number; baseCost: number; product: any; variantData: any } => {
+      const product = productMap.get(item.productId);
+      let basePrice = Number(product.price);
+      let baseCost = Number(product.cost) || 0;
+      let variantData: any = undefined;
+      if (item.variantId && product.variants) {
+        const variant = (product.variants as any[]).find((v: any) => v.id === item.variantId);
+        if (variant) {
+          basePrice = Number(variant.price) || basePrice;
+          baseCost = Number(variant.cost) || baseCost;
+          variantData = { id: variant.id, name: variant.name, price: Number(variant.price), cost: Number(variant.cost) || 0 };
+        }
+      }
+      return { basePrice, baseCost, product, variantData };
+    };
+
+    // Pre-compute per-bundle proportional shares
+    const bundleShares = new Map<string, Map<number, number>>(); // bundleId -> (itemIndex -> sharePrice)
+    bundleIds.forEach((bid) => {
+      const bundle = bundleMap.get(bid);
+      if (!bundle) return;
+      const bundleItemIndexes = items
+        .map((it, idx) => ({ it, idx }))
+        .filter(({ it }) => it.bundleId === bid && productMap.has(it.productId));
+      if (bundleItemIndexes.length === 0) return;
+      const bases = bundleItemIndexes.map(({ it }) => {
+        const { basePrice } = computeBasePrice(it);
+        return basePrice * it.quantity;
+      });
+      const totalBase = bases.reduce((s, v) => s + v, 0) || 1;
+      const bundlePrice = Number(bundle.bundle_price) || 0;
+      const sharesMap = new Map<number, number>();
+      let allocated = 0;
+      bundleItemIndexes.forEach(({ idx }, i) => {
+        let share: number;
+        if (i === bundleItemIndexes.length - 1) {
+          share = bundlePrice - allocated;
+        } else {
+          share = Math.round(bundlePrice * (bases[i] / totalBase));
+          allocated += share;
+        }
+        const qty = items[idx].quantity || 1;
+        sharesMap.set(idx, Math.max(0, Math.round(share / qty))); // per-unit price
+      });
+      bundleShares.set(bid, sharesMap);
+    });
+
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i];
       const product = productMap.get(item.productId);
       if (!product) {
         return new Response(
@@ -119,40 +182,39 @@ Deno.serve(async (req) => {
         );
       }
 
-      let basePrice = Number(product.price);
-      let baseCost = Number(product.cost) || 0;
-      let variantData: any = undefined;
+      const { basePrice, baseCost, variantData } = computeBasePrice(item);
 
-      if (item.variantId && product.variants) {
-        const variant = (product.variants as any[]).find((v: any) => v.id === item.variantId);
-        if (variant) {
-          basePrice = Number(variant.price) || basePrice;
-          baseCost = Number(variant.cost) || baseCost;
-          variantData = {
-            id: variant.id,
-            name: variant.name,
-            price: Number(variant.price),
-            cost: Number(variant.cost) || 0,
-          };
+      let finalPrice = basePrice;
+      let bundleTitle: string | undefined;
+      let originalPriceRef: number | undefined;
+
+      if (item.bundleId && bundleMap.has(item.bundleId)) {
+        const share = bundleShares.get(item.bundleId)?.get(i);
+        if (typeof share === "number") {
+          finalPrice = share;
+          bundleTitle = bundleMap.get(item.bundleId).title;
+          originalPriceRef = basePrice;
+        }
+      } else {
+        // Apply promotion only for non-bundle items
+        const promotion = getProductPromotion(product.id, product.category);
+        if (promotion) {
+          finalPrice = Math.round(basePrice * (1 - Number(promotion.discount_percentage) / 100));
+          originalPriceRef = basePrice;
         }
       }
 
-      // Apply promotion
-      const promotion = getProductPromotion(product.id, product.category);
-      const discountedPrice = promotion
-        ? Math.round(basePrice * (1 - Number(promotion.discount_percentage) / 100))
-        : basePrice;
-
-      subtotal += discountedPrice * item.quantity;
+      subtotal += finalPrice * item.quantity;
       totalCost += baseCost * item.quantity;
 
       itemsForDb.push({
         product: {
           id: product.id,
           name: product.name,
-          price: discountedPrice,
-          originalPrice: promotion ? basePrice : undefined,
-          promotionName: promotion?.name,
+          price: finalPrice,
+          originalPrice: originalPriceRef,
+          bundleId: item.bundleId,
+          bundleTitle,
           cost: baseCost,
           image: product.image,
         },

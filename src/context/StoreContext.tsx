@@ -9,7 +9,7 @@ interface StoreContextType {
   selectedProduct: Product | null;
   setSelectedProduct: (product: Product | null) => void;
   cart: CartItem[];
-  addToCart: (product: Product, variant?: Product['variants'][0]) => void;
+  addToCart: (product: Product, variant?: Product['variants'][0], bundleId?: string, bundleTitle?: string) => void;
   removeFromCart: (productId: string, variantId?: string) => void;
   updateCartQuantity: (productId: string, quantity: number, variantId?: string) => void;
   clearCart: () => void;
@@ -107,16 +107,21 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
   const [deliveryPrices, setDeliveryPrices] = useState<Record<string, number>>(IRAQI_PROVINCES);
   const [searchQuery, setSearchQuery] = useState('');
 
-  const addToCart = (product: Product, variant?: Product['variants'][0]) => {
+  const addToCart = (product: Product, variant?: Product['variants'][0], bundleId?: string, bundleTitle?: string) => {
     setCart((prev) => {
+      // Bundle items are always added as new lines (don't merge with existing or other bundles)
+      if (bundleId) {
+        return [...prev, { product, quantity: 1, selectedVariant: variant, bundleId, bundleTitle }];
+      }
       const existing = prev.find(
-        (item) => 
-          item.product.id === product.id && 
-          item.selectedVariant?.id === variant?.id
+        (item) =>
+          item.product.id === product.id &&
+          item.selectedVariant?.id === variant?.id &&
+          !item.bundleId
       );
       if (existing) {
         return prev.map((item) =>
-          item.product.id === product.id && item.selectedVariant?.id === variant?.id
+          item.product.id === product.id && item.selectedVariant?.id === variant?.id && !item.bundleId
             ? { ...item, quantity: item.quantity + 1 }
             : item
         );

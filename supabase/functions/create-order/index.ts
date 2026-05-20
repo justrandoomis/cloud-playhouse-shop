@@ -142,35 +142,56 @@ Deno.serve(async (req) => {
       return { basePrice, baseCost, product, variantData };
     };
 
-    // Pre-compute per-bundle proportional shares
-    const bundleShares = new Map<string, Map<number, number>>(); // bundleId -> (itemIndex -> sharePrice)
-    bundleIds.forEach((bid) => {
-      const bundle = bundleMap.get(bid);
+    // Pre-compute per-bundle-INSTANCE proportional shares.
+    // A bundle instance only gets the discounted bundle price if:
+    //  - all required product IDs are present in that instance
+    //  - each item quantity is exactly 1
+    // Otherwise items in that instance fall back to base price (treated as normal items).
+    const bundleShares = new Map<string, Map<number, number>>(); // instanceId -> (itemIndex -> per-unit sharePrice)
+    const validInstances = new Set<string>();
+
+    const instances = new Map<string, { bundleId: string; entries: { it: CartItemInput; idx: number }[] }>();
+    items.forEach((it, idx) => {
+      if (it.bundleInstanceId && it.bundleId) {
+        const key = it.bundleInstanceId;
+        const existing = instances.get(key) || { bundleId: it.bundleId, entries: [] };
+        existing.entries.push({ it, idx });
+        instances.set(key, existing);
+      }
+    });
+
+    instances.forEach((group, instanceId) => {
+      const bundle = bundleMap.get(group.bundleId);
       if (!bundle) return;
-      const bundleItemIndexes = items
-        .map((it, idx) => ({ it, idx }))
-        .filter(({ it }) => it.bundleId === bid && productMap.has(it.productId));
-      if (bundleItemIndexes.length === 0) return;
-      const bases = bundleItemIndexes.map(({ it }) => {
+      const requiredIds: string[] = bundle.product_ids || [];
+      const presentIds = group.entries.map(({ it }) => it.productId);
+      const allPresent =
+        requiredIds.length > 0 &&
+        group.entries.length === requiredIds.length &&
+        requiredIds.every((id) => presentIds.includes(id));
+      const allQtyOne = group.entries.every(({ it }) => (it.quantity || 0) === 1);
+      if (!allPresent || !allQtyOne) return;
+
+      validInstances.add(instanceId);
+      const bases = group.entries.map(({ it }) => {
         const { basePrice } = computeBasePrice(it);
-        return basePrice * it.quantity;
+        return basePrice;
       });
       const totalBase = bases.reduce((s, v) => s + v, 0) || 1;
       const bundlePrice = Number(bundle.bundle_price) || 0;
       const sharesMap = new Map<number, number>();
       let allocated = 0;
-      bundleItemIndexes.forEach(({ idx }, i) => {
+      group.entries.forEach(({ idx }, i) => {
         let share: number;
-        if (i === bundleItemIndexes.length - 1) {
+        if (i === group.entries.length - 1) {
           share = bundlePrice - allocated;
         } else {
           share = Math.round(bundlePrice * (bases[i] / totalBase));
           allocated += share;
         }
-        const qty = items[idx].quantity || 1;
-        sharesMap.set(idx, Math.max(0, Math.round(share / qty))); // per-unit price
+        sharesMap.set(idx, Math.max(0, share));
       });
-      bundleShares.set(bid, sharesMap);
+      bundleShares.set(instanceId, sharesMap);
     });
 
     for (let i = 0; i < items.length; i++) {
@@ -189,11 +210,11 @@ Deno.serve(async (req) => {
       let bundleTitle: string | undefined;
       let originalPriceRef: number | undefined;
 
-      if (item.bundleId && bundleMap.has(item.bundleId)) {
-        const share = bundleShares.get(item.bundleId)?.get(i);
+      if (item.bundleInstanceId && validInstances.has(item.bundleInstanceId)) {
+        const share = bundleShares.get(item.bundleInstanceId)?.get(i);
         if (typeof share === "number") {
           finalPrice = share;
-          bundleTitle = bundleMap.get(item.bundleId).title;
+          bundleTitle = bundleMap.get(item.bundleId!)?.title;
           originalPriceRef = basePrice;
         }
       } else {

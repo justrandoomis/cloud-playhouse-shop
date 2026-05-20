@@ -162,12 +162,25 @@ const EditableNumber = ({ value, onSave, className, prefix }: EditableNumberProp
 const Reports = () => {
   const { orders, loading, updateOrderDetails } = useAdminOrders();
   const { deliveryPrices } = useDeliveryPrices();
+  const { expenses, addExpense, deleteExpense } = usePeriodExpenses();
   const [selectedPeriod, setSelectedPeriod] = useState<PeriodType>('monthly');
   const [customStartDate, setCustomStartDate] = useState('');
   const [customEndDate, setCustomEndDate] = useState('');
-  const [mainTab, setMainTab] = useState<'financial' | 'details'>('financial');
+  const [mainTab, setMainTab] = useState<'financial' | 'details' | 'expenses'>('financial');
   const [detailsPage, setDetailsPage] = useState(1);
   const PAGE_SIZE = 50;
+
+  // Per-order extra-costs dialog
+  const [extraCostsOrderId, setExtraCostsOrderId] = useState<string | null>(null);
+
+  // Period expense add dialog
+  const [expenseDialogOpen, setExpenseDialogOpen] = useState(false);
+  const [newExpense, setNewExpense] = useState<{ date: string; category: ExpenseCategory; description: string; amount: string }>({
+    date: new Date().toISOString().slice(0, 10),
+    category: 'promotion',
+    description: '',
+    amount: '',
+  });
 
   // Build base delivery price per province (exception price takes precedence as the canonical base)
   const baseDeliveryByProvince = useMemo(() => {

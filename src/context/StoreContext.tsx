@@ -302,6 +302,7 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
         setSelectedProduct,
         cart,
         addToCart,
+        addBundleToCart,
         removeFromCart,
         updateCartQuantity,
         clearCart,

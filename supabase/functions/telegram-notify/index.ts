@@ -80,7 +80,7 @@ const handler = async (req: Request): Promise<Response> => {
     }
 
     const data: OrderNotification = await req.json();
-    console.log('Received notification request from user:', user.id);
+    console.log('Notification type:', data.type);
 
     let message = '';
 

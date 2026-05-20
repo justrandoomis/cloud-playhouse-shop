@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { Product, CartItem, Order, DeliveryAddress, IRAQI_PROVINCES } from '@/types';
+import { Product, CartItem, Order, DeliveryAddress, IRAQI_PROVINCES, Bundle } from '@/types';
 import { mockOrders } from '@/data/mockData';
 import { supabase } from '@/integrations/supabase/client';
 

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
-import { Order, CartItem, OrderStatus } from '@/types';
+import { Order, CartItem, OrderStatus, OrderExtraCost } from '@/types';
 import { useToast } from './use-toast';
 
 // Convert database row to Order type

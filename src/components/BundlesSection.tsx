@@ -3,7 +3,7 @@ import { Package2, ShoppingBag } from 'lucide-react';
 import { Bundle, Product } from '@/types';
 import { useBundles } from '@/hooks/useBundles';
 import { useStore } from '@/context/StoreContext';
-import { useAuth } from '@/context/StoreContext';
+import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
 import { useLanguage } from '@/context/LanguageContext';
 import LoginRequiredAlert from '@/components/LoginRequiredAlert';

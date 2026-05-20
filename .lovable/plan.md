@@ -1,49 +1,40 @@
-## المشكلة
-عند تعديل عنوان موجود والضغط على "حفظ التغييرات"، الزر لا يستجيب — لا يُغلق الحوار ولا تظهر رسالة خطأ. يحدث في صفحتي الملف الشخصي والسلة.
+## الهدف
+إضافة نظام تكاليف ترويج/تكاليف إضافية في التقارير المالية يخصم من صافي الربح، على مستويين:
+1. **لكل طلب** — عدة بنود (وصف + مبلغ) داخل تفاصيل الطلب
+2. **مصاريف عامة للفترة** — قسم مستقل بتاريخ ووصف ومبلغ
 
-## التشخيص
-بعد مراجعة `src/components/AddressManager.tsx` و `src/hooks/useAddresses.tsx`، الكود يبدو سليمًا منطقيًا (الزر يستخدم `isSaving` مع `finally`، و `updateAddress` يُرجع `boolean`). لذا السبب الأرجح أحد التالي:
+## التغييرات
 
-1. **استثناء صامت في `updateAddress`** يصل إلى `catch` ويظهر toast لكن لا يُغلق الحوار (لأن `setIsDialogOpen(false)` خارج `try/finally` ويُستدعى فقط عند النجاح).
-2. **سياسة RLS** على `user_addresses`: السياسة الحالية `FOR ALL ... USING (auth.uid() = user_id)` بدون `WITH CHECK` صريحة. في بعض حالات `UPDATE` قد يفشل التحقق صامتًا فيرجع 0 صفوف بدون رمي خطأ.
-3. **توقيت الجلسة**: قد يكون `user.id` مفقودًا لحظة الضغط، فيُرجع `false` صامتًا.
+### 1. قاعدة البيانات
+- إضافة عمود `extra_costs jsonb DEFAULT '[]'` على جدول `orders` — مصفوفة `{id, label, amount}` لتكاليف الطلب الواحد.
+- إنشاء جدول جديد `period_expenses`:
+  - `expense_date date`, `category text` (ترويج/إعلانات/أخرى), `description text`, `amount numeric`
+  - RLS: الأدمن فقط (إدارة كاملة).
 
-## الإصلاح المقترح
+### 2. تفاصيل الطلب (`src/pages/admin/Reports.tsx`)
+- في جدول "تفاصيل الطلبات": إضافة عمود جديد **"تكاليف إضافية"** يعرض المجموع لكل طلب + زر `+` لفتح حوار.
+- **حوار إدارة البنود** (Dialog): قائمة البنود الحالية مع زر حذف، حقول وصف + مبلغ، زر "إضافة بند"، زر حفظ.
+- صف الطلب: إعادة حساب الربح = `totalPrice - deliveryPrice - totalCost - deliveryLoss - extraCostsSum`، يظهر بالسالب بلون أحمر إذا الإضافية > 0.
+- صف الإجمالي (footer) يضم عمود التكاليف الإضافية.
 
-### 1) `src/hooks/useAddresses.tsx` — `updateAddress`
-- إضافة `.select()` بعد `update()` للتحقق من عدد الصفوف المُحدَّثة.
-- إذا رجع 0 صفوف → رمي خطأ واضح "تعذّر التحديث (صلاحيات)".
-- طباعة `console.error` مفصّل + إظهار الخطأ الفعلي في الـ toast بدلاً من رسالة عامة.
+### 3. قسم المصاريف العامة (نفس صفحة التقرير، تبويب جديد)
+- تبويب ثالث "مصاريف عامة" بجانب "التقارير المالية" و"تفاصيل الطلبات".
+- جدول يعرض مصاريف الفترة المحددة (نفس فلتر الفترة)، أعمدة: التاريخ، الفئة، الوصف، المبلغ، حذف.
+- زر "إضافة مصروف" يفتح حوار صغير (تاريخ + فئة + وصف + مبلغ).
 
-### 2) `src/components/AddressManager.tsx` — `handleSubmit`
-- نقل `setIsDialogOpen(false)` ليعتمد على نتيجة `success` صراحةً (إذا فشل، نُبقي الحوار مفتوحًا ونعرض toast الخطأ).
-- إضافة toast خطأ صريح عند `success === false` (حاليًا لا يوجد — إذا فشل التحديث، لا توجد أي رسالة للمستخدم).
+### 4. ملخص التقرير المالي
+- إضافة بطاقة جديدة باسم **"تكاليف الترويج/الإضافية"** (كوكب بلون أحمر/برتقالي).
+- تجمع: تكاليف الطلبات الإضافية للفترة + مصاريف الفترة العامة.
+- تحديث صيغة صافي الربح:
+  ```
+  netProfit = revenue - cost - deliveryDiscountLoss - extraOrderCosts - periodExpenses
+  ```
+- تحديث الرسم البياني التاريخي بنفس الصيغة.
 
-### 3) ترحيل قاعدة البيانات (وقائي)
-إضافة سياسة `WITH CHECK` صريحة على `user_addresses` للتأكد من أن `UPDATE` يعمل دومًا للمالك:
+### 5. Hook جديد
+- `useOrderExtraCosts` / `usePeriodExpenses` (أو إضافة دوال إلى `useAdminOrders`) للقراءة والكتابة عبر Supabase.
 
-```sql
-DROP POLICY IF EXISTS "Users can manage their own addresses" ON public.user_addresses;
-
-CREATE POLICY "Users can update their own addresses"
-ON public.user_addresses FOR UPDATE
-USING (auth.uid() = user_id)
-WITH CHECK (auth.uid() = user_id);
-
-CREATE POLICY "Users can insert their own addresses"
-ON public.user_addresses FOR INSERT
-WITH CHECK (auth.uid() = user_id);
-
-CREATE POLICY "Users can delete their own addresses"
-ON public.user_addresses FOR DELETE
-USING (auth.uid() = user_id);
-```
-
-## الملفات المتأثرة
-- `src/hooks/useAddresses.tsx` (تحسين معالجة الأخطاء + `.select()`)
-- `src/components/AddressManager.tsx` (toast خطأ + إبقاء الحوار مفتوحًا عند الفشل)
-- ترحيل SQL لتقسيم سياسات RLS بشكل صريح
-
-## النتيجة المتوقعة
-- إذا كانت RLS هي السبب → يعمل الحفظ بعد الترحيل.
-- إذا كان شيء آخر → ستظهر رسالة خطأ واضحة للمستخدم وفي الـ console بدلاً من زر صامت، ويمكن تشخيصه فورًا في الجولة التالية.
+## ملاحظات تقنية
+- `extra_costs` على الطلب جدير بالتخزين كـ jsonb (مثل `items`) لتجنب جدول إضافي وحفاظاً على بساطة الاستعلام.
+- صلاحيات: كل التعديلات تتطلب `has_role(auth.uid(),'admin')` عبر RLS.
+- تحقق من الإدخال: المبلغ ≥ 0، الوصف ≤ 200 حرف.

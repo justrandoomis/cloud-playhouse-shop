@@ -347,7 +347,18 @@ const Products = () => {
           </div>
         </div>
 
-        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <div className="flex items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => setBundlesOpen(true)}
+            className="gap-2"
+            style={{ borderRadius: '50% 50% 50% 50% / 40% 40% 40% 40%' }}
+          >
+            <Package2 size={18} />
+            إضافة بندل
+          </Button>
+          <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogTrigger asChild>
             <Button 
               onClick={openAddDialog} 

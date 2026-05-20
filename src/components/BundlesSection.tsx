@@ -105,7 +105,7 @@ const BundlesSection = ({ products }: BundlesSectionProps) => {
 
     if (navigator.vibrate) navigator.vibrate(15);
     toast({ title: '🎁 تم إضافة البندل للسلة', description: bundle.title });
-    setIsCartOpen?.(true);
+    
   };
 
   return (

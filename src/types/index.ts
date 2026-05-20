@@ -67,7 +67,7 @@ export interface Order {
   status: OrderStatus;
   totalPrice: number;
   totalCost: number;
-  extraCosts: OrderExtraCost[];
+  extraCosts?: OrderExtraCost[];
   createdAt: Date;
   updatedAt: Date;
 }

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
-import { Order, CartItem, OrderStatus } from '@/types';
+import { Order, CartItem, OrderStatus, OrderExtraCost } from '@/types';
 import { useToast } from './use-toast';
 
 // Convert database row to Order type
@@ -17,6 +17,7 @@ const mapDbOrderToOrder = (dbOrder: any): Order => ({
   status: dbOrder.status as OrderStatus,
   totalPrice: Number(dbOrder.total_price),
   totalCost: Number(dbOrder.total_cost),
+  extraCosts: Array.isArray(dbOrder.extra_costs) ? dbOrder.extra_costs : [],
   createdAt: new Date(dbOrder.created_at),
   updatedAt: new Date(dbOrder.updated_at),
 });
@@ -203,6 +204,7 @@ export const useAdminOrders = () => {
       totalCost?: number;
       notes?: string;
       items?: CartItem[];
+      extraCosts?: OrderExtraCost[];
     }
   ) => {
     try {
@@ -216,6 +218,7 @@ export const useAdminOrders = () => {
       if (updates.totalCost !== undefined) updateData.total_cost = updates.totalCost;
       if (updates.notes !== undefined) updateData.notes = updates.notes;
       if (updates.items !== undefined) updateData.items = updates.items;
+      if (updates.extraCosts !== undefined) updateData.extra_costs = updates.extraCosts;
 
       const { error: updateError } = await supabase
         .from('orders')

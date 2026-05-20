@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { BarChart3, TrendingUp, TrendingDown, DollarSign, Package, XCircle, RotateCcw, Calendar, Cloud, Truck, Filter, FileText, Pencil, Check, X, Loader2 } from 'lucide-react';
+import { BarChart3, TrendingUp, TrendingDown, DollarSign, Package, XCircle, RotateCcw, Calendar, Cloud, Truck, Filter, FileText, Pencil, Check, X, Loader2, Megaphone, Plus, Trash2 } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
@@ -7,6 +7,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import OrderExtraCostsDialog from '@/components/admin/OrderExtraCostsDialog';
+import { usePeriodExpenses, CATEGORY_LABELS, type ExpenseCategory } from '@/hooks/usePeriodExpenses';
+import type { OrderExtraCost } from '@/types';
 
 // Planet-styled icon container with ring, glow, crater, and shading
 type PlanetIconProps = {
@@ -157,12 +162,25 @@ const EditableNumber = ({ value, onSave, className, prefix }: EditableNumberProp
 const Reports = () => {
   const { orders, loading, updateOrderDetails } = useAdminOrders();
   const { deliveryPrices } = useDeliveryPrices();
+  const { expenses, addExpense, deleteExpense } = usePeriodExpenses();
   const [selectedPeriod, setSelectedPeriod] = useState<PeriodType>('monthly');
   const [customStartDate, setCustomStartDate] = useState('');
   const [customEndDate, setCustomEndDate] = useState('');
-  const [mainTab, setMainTab] = useState<'financial' | 'details'>('financial');
+  const [mainTab, setMainTab] = useState<'financial' | 'details' | 'expenses'>('financial');
   const [detailsPage, setDetailsPage] = useState(1);
   const PAGE_SIZE = 50;
+
+  // Per-order extra-costs dialog
+  const [extraCostsOrderId, setExtraCostsOrderId] = useState<string | null>(null);
+
+  // Period expense add dialog
+  const [expenseDialogOpen, setExpenseDialogOpen] = useState(false);
+  const [newExpense, setNewExpense] = useState<{ date: string; category: ExpenseCategory; description: string; amount: string }>({
+    date: new Date().toISOString().slice(0, 10),
+    category: 'promotion',
+    description: '',
+    amount: '',
+  });
 
   // Build base delivery price per province (exception price takes precedence as the canonical base)
   const baseDeliveryByProvince = useMemo(() => {
@@ -235,7 +253,22 @@ const Reports = () => {
     const cost = deliveredOrders.reduce((sum, o) => sum + o.totalCost, 0);
     const deliveryCost = deliveredOrders.reduce((sum, o) => sum + o.deliveryPrice, 0);
     const deliveryDiscountLoss = calcDeliveryLoss(deliveredOrders);
-    const netProfit = revenue - cost - deliveryDiscountLoss;
+
+    const sumExtra = (arr: OrderExtraCost[] | undefined) =>
+      (arr || []).reduce((s, it) => s + (Number(it.amount) || 0), 0);
+
+    const extraOrderCostsTotal = deliveredOrders.reduce((s, o) => s + sumExtra(o.extraCosts), 0);
+
+    // Period expenses inside selected range
+    const periodExpensesList = expenses.filter(e => {
+      const d = new Date(e.expenseDate + 'T00:00:00');
+      return (isAfter(d, startDate) || format(d, 'yyyy-MM-dd') === format(startDate, 'yyyy-MM-dd')) &&
+             (isBefore(d, endDate) || format(d, 'yyyy-MM-dd') === format(endDate, 'yyyy-MM-dd'));
+    });
+    const periodExpensesTotal = periodExpensesList.reduce((s, e) => s + e.amount, 0);
+    const promotionCostsTotal = extraOrderCostsTotal + periodExpensesTotal;
+
+    const netProfit = revenue - cost - deliveryDiscountLoss - promotionCostsTotal;
 
     const cancelledRevenue = cancelledOrders.reduce((sum, o) => sum + o.totalPrice, 0);
     const returnedRevenue = returnedOrders.reduce((sum, o) => sum + o.totalPrice, 0);
@@ -246,7 +279,8 @@ const Reports = () => {
         const base = baseDeliveryByProvince.get(o.province);
         const deliveryLoss = base !== undefined ? Math.max(0, base - (o.deliveryPrice || 0)) : 0;
         const itemsRevenue = o.totalPrice - o.deliveryPrice;
-        const profit = itemsRevenue - o.totalCost - deliveryLoss;
+        const extras = sumExtra(o.extraCosts);
+        const profit = itemsRevenue - o.totalCost - deliveryLoss - extras;
         return {
           id: o.id,
           createdAt: o.createdAt,
@@ -256,6 +290,8 @@ const Reports = () => {
           deliveryPrice: o.deliveryPrice,
           deliveryLoss,
           totalCost: o.totalCost,
+          extraCosts: o.extraCosts || [],
+          extraCostsTotal: extras,
           profit,
         };
       })
@@ -264,6 +300,8 @@ const Reports = () => {
     return {
       periodLabel,
       dateRange,
+      startDate,
+      endDate,
       totalOrders: periodOrders.length,
       deliveredCount: deliveredOrders.length,
       cancelledCount: cancelledOrders.length,
@@ -272,13 +310,18 @@ const Reports = () => {
       cost,
       deliveryCost,
       deliveryDiscountLoss,
+      extraOrderCostsTotal,
+      periodExpensesTotal,
+      periodExpensesList,
+      promotionCostsTotal,
       netProfit,
       cancelledRevenue,
       returnedRevenue,
       profitMargin: revenue > 0 ? ((netProfit / revenue) * 100).toFixed(1) : 0,
       orderBreakdown,
     };
-  }, [orders, selectedPeriod, customStartDate, customEndDate, baseDeliveryByProvince]);
+  }, [orders, expenses, selectedPeriod, customStartDate, customEndDate, baseDeliveryByProvince]);
+
 
   const getHistoricalData = useMemo(() => {
     const data: { label: string; date: string; revenue: number; profit: number; orders: number }[] = [];
@@ -327,18 +370,29 @@ const Reports = () => {
       const revenue = deliveredOrders.reduce((sum, o) => sum + o.totalPrice - o.deliveryPrice, 0);
       const cost = deliveredOrders.reduce((sum, o) => sum + o.totalCost, 0);
       const deliveryLoss = calcDeliveryLoss(deliveredOrders);
+      const extras = deliveredOrders.reduce(
+        (s, o) => s + (o.extraCosts || []).reduce((x, c) => x + (Number(c.amount) || 0), 0),
+        0
+      );
+      const periodExp = expenses
+        .filter(e => {
+          const d = new Date(e.expenseDate + 'T00:00:00');
+          return (isAfter(d, startDate) || format(d, 'yyyy-MM-dd') === format(startDate, 'yyyy-MM-dd')) &&
+                 isBefore(d, endDate);
+        })
+        .reduce((s, e) => s + e.amount, 0);
 
       data.push({
         label,
         date,
         revenue,
-        profit: revenue - cost - deliveryLoss,
+        profit: revenue - cost - deliveryLoss - extras - periodExp,
         orders: periodOrders.length,
       });
     }
 
     return data;
-  }, [orders, selectedPeriod, baseDeliveryByProvince]);
+  }, [orders, expenses, selectedPeriod, baseDeliveryByProvince]);
 
   const maxRevenue = Math.max(...getHistoricalData.map(d => d.revenue), 1);
 
@@ -363,14 +417,17 @@ const Reports = () => {
         </div>
       </div>
 
-      {/* Main Tabs: Financial Reports / Order Details */}
-      <Tabs value={mainTab} onValueChange={(v) => setMainTab(v as 'financial' | 'details')} className="mb-6">
-        <TabsList className="grid grid-cols-2 bg-secondary/50 w-full max-w-md" style={{ borderRadius: '30px' }}>
-          <TabsTrigger value="financial" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground" style={{ borderRadius: '25px' }}>
+      {/* Main Tabs: Financial Reports / Order Details / Expenses */}
+      <Tabs value={mainTab} onValueChange={(v) => setMainTab(v as 'financial' | 'details' | 'expenses')} className="mb-6">
+        <TabsList className="grid grid-cols-3 bg-secondary/50 w-full max-w-2xl" style={{ borderRadius: '30px' }}>
+          <TabsTrigger value="financial" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground text-xs sm:text-sm" style={{ borderRadius: '25px' }}>
             التقارير المالية
           </TabsTrigger>
-          <TabsTrigger value="details" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground" style={{ borderRadius: '25px' }}>
+          <TabsTrigger value="details" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground text-xs sm:text-sm" style={{ borderRadius: '25px' }}>
             تفاصيل الطلبات
+          </TabsTrigger>
+          <TabsTrigger value="expenses" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground text-xs sm:text-sm" style={{ borderRadius: '25px' }}>
+            مصاريف عامة
           </TabsTrigger>
         </TabsList>
 
@@ -548,6 +605,22 @@ const Reports = () => {
             </div>
           </CardContent>
         </Card>
+        <Card className="border-warning/30" style={{ borderRadius: '25px' }}>
+          <CardContent className="p-6">
+            <div className="flex items-center gap-4">
+              <PlanetIcon hue={20}>
+                <Megaphone size={22} />
+              </PlanetIcon>
+              <div>
+                <p className="text-sm text-muted-foreground">تكاليف الترويج/الإضافية</p>
+                <p className="text-2xl font-bold text-warning">-{stats.promotionCostsTotal.toLocaleString()} د.ع</p>
+                <p className="text-xs text-muted-foreground">
+                  طلبات: {stats.extraOrderCostsTotal.toLocaleString()} · عامة: {stats.periodExpensesTotal.toLocaleString()}
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
         <Card style={{ borderRadius: '25px' }}>
           <CardContent className="p-6">
             <div className="flex items-center gap-4">
@@ -685,6 +758,7 @@ const Reports = () => {
                             <TableHead className="text-right">التوصيل</TableHead>
                             <TableHead className="text-right">خصم التوصيل</TableHead>
                             <TableHead className="text-right">التكلفة</TableHead>
+                            <TableHead className="text-right">تكاليف إضافية</TableHead>
                             <TableHead className="text-right">الربح الصافي</TableHead>
                           </TableRow>
                         </TableHeader>
@@ -720,6 +794,18 @@ const Reports = () => {
                                   onSave={(v) => handleSave(o.id, 'totalCost', v)}
                                 />
                               </TableCell>
+                              <TableCell>
+                                <button
+                                  type="button"
+                                  onClick={() => setExtraCostsOrderId(o.id)}
+                                  className="inline-flex items-center gap-1.5 hover:bg-secondary/60 px-2 py-1 rounded-lg transition-colors"
+                                >
+                                  <span className={o.extraCostsTotal > 0 ? 'text-warning font-semibold' : 'text-muted-foreground'}>
+                                    {o.extraCostsTotal > 0 ? `-${o.extraCostsTotal.toLocaleString()}` : '0'}
+                                  </span>
+                                  <Megaphone size={12} className="opacity-50" />
+                                </button>
+                              </TableCell>
                               <TableCell className={o.profit >= 0 ? 'text-success font-bold' : 'text-destructive font-bold'}>
                                 {o.profit.toLocaleString()}
                               </TableCell>
@@ -731,11 +817,13 @@ const Reports = () => {
                             <TableCell className="text-accent">{stats.deliveryCost.toLocaleString()}</TableCell>
                             <TableCell className="text-warning">-{stats.deliveryDiscountLoss.toLocaleString()}</TableCell>
                             <TableCell className="text-destructive">{stats.cost.toLocaleString()}</TableCell>
+                            <TableCell className="text-warning">-{stats.extraOrderCostsTotal.toLocaleString()}</TableCell>
                             <TableCell className="text-success">{stats.netProfit.toLocaleString()}</TableCell>
                           </TableRow>
                         </TableBody>
                       </Table>
                     </div>
+
 
                     <div className="flex items-center justify-between mt-4 flex-wrap gap-3 px-2">
                       <p className="text-sm text-muted-foreground">
@@ -768,7 +856,132 @@ const Reports = () => {
             );
           })()}
         </TabsContent>
+
+        <TabsContent value="expenses" className="mt-6">
+          <div className="flex items-center justify-between mb-4 flex-wrap gap-3">
+            <div className="flex items-center gap-3">
+              <PlanetIcon hue={20} size={44}>
+                <Megaphone size={18} />
+              </PlanetIcon>
+              <div>
+                <p className="font-bold text-foreground">المصاريف العامة للفترة</p>
+                <p className="text-xs text-muted-foreground">
+                  {stats.periodExpensesList.length} مصروف · المجموع: -{stats.periodExpensesTotal.toLocaleString()} د.ع
+                </p>
+              </div>
+            </div>
+            <Button onClick={() => setExpenseDialogOpen(true)} className="gap-2" style={{ borderRadius: '15px' }}>
+              <Plus size={16} /> إضافة مصروف
+            </Button>
+          </div>
+
+          {stats.periodExpensesList.length === 0 ? (
+            <p className="text-center text-muted-foreground py-6">لا توجد مصاريف في هذه الفترة</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow className="bg-secondary/40">
+                    <TableHead className="text-right">التاريخ</TableHead>
+                    <TableHead className="text-right">الفئة</TableHead>
+                    <TableHead className="text-right">الوصف</TableHead>
+                    <TableHead className="text-right">المبلغ</TableHead>
+                    <TableHead></TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {stats.periodExpensesList.map((e) => (
+                    <TableRow key={e.id}>
+                      <TableCell className="text-xs whitespace-nowrap">{e.expenseDate}</TableCell>
+                      <TableCell className="text-xs">{CATEGORY_LABELS[e.category]}</TableCell>
+                      <TableCell className="text-xs">{e.description || '-'}</TableCell>
+                      <TableCell className="text-warning font-semibold">-{e.amount.toLocaleString()}</TableCell>
+                      <TableCell>
+                        <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => deleteExpense(e.id)}>
+                          <Trash2 size={14} />
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                  <TableRow className="bg-primary/5 font-bold border-t-2 border-primary/20">
+                    <TableCell colSpan={3} className="text-right">الإجمالي</TableCell>
+                    <TableCell className="text-warning">-{stats.periodExpensesTotal.toLocaleString()}</TableCell>
+                    <TableCell></TableCell>
+                  </TableRow>
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </TabsContent>
       </Tabs>
+
+      {/* Per-order extra costs dialog */}
+      {extraCostsOrderId && (() => {
+        const ord = orders.find(o => o.id === extraCostsOrderId);
+        return (
+          <OrderExtraCostsDialog
+            open={!!extraCostsOrderId}
+            onOpenChange={(v) => !v && setExtraCostsOrderId(null)}
+            orderId={extraCostsOrderId}
+            initial={ord?.extraCosts || []}
+            onSave={async (id, items) => updateOrderDetails(id, { extraCosts: items })}
+          />
+        );
+      })()}
+
+      {/* Add general expense dialog */}
+      <Dialog open={expenseDialogOpen} onOpenChange={setExpenseDialogOpen}>
+        <DialogContent className="max-w-md" style={{ borderRadius: '24px' }}>
+          <DialogHeader>
+            <DialogTitle>إضافة مصروف عام</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3">
+            <div>
+              <Label>التاريخ</Label>
+              <Input type="date" value={newExpense.date} onChange={(e) => setNewExpense(s => ({ ...s, date: e.target.value }))} style={{ borderRadius: '12px' }} />
+            </div>
+            <div>
+              <Label>الفئة</Label>
+              <Select value={newExpense.category} onValueChange={(v) => setNewExpense(s => ({ ...s, category: v as ExpenseCategory }))}>
+                <SelectTrigger style={{ borderRadius: '12px' }}><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="promotion">ترويج</SelectItem>
+                  <SelectItem value="ads">إعلانات</SelectItem>
+                  <SelectItem value="other">أخرى</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label>الوصف</Label>
+              <Input maxLength={200} placeholder="وصف اختياري" value={newExpense.description} onChange={(e) => setNewExpense(s => ({ ...s, description: e.target.value }))} style={{ borderRadius: '12px' }} />
+            </div>
+            <div>
+              <Label>المبلغ (د.ع)</Label>
+              <Input type="number" min={0} value={newExpense.amount} onChange={(e) => setNewExpense(s => ({ ...s, amount: e.target.value }))} style={{ borderRadius: '12px' }} />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setExpenseDialogOpen(false)} style={{ borderRadius: '14px' }}>إلغاء</Button>
+            <Button
+              style={{ borderRadius: '14px' }}
+              onClick={async () => {
+                const amt = Number(newExpense.amount);
+                if (!amt || amt <= 0) { toast({ title: 'أدخل مبلغاً صحيحاً', variant: 'destructive' }); return; }
+                const ok = await addExpense({
+                  expenseDate: newExpense.date,
+                  category: newExpense.category,
+                  description: newExpense.description,
+                  amount: amt,
+                });
+                if (ok) {
+                  setExpenseDialogOpen(false);
+                  setNewExpense({ date: new Date().toISOString().slice(0, 10), category: 'promotion', description: '', amount: '' });
+                }
+              }}
+            >حفظ</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

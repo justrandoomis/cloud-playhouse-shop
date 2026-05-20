@@ -416,6 +416,7 @@ export type Database = {
           customer_name: string
           customer_phone: string
           delivery_price: number
+          extra_costs: Json
           id: string
           items: Json
           notes: string | null
@@ -433,6 +434,7 @@ export type Database = {
           customer_name: string
           customer_phone: string
           delivery_price?: number
+          extra_costs?: Json
           id?: string
           items: Json
           notes?: string | null
@@ -450,6 +452,7 @@ export type Database = {
           customer_name?: string
           customer_phone?: string
           delivery_price?: number
+          extra_costs?: Json
           id?: string
           items?: Json
           notes?: string | null
@@ -460,6 +463,39 @@ export type Database = {
           total_price?: number
           updated_at?: string
           user_id?: string | null
+        }
+        Relationships: []
+      }
+      period_expenses: {
+        Row: {
+          amount: number
+          category: string
+          created_at: string
+          created_by: string | null
+          description: string | null
+          expense_date: string
+          id: string
+          updated_at: string
+        }
+        Insert: {
+          amount?: number
+          category?: string
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          expense_date?: string
+          id?: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          category?: string
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          expense_date?: string
+          id?: string
+          updated_at?: string
         }
         Relationships: []
       }

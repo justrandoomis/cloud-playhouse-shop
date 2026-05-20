@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Plus, Pencil, Trash2, Cloud, Search, Package, Palette, ChevronDown, ChevronUp, Filter, CheckCircle, XCircle, Grid3X3, List, EyeOff, Eye, MapPin } from 'lucide-react';
+import { Plus, Pencil, Trash2, Cloud, Search, Package, Palette, ChevronDown, ChevronUp, Filter, CheckCircle, XCircle, Grid3X3, List, EyeOff, Eye, MapPin, Package2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';

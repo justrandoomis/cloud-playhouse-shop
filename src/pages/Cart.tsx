@@ -200,6 +200,7 @@ const Cart = () => {
         variantId: item.selectedVariant?.id || undefined,
         quantity: item.quantity,
         bundleId: item.bundleId || undefined,
+        bundleInstanceId: item.bundleInstanceId || undefined,
       }));
 
       // Call server-side edge function to create order securely

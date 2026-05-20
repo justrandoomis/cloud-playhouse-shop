@@ -758,6 +758,7 @@ const Reports = () => {
                             <TableHead className="text-right">التوصيل</TableHead>
                             <TableHead className="text-right">خصم التوصيل</TableHead>
                             <TableHead className="text-right">التكلفة</TableHead>
+                            <TableHead className="text-right">تكاليف إضافية</TableHead>
                             <TableHead className="text-right">الربح الصافي</TableHead>
                           </TableRow>
                         </TableHeader>
@@ -793,6 +794,18 @@ const Reports = () => {
                                   onSave={(v) => handleSave(o.id, 'totalCost', v)}
                                 />
                               </TableCell>
+                              <TableCell>
+                                <button
+                                  type="button"
+                                  onClick={() => setExtraCostsOrderId(o.id)}
+                                  className="inline-flex items-center gap-1.5 hover:bg-secondary/60 px-2 py-1 rounded-lg transition-colors"
+                                >
+                                  <span className={o.extraCostsTotal > 0 ? 'text-warning font-semibold' : 'text-muted-foreground'}>
+                                    {o.extraCostsTotal > 0 ? `-${o.extraCostsTotal.toLocaleString()}` : '0'}
+                                  </span>
+                                  <Megaphone size={12} className="opacity-50" />
+                                </button>
+                              </TableCell>
                               <TableCell className={o.profit >= 0 ? 'text-success font-bold' : 'text-destructive font-bold'}>
                                 {o.profit.toLocaleString()}
                               </TableCell>
@@ -804,11 +817,13 @@ const Reports = () => {
                             <TableCell className="text-accent">{stats.deliveryCost.toLocaleString()}</TableCell>
                             <TableCell className="text-warning">-{stats.deliveryDiscountLoss.toLocaleString()}</TableCell>
                             <TableCell className="text-destructive">{stats.cost.toLocaleString()}</TableCell>
+                            <TableCell className="text-warning">-{stats.extraOrderCostsTotal.toLocaleString()}</TableCell>
                             <TableCell className="text-success">{stats.netProfit.toLocaleString()}</TableCell>
                           </TableRow>
                         </TableBody>
                       </Table>
                     </div>
+
 
                     <div className="flex items-center justify-between mt-4 flex-wrap gap-3 px-2">
                       <p className="text-sm text-muted-foreground">

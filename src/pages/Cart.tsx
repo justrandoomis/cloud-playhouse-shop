@@ -514,7 +514,6 @@ const Cart = () => {
                 });
               })()}
             </div>
-            </div>
 
             {/* Order Summary & Customer Info */}
             <div className="space-y-6">

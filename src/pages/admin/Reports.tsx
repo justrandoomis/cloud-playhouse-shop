@@ -417,14 +417,17 @@ const Reports = () => {
         </div>
       </div>
 
-      {/* Main Tabs: Financial Reports / Order Details */}
-      <Tabs value={mainTab} onValueChange={(v) => setMainTab(v as 'financial' | 'details')} className="mb-6">
-        <TabsList className="grid grid-cols-2 bg-secondary/50 w-full max-w-md" style={{ borderRadius: '30px' }}>
-          <TabsTrigger value="financial" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground" style={{ borderRadius: '25px' }}>
+      {/* Main Tabs: Financial Reports / Order Details / Expenses */}
+      <Tabs value={mainTab} onValueChange={(v) => setMainTab(v as 'financial' | 'details' | 'expenses')} className="mb-6">
+        <TabsList className="grid grid-cols-3 bg-secondary/50 w-full max-w-2xl" style={{ borderRadius: '30px' }}>
+          <TabsTrigger value="financial" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground text-xs sm:text-sm" style={{ borderRadius: '25px' }}>
             التقارير المالية
           </TabsTrigger>
-          <TabsTrigger value="details" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground" style={{ borderRadius: '25px' }}>
+          <TabsTrigger value="details" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground text-xs sm:text-sm" style={{ borderRadius: '25px' }}>
             تفاصيل الطلبات
+          </TabsTrigger>
+          <TabsTrigger value="expenses" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground text-xs sm:text-sm" style={{ borderRadius: '25px' }}>
+            مصاريف عامة
           </TabsTrigger>
         </TabsList>
 

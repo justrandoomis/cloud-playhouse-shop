@@ -36,7 +36,10 @@ export interface CartItem {
   quantity: number;
   selectedVariant?: ProductVariant;
   bundleId?: string;
+  bundleInstanceId?: string;
   bundleTitle?: string;
+  bundlePrice?: number;
+  bundleProductIds?: string[];
 }
 
 export interface Bundle {

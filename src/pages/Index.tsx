@@ -10,6 +10,7 @@ import BannerCarousel from '@/components/BannerCarousel';
 import LCPPreloader from '@/components/LCPPreloader';
 import InstallBanner from '@/components/InstallBanner';
 import DealsSection from '@/components/DealsSection';
+import BundlesSection from '@/components/BundlesSection';
 import NotificationPermissionCard from '@/components/NotificationPermissionCard';
 import { useProducts } from '@/hooks/useProducts';
 import { Product } from '@/types';

@@ -122,7 +122,7 @@ const BundlesSection = ({ products }: BundlesSectionProps) => {
           ))}
         </div>
       </section>
-      <LoginRequiredAlert open={showLogin} onOpenChange={setShowLogin} />
+      <LoginRequiredAlert open={showLogin} onOpenChange={setShowLogin} productId="" />
     </>
   );
 };

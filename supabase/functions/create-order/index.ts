@@ -10,6 +10,7 @@ interface CartItemInput {
   productId: string;
   variantId?: string;
   quantity: number;
+  bundleId?: string;
 }
 
 interface OrderInput {

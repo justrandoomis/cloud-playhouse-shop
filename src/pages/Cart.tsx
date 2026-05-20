@@ -546,20 +546,28 @@ const Cart = () => {
                   </div>
                   <div className="flex justify-between items-center text-muted-foreground">
                     <span>{t('subtotal')}</span>
-                    {autoDiscount > 0 ? (
-                      <div className="flex items-center gap-2">
-                        <div className="relative">
-                          <span className="text-[11px] text-muted-foreground/60">{subtotal.toLocaleString()}</span>
-                          <div className="absolute top-1/2 left-0 right-0 h-[1.5px] bg-destructive/60 -rotate-[8deg] rounded-full" />
-                        </div>
-                        <span className="font-bold text-amber-600 dark:text-amber-400 text-sm">
-                          {(subtotal - autoDiscount).toLocaleString()} {t('currency')}
-                        </span>
-                      </div>
-                    ) : (
-                      <span>{subtotal.toLocaleString()} {t('currency')}</span>
-                    )}
+                    <span>{subtotal.toLocaleString()} {t('currency')}</span>
                   </div>
+
+                  {bundleDiscount > 0 && (
+                    <div className="flex justify-between text-amber-600 dark:text-amber-400">
+                      <span className="flex items-center gap-1">
+                        <Gift size={14} />
+                        خصم البندل
+                      </span>
+                      <span className="font-bold">-{bundleDiscount.toLocaleString()} {t('currency')}</span>
+                    </div>
+                  )}
+
+                  {autoDiscount > 0 && (
+                    <div className="flex justify-between text-amber-600 dark:text-amber-400">
+                      <span className="flex items-center gap-1">
+                        <Tag size={14} />
+                        {t('autoDiscount') || 'خصم تلقائي'}
+                      </span>
+                      <span className="font-bold">-{autoDiscount.toLocaleString()} {t('currency')}</span>
+                    </div>
+                  )}
 
                   {/* Coupon Section */}
                   <div className="border-t pt-3">

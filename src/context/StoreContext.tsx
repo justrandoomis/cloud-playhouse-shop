@@ -108,21 +108,17 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
   const [deliveryPrices, setDeliveryPrices] = useState<Record<string, number>>(IRAQI_PROVINCES);
   const [searchQuery, setSearchQuery] = useState('');
 
-  const addToCart = (product: Product, variant?: Product['variants'][0], bundleId?: string, bundleTitle?: string) => {
+  const addToCart = (product: Product, variant?: Product['variants'][0]) => {
     setCart((prev) => {
-      // Bundle items are always added as new lines (don't merge with existing or other bundles)
-      if (bundleId) {
-        return [...prev, { product, quantity: 1, selectedVariant: variant, bundleId, bundleTitle }];
-      }
       const existing = prev.find(
         (item) =>
           item.product.id === product.id &&
           item.selectedVariant?.id === variant?.id &&
-          !item.bundleId
+          !item.bundleInstanceId
       );
       if (existing) {
         return prev.map((item) =>
-          item.product.id === product.id && item.selectedVariant?.id === variant?.id && !item.bundleId
+          item.product.id === product.id && item.selectedVariant?.id === variant?.id && !item.bundleInstanceId
             ? { ...item, quantity: item.quantity + 1 }
             : item
         );
@@ -131,24 +127,79 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
     });
   };
 
-  const removeFromCart = (productId: string, variantId?: string) => {
-    setCart((prev) => prev.filter(
-      (item) => !(item.product.id === productId && item.selectedVariant?.id === variantId)
-    ));
+  const addBundleToCart = (bundle: Bundle, productsInBundle: Product[]) => {
+    if (!productsInBundle || productsInBundle.length < 2) return;
+    const instanceId = `bi_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    const items: CartItem[] = productsInBundle.map((p) => ({
+      product: p,
+      quantity: 1,
+      bundleId: bundle.id,
+      bundleInstanceId: instanceId,
+      bundleTitle: bundle.title,
+      bundlePrice: bundle.bundlePrice,
+      bundleProductIds: bundle.productIds,
+    }));
+    setCart((prev) => [...prev, ...items]);
   };
 
-  const updateCartQuantity = (productId: string, quantity: number, variantId?: string) => {
+  // Strip bundle metadata from all items sharing the given instanceId
+  const dissociateBundle = (items: CartItem[], instanceId: string): CartItem[] =>
+    items.map((it) =>
+      it.bundleInstanceId === instanceId
+        ? { ...it, bundleId: undefined, bundleInstanceId: undefined, bundleTitle: undefined, bundlePrice: undefined, bundleProductIds: undefined }
+        : it
+    );
+
+  const removeFromCart = (productId: string, variantId?: string, bundleInstanceId?: string) => {
+    setCart((prev) => {
+      const target = prev.find(
+        (it) =>
+          it.product.id === productId &&
+          it.selectedVariant?.id === variantId &&
+          it.bundleInstanceId === bundleInstanceId
+      );
+      let next = prev;
+      if (target?.bundleInstanceId) {
+        next = dissociateBundle(next, target.bundleInstanceId);
+      }
+      return next.filter(
+        (it) =>
+          !(
+            it.product.id === productId &&
+            it.selectedVariant?.id === variantId &&
+            // after dissociation, instanceId is undefined for siblings; match target by reference id
+            (target?.bundleInstanceId ? true : it.bundleInstanceId === bundleInstanceId) &&
+            // but only remove the specific target line, not other siblings
+            it === (target?.bundleInstanceId
+              ? next.find((x) => x.product.id === productId && x.selectedVariant?.id === variantId && x.bundleId === undefined && x !== undefined) || it
+              : it)
+          )
+      );
+    });
+  };
+
+  const updateCartQuantity = (productId: string, quantity: number, variantId?: string, bundleInstanceId?: string) => {
     if (quantity <= 0) {
-      removeFromCart(productId, variantId);
+      removeFromCart(productId, variantId, bundleInstanceId);
       return;
     }
-    setCart((prev) =>
-      prev.map((item) =>
-        item.product.id === productId && item.selectedVariant?.id === variantId
-          ? { ...item, quantity }
-          : item
-      )
-    );
+    setCart((prev) => {
+      const target = prev.find(
+        (it) =>
+          it.product.id === productId &&
+          it.selectedVariant?.id === variantId &&
+          it.bundleInstanceId === bundleInstanceId
+      );
+      let next = prev;
+      if (target?.bundleInstanceId) {
+        next = dissociateBundle(next, target.bundleInstanceId);
+      }
+      return next.map((it) =>
+        it.product.id === productId && it.selectedVariant?.id === variantId && it === (target ? next.find((x) => x.product.id === productId && x.selectedVariant?.id === variantId) : it)
+          ? { ...it, quantity }
+          : it
+      );
+    });
   };
 
   const clearCart = () => setCart([]);

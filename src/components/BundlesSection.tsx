@@ -99,7 +99,6 @@ const BundlesSection = ({ products }: BundlesSectionProps) => {
         allocated += share;
       }
       const clonedProduct: Product = { ...p, price: share };
-      // @ts-expect-error -- extending CartItem via addToCart wrapper below
       addToCart(clonedProduct, undefined, bundle.id, bundle.title);
     });
 

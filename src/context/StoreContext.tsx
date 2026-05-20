@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { Product, CartItem, Order, DeliveryAddress, IRAQI_PROVINCES } from '@/types';
+import { Product, CartItem, Order, DeliveryAddress, IRAQI_PROVINCES, Bundle } from '@/types';
 import { mockOrders } from '@/data/mockData';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -9,9 +9,10 @@ interface StoreContextType {
   selectedProduct: Product | null;
   setSelectedProduct: (product: Product | null) => void;
   cart: CartItem[];
-  addToCart: (product: Product, variant?: Product['variants'][0], bundleId?: string, bundleTitle?: string) => void;
-  removeFromCart: (productId: string, variantId?: string) => void;
-  updateCartQuantity: (productId: string, quantity: number, variantId?: string) => void;
+  addToCart: (product: Product, variant?: Product['variants'][0]) => void;
+  addBundleToCart: (bundle: Bundle, products: Product[]) => void;
+  removeFromCart: (productId: string, variantId?: string, bundleInstanceId?: string) => void;
+  updateCartQuantity: (productId: string, quantity: number, variantId?: string, bundleInstanceId?: string) => void;
   clearCart: () => void;
   orders: Order[];
   setOrders: React.Dispatch<React.SetStateAction<Order[]>>;
@@ -107,21 +108,17 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
   const [deliveryPrices, setDeliveryPrices] = useState<Record<string, number>>(IRAQI_PROVINCES);
   const [searchQuery, setSearchQuery] = useState('');
 
-  const addToCart = (product: Product, variant?: Product['variants'][0], bundleId?: string, bundleTitle?: string) => {
+  const addToCart = (product: Product, variant?: Product['variants'][0]) => {
     setCart((prev) => {
-      // Bundle items are always added as new lines (don't merge with existing or other bundles)
-      if (bundleId) {
-        return [...prev, { product, quantity: 1, selectedVariant: variant, bundleId, bundleTitle }];
-      }
       const existing = prev.find(
         (item) =>
           item.product.id === product.id &&
           item.selectedVariant?.id === variant?.id &&
-          !item.bundleId
+          !item.bundleInstanceId
       );
       if (existing) {
         return prev.map((item) =>
-          item.product.id === product.id && item.selectedVariant?.id === variant?.id && !item.bundleId
+          item.product.id === product.id && item.selectedVariant?.id === variant?.id && !item.bundleInstanceId
             ? { ...item, quantity: item.quantity + 1 }
             : item
         );
@@ -130,24 +127,67 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
     });
   };
 
-  const removeFromCart = (productId: string, variantId?: string) => {
-    setCart((prev) => prev.filter(
-      (item) => !(item.product.id === productId && item.selectedVariant?.id === variantId)
-    ));
+  const addBundleToCart = (bundle: Bundle, productsInBundle: Product[]) => {
+    if (!productsInBundle || productsInBundle.length < 2) return;
+    const instanceId = `bi_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    const items: CartItem[] = productsInBundle.map((p) => ({
+      product: p,
+      quantity: 1,
+      bundleId: bundle.id,
+      bundleInstanceId: instanceId,
+      bundleTitle: bundle.title,
+      bundlePrice: bundle.bundlePrice,
+      bundleProductIds: bundle.productIds,
+    }));
+    setCart((prev) => [...prev, ...items]);
   };
 
-  const updateCartQuantity = (productId: string, quantity: number, variantId?: string) => {
+  // Strip bundle metadata from all items sharing the given instanceId
+  const dissociateBundle = (items: CartItem[], instanceId: string): CartItem[] =>
+    items.map((it) =>
+      it.bundleInstanceId === instanceId
+        ? { ...it, bundleId: undefined, bundleInstanceId: undefined, bundleTitle: undefined, bundlePrice: undefined, bundleProductIds: undefined }
+        : it
+    );
+
+  const removeFromCart = (productId: string, variantId?: string, bundleInstanceId?: string) => {
+    setCart((prev) => {
+      const targetIdx = prev.findIndex(
+        (it) =>
+          it.product.id === productId &&
+          it.selectedVariant?.id === variantId &&
+          it.bundleInstanceId === bundleInstanceId
+      );
+      if (targetIdx === -1) return prev;
+      const target = prev[targetIdx];
+      let next = prev;
+      if (target.bundleInstanceId) {
+        next = dissociateBundle(next, target.bundleInstanceId);
+      }
+      return next.filter((_, i) => i !== targetIdx);
+    });
+  };
+
+  const updateCartQuantity = (productId: string, quantity: number, variantId?: string, bundleInstanceId?: string) => {
     if (quantity <= 0) {
-      removeFromCart(productId, variantId);
+      removeFromCart(productId, variantId, bundleInstanceId);
       return;
     }
-    setCart((prev) =>
-      prev.map((item) =>
-        item.product.id === productId && item.selectedVariant?.id === variantId
-          ? { ...item, quantity }
-          : item
-      )
-    );
+    setCart((prev) => {
+      const targetIdx = prev.findIndex(
+        (it) =>
+          it.product.id === productId &&
+          it.selectedVariant?.id === variantId &&
+          it.bundleInstanceId === bundleInstanceId
+      );
+      if (targetIdx === -1) return prev;
+      const target = prev[targetIdx];
+      let next = prev;
+      if (target.bundleInstanceId) {
+        next = dissociateBundle(next, target.bundleInstanceId);
+      }
+      return next.map((it, i) => (i === targetIdx ? { ...it, quantity } : it));
+    });
   };
 
   const clearCart = () => setCart([]);
@@ -262,6 +302,7 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
         setSelectedProduct,
         cart,
         addToCart,
+        addBundleToCart,
         removeFromCart,
         updateCartQuantity,
         clearCart,

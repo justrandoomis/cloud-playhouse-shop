@@ -9,7 +9,7 @@ interface StoreContextType {
   selectedProduct: Product | null;
   setSelectedProduct: (product: Product | null) => void;
   cart: CartItem[];
-  addToCart: (product: Product, variant?: Product['variants'][0]) => void;
+  addToCart: (product: Product, variant?: Product['variants'][0], bundleId?: string, bundleTitle?: string) => void;
   removeFromCart: (productId: string, variantId?: string) => void;
   updateCartQuantity: (productId: string, quantity: number, variantId?: string) => void;
   clearCart: () => void;

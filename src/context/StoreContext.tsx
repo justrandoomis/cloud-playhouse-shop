@@ -9,9 +9,10 @@ interface StoreContextType {
   selectedProduct: Product | null;
   setSelectedProduct: (product: Product | null) => void;
   cart: CartItem[];
-  addToCart: (product: Product, variant?: Product['variants'][0], bundleId?: string, bundleTitle?: string) => void;
-  removeFromCart: (productId: string, variantId?: string) => void;
-  updateCartQuantity: (productId: string, quantity: number, variantId?: string) => void;
+  addToCart: (product: Product, variant?: Product['variants'][0]) => void;
+  addBundleToCart: (bundle: Bundle, products: Product[]) => void;
+  removeFromCart: (productId: string, variantId?: string, bundleInstanceId?: string) => void;
+  updateCartQuantity: (productId: string, quantity: number, variantId?: string, bundleInstanceId?: string) => void;
   clearCart: () => void;
   orders: Order[];
   setOrders: React.Dispatch<React.SetStateAction<Order[]>>;

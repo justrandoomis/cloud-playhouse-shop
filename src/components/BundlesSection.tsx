@@ -65,7 +65,7 @@ const BundleCard = ({ bundle, products, onAdd }: { bundle: Bundle; products: Pro
 
 const BundlesSection = ({ products }: BundlesSectionProps) => {
   const { bundles, loading } = useBundles(false);
-  const { addToCart, setIsCartOpen } = useStore();
+  const { addToCart } = useStore();
   const { user } = useAuth();
   const { toast } = useToast();
   const [showLogin, setShowLogin] = useState(false);

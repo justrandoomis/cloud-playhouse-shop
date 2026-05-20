@@ -204,6 +204,7 @@ export const useAdminOrders = () => {
       totalCost?: number;
       notes?: string;
       items?: CartItem[];
+      extraCosts?: OrderExtraCost[];
     }
   ) => {
     try {
@@ -217,6 +218,7 @@ export const useAdminOrders = () => {
       if (updates.totalCost !== undefined) updateData.total_cost = updates.totalCost;
       if (updates.notes !== undefined) updateData.notes = updates.notes;
       if (updates.items !== undefined) updateData.items = updates.items;
+      if (updates.extraCosts !== undefined) updateData.extra_costs = updates.extraCosts;
 
       const { error: updateError } = await supabase
         .from('orders')

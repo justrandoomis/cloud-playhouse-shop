@@ -59,6 +59,42 @@ export type Database = {
         }
         Relationships: []
       }
+      bundles: {
+        Row: {
+          bundle_price: number
+          created_at: string
+          id: string
+          image_url: string
+          is_active: boolean
+          product_ids: string[]
+          sort_order: number
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          bundle_price?: number
+          created_at?: string
+          id?: string
+          image_url: string
+          is_active?: boolean
+          product_ids?: string[]
+          sort_order?: number
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          bundle_price?: number
+          created_at?: string
+          id?: string
+          image_url?: string
+          is_active?: boolean
+          product_ids?: string[]
+          sort_order?: number
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       categories: {
         Row: {
           created_at: string

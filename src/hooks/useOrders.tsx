@@ -17,6 +17,7 @@ const mapDbOrderToOrder = (dbOrder: any): Order => ({
   status: dbOrder.status as OrderStatus,
   totalPrice: Number(dbOrder.total_price),
   totalCost: Number(dbOrder.total_cost),
+  extraCosts: Array.isArray(dbOrder.extra_costs) ? dbOrder.extra_costs : [],
   createdAt: new Date(dbOrder.created_at),
   updatedAt: new Date(dbOrder.updated_at),
 });

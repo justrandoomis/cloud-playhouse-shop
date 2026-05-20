@@ -1,18 +1,23 @@
 import { useMemo, useState } from 'react';
-import { Package2, ShoppingBag } from 'lucide-react';
+import { Package2 } from 'lucide-react';
 import { Bundle, Product } from '@/types';
 import { useBundles } from '@/hooks/useBundles';
-import { useStore } from '@/context/StoreContext';
-import { useAuth } from '@/hooks/useAuth';
-import { useToast } from '@/hooks/use-toast';
-import { useLanguage } from '@/context/LanguageContext';
 import LoginRequiredAlert from '@/components/LoginRequiredAlert';
+import BundleSheet from '@/components/BundleSheet';
 
 interface BundlesSectionProps {
   products: Product[];
 }
 
-const BundleCard = ({ bundle, products, onAdd }: { bundle: Bundle; products: Product[]; onAdd: () => void }) => {
+const BundleCard = ({
+  bundle,
+  products,
+  onOpen,
+}: {
+  bundle: Bundle;
+  products: Product[];
+  onOpen: () => void;
+}) => {
   const items = bundle.productIds
     .map(id => products.find(p => p.id === id))
     .filter(Boolean) as Product[];
@@ -20,21 +25,24 @@ const BundleCard = ({ bundle, products, onAdd }: { bundle: Bundle; products: Pro
   const originalTotal = items.reduce((s, p) => s + (p.price || 0), 0);
   const savings = Math.max(0, originalTotal - bundle.bundlePrice);
   const savingsPct = originalTotal > 0 ? Math.round((savings / originalTotal) * 100) : 0;
-  const disabled = items.length < 2;
+
+  // Out of stock if any product missing, or any has stock=0
+  const anyMissing = items.length < bundle.productIds.length || items.length < 2;
+  const anyOut = items.some(p => typeof p.stock === 'number' && p.stock <= 0);
+  const isOutOfStock = anyMissing || anyOut;
 
   return (
     <div className="snap-start shrink-0 w-[160px] sm:w-[170px]">
       <button
         type="button"
-        onClick={onAdd}
-        disabled={disabled}
-        className="w-full text-right group disabled:opacity-50"
+        onClick={onOpen}
+        className="w-full text-right group"
       >
         <div className="aspect-square overflow-hidden rounded-2xl bg-muted relative border-2 border-primary/20 group-hover:border-primary/50 transition-all shadow-md">
           <img
             src={bundle.imageUrl || '/logo.png'}
             alt={bundle.title}
-            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+            className={`w-full h-full object-cover transition-transform duration-300 group-hover:scale-105 ${isOutOfStock ? 'grayscale opacity-60' : ''}`}
             loading="lazy"
             onError={(e) => { (e.currentTarget as HTMLImageElement).src = '/logo.png'; }}
           />
@@ -42,9 +50,16 @@ const BundleCard = ({ bundle, products, onAdd }: { bundle: Bundle; products: Pro
             <Package2 size={10} />
             {bundle.productIds.length}
           </div>
-          {savingsPct > 0 && (
+          {!isOutOfStock && savingsPct > 0 && (
             <div className="absolute top-1.5 left-1.5 bg-destructive text-destructive-foreground text-[10px] font-bold px-2 py-0.5 rounded-full">
               -{savingsPct}%
+            </div>
+          )}
+          {isOutOfStock && (
+            <div className="absolute inset-0 flex items-center justify-center bg-black/40">
+              <span className="bg-destructive text-destructive-foreground text-[10px] font-bold px-3 py-1 rounded-full">
+                نفد المخزون
+              </span>
             </div>
           )}
           <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-2">
@@ -65,9 +80,7 @@ const BundleCard = ({ bundle, products, onAdd }: { bundle: Bundle; products: Pro
 
 const BundlesSection = ({ products }: BundlesSectionProps) => {
   const { bundles, loading } = useBundles(false);
-  const { addBundleToCart } = useStore();
-  const { user } = useAuth();
-  const { toast } = useToast();
+  const [selectedBundle, setSelectedBundle] = useState<Bundle | null>(null);
   const [showLogin, setShowLogin] = useState(false);
 
   const visible = useMemo(
@@ -76,22 +89,6 @@ const BundlesSection = ({ products }: BundlesSectionProps) => {
   );
 
   if (loading || visible.length === 0) return null;
-
-  const handleAdd = (bundle: Bundle) => {
-    if (!user) { setShowLogin(true); return; }
-    const items = bundle.productIds
-      .map(id => products.find(p => p.id === id))
-      .filter(Boolean) as Product[];
-    if (items.length < 2) {
-      toast({ title: 'هذا البندل غير متوفر', variant: 'destructive' });
-      return;
-    }
-
-    addBundleToCart(bundle, items);
-
-    if (navigator.vibrate) navigator.vibrate(15);
-    toast({ title: '🎁 تم إضافة البندل للسلة', description: bundle.title });
-  };
 
   return (
     <>
@@ -103,10 +100,23 @@ const BundlesSection = ({ products }: BundlesSectionProps) => {
         </div>
         <div className="flex gap-3 overflow-x-auto snap-x snap-mandatory pb-2 -mx-2 px-2 scrollbar-hide">
           {visible.map(b => (
-            <BundleCard key={b.id} bundle={b} products={products} onAdd={() => handleAdd(b)} />
+            <BundleCard
+              key={b.id}
+              bundle={b}
+              products={products}
+              onOpen={() => setSelectedBundle(b)}
+            />
           ))}
         </div>
       </section>
+
+      <BundleSheet
+        bundle={selectedBundle}
+        products={products}
+        isOpen={!!selectedBundle}
+        onClose={() => setSelectedBundle(null)}
+      />
+
       <LoginRequiredAlert open={showLogin} onOpenChange={setShowLogin} productId="" />
     </>
   );

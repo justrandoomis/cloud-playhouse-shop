@@ -126,6 +126,8 @@ const Index = () => {
           onViewDetails={handleViewDetails}
         />
 
+        <BundlesSection products={products} />
+
         <section style={{ minHeight: productsLoading ? '100vh' : undefined }}>
           <div className="flex items-center gap-2 mb-6">
             <Cloud size={24} className="text-primary fill-primary/20" />

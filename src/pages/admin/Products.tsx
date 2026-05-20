@@ -68,6 +68,7 @@ const Products = () => {
   const { translateProductFields, translating } = useTranslation();
   const [searchQuery, setSearchQuery] = useState('');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [bundlesOpen, setBundlesOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
   

@@ -856,7 +856,132 @@ const Reports = () => {
             );
           })()}
         </TabsContent>
+
+        <TabsContent value="expenses" className="mt-6">
+          <div className="flex items-center justify-between mb-4 flex-wrap gap-3">
+            <div className="flex items-center gap-3">
+              <PlanetIcon hue={20} size={44}>
+                <Megaphone size={18} />
+              </PlanetIcon>
+              <div>
+                <p className="font-bold text-foreground">المصاريف العامة للفترة</p>
+                <p className="text-xs text-muted-foreground">
+                  {stats.periodExpensesList.length} مصروف · المجموع: -{stats.periodExpensesTotal.toLocaleString()} د.ع
+                </p>
+              </div>
+            </div>
+            <Button onClick={() => setExpenseDialogOpen(true)} className="gap-2" style={{ borderRadius: '15px' }}>
+              <Plus size={16} /> إضافة مصروف
+            </Button>
+          </div>
+
+          {stats.periodExpensesList.length === 0 ? (
+            <p className="text-center text-muted-foreground py-6">لا توجد مصاريف في هذه الفترة</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow className="bg-secondary/40">
+                    <TableHead className="text-right">التاريخ</TableHead>
+                    <TableHead className="text-right">الفئة</TableHead>
+                    <TableHead className="text-right">الوصف</TableHead>
+                    <TableHead className="text-right">المبلغ</TableHead>
+                    <TableHead></TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {stats.periodExpensesList.map((e) => (
+                    <TableRow key={e.id}>
+                      <TableCell className="text-xs whitespace-nowrap">{e.expenseDate}</TableCell>
+                      <TableCell className="text-xs">{CATEGORY_LABELS[e.category]}</TableCell>
+                      <TableCell className="text-xs">{e.description || '-'}</TableCell>
+                      <TableCell className="text-warning font-semibold">-{e.amount.toLocaleString()}</TableCell>
+                      <TableCell>
+                        <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => deleteExpense(e.id)}>
+                          <Trash2 size={14} />
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                  <TableRow className="bg-primary/5 font-bold border-t-2 border-primary/20">
+                    <TableCell colSpan={3} className="text-right">الإجمالي</TableCell>
+                    <TableCell className="text-warning">-{stats.periodExpensesTotal.toLocaleString()}</TableCell>
+                    <TableCell></TableCell>
+                  </TableRow>
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </TabsContent>
       </Tabs>
+
+      {/* Per-order extra costs dialog */}
+      {extraCostsOrderId && (() => {
+        const ord = orders.find(o => o.id === extraCostsOrderId);
+        return (
+          <OrderExtraCostsDialog
+            open={!!extraCostsOrderId}
+            onOpenChange={(v) => !v && setExtraCostsOrderId(null)}
+            orderId={extraCostsOrderId}
+            initial={ord?.extraCosts || []}
+            onSave={async (id, items) => updateOrderDetails(id, { extraCosts: items })}
+          />
+        );
+      })()}
+
+      {/* Add general expense dialog */}
+      <Dialog open={expenseDialogOpen} onOpenChange={setExpenseDialogOpen}>
+        <DialogContent className="max-w-md" style={{ borderRadius: '24px' }}>
+          <DialogHeader>
+            <DialogTitle>إضافة مصروف عام</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3">
+            <div>
+              <Label>التاريخ</Label>
+              <Input type="date" value={newExpense.date} onChange={(e) => setNewExpense(s => ({ ...s, date: e.target.value }))} style={{ borderRadius: '12px' }} />
+            </div>
+            <div>
+              <Label>الفئة</Label>
+              <Select value={newExpense.category} onValueChange={(v) => setNewExpense(s => ({ ...s, category: v as ExpenseCategory }))}>
+                <SelectTrigger style={{ borderRadius: '12px' }}><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="promotion">ترويج</SelectItem>
+                  <SelectItem value="ads">إعلانات</SelectItem>
+                  <SelectItem value="other">أخرى</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label>الوصف</Label>
+              <Input maxLength={200} placeholder="وصف اختياري" value={newExpense.description} onChange={(e) => setNewExpense(s => ({ ...s, description: e.target.value }))} style={{ borderRadius: '12px' }} />
+            </div>
+            <div>
+              <Label>المبلغ (د.ع)</Label>
+              <Input type="number" min={0} value={newExpense.amount} onChange={(e) => setNewExpense(s => ({ ...s, amount: e.target.value }))} style={{ borderRadius: '12px' }} />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setExpenseDialogOpen(false)} style={{ borderRadius: '14px' }}>إلغاء</Button>
+            <Button
+              style={{ borderRadius: '14px' }}
+              onClick={async () => {
+                const amt = Number(newExpense.amount);
+                if (!amt || amt <= 0) { toast({ title: 'أدخل مبلغاً صحيحاً', variant: 'destructive' }); return; }
+                const ok = await addExpense({
+                  expenseDate: newExpense.date,
+                  category: newExpense.category,
+                  description: newExpense.description,
+                  amount: amt,
+                });
+                if (ok) {
+                  setExpenseDialogOpen(false);
+                  setNewExpense({ date: new Date().toISOString().slice(0, 10), category: 'promotion', description: '', amount: '' });
+                }
+              }}
+            >حفظ</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

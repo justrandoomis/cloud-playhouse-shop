@@ -49,6 +49,12 @@ export interface DeliveryAddress {
   isDefault: boolean;
 }
 
+export interface OrderExtraCost {
+  id: string;
+  label: string;
+  amount: number;
+}
+
 export interface Order {
   id: string;
   items: CartItem[];
@@ -61,6 +67,7 @@ export interface Order {
   status: OrderStatus;
   totalPrice: number;
   totalCost: number;
+  extraCosts: OrderExtraCost[];
   createdAt: Date;
   updatedAt: Date;
 }

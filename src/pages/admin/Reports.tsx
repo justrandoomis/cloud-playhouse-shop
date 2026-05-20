@@ -643,110 +643,128 @@ const Reports = () => {
       </Card>
         </TabsContent>
 
-        <TabsContent value="details" className="mt-6">
+        <TabsContent value="details" className="mt-6 -mx-3 sm:-mx-4 md:-mx-6">
           {(() => {
             const totalPages = Math.max(1, Math.ceil(stats.orderBreakdown.length / PAGE_SIZE));
             const currentPage = Math.min(detailsPage, totalPages);
             const startIdx = (currentPage - 1) * PAGE_SIZE;
             const pageItems = stats.orderBreakdown.slice(startIdx, startIdx + PAGE_SIZE);
 
-            return (
-              <Card className="border-primary/20" style={{ borderRadius: '25px' }}>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-3">
-                    <PlanetIcon hue={195} size={44}>
-                      <FileText size={18} />
-                    </PlanetIcon>
-                    <div>
-                      <p className="font-bold text-foreground">تفاصيل الطلبات (داخلي)</p>
-                      <p className="text-xs text-muted-foreground font-normal">
-                        {stats.orderBreakdown.length} طلب موصول · المجموع · التوصيل · التكلفة · الربح الصافي
-                      </p>
-                    </div>
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  {stats.orderBreakdown.length === 0 ? (
-                    <p className="text-center text-muted-foreground py-6">لا توجد طلبات موصولة في هذه الفترة</p>
-                  ) : (
-                    <>
-                      <div className="overflow-x-auto rounded-2xl border border-border">
-                        <Table>
-                          <TableHeader>
-                            <TableRow className="bg-secondary/40">
-                              <TableHead className="text-right">الطلب</TableHead>
-                              <TableHead className="text-right">التاريخ</TableHead>
-                              <TableHead className="text-right">الزبون</TableHead>
-                              <TableHead className="text-right">المجموع الكلي</TableHead>
-                              <TableHead className="text-right">التوصيل</TableHead>
-                              <TableHead className="text-right">خصم التوصيل</TableHead>
-                              <TableHead className="text-right">التكلفة</TableHead>
-                              <TableHead className="text-right">الربح الصافي</TableHead>
-                            </TableRow>
-                          </TableHeader>
-                          <TableBody>
-                            {pageItems.map((o) => (
-                              <TableRow key={o.id}>
-                                <TableCell className="font-mono text-xs">{o.id}</TableCell>
-                                <TableCell className="text-xs whitespace-nowrap">
-                                  {format(new Date(o.createdAt), 'dd/MM/yyyy', { locale: ar })}
-                                </TableCell>
-                                <TableCell className="text-xs">
-                                  <div>{o.customerName}</div>
-                                  <div className="text-muted-foreground">{o.province}</div>
-                                </TableCell>
-                                <TableCell className="font-semibold">{o.totalPrice.toLocaleString()}</TableCell>
-                                <TableCell className="text-accent">{o.deliveryPrice.toLocaleString()}</TableCell>
-                                <TableCell className={o.deliveryLoss > 0 ? 'text-warning' : 'text-muted-foreground'}>
-                                  {o.deliveryLoss > 0 ? `-${o.deliveryLoss.toLocaleString()}` : '0'}
-                                </TableCell>
-                                <TableCell className="text-destructive">{o.totalCost.toLocaleString()}</TableCell>
-                                <TableCell className={o.profit >= 0 ? 'text-success font-bold' : 'text-destructive font-bold'}>
-                                  {o.profit.toLocaleString()}
-                                </TableCell>
-                              </TableRow>
-                            ))}
-                            <TableRow className="bg-primary/5 font-bold">
-                              <TableCell colSpan={3} className="text-right">إجمالي الفترة</TableCell>
-                              <TableCell>{stats.orderBreakdown.reduce((s, o) => s + o.totalPrice, 0).toLocaleString()}</TableCell>
-                              <TableCell className="text-accent">{stats.deliveryCost.toLocaleString()}</TableCell>
-                              <TableCell className="text-warning">-{stats.deliveryDiscountLoss.toLocaleString()}</TableCell>
-                              <TableCell className="text-destructive">{stats.cost.toLocaleString()}</TableCell>
-                              <TableCell className="text-success">{stats.netProfit.toLocaleString()}</TableCell>
-                            </TableRow>
-                          </TableBody>
-                        </Table>
-                      </div>
+            const handleSave = async (orderId: string, field: 'totalPrice' | 'deliveryPrice' | 'totalCost', value: number) => {
+              const ok = await updateOrderDetails(orderId, { [field]: value } as any);
+              if (ok) toast({ title: 'تم الحفظ', description: 'تم تحديث القيمة بنجاح' });
+              return ok;
+            };
 
-                      <div className="flex items-center justify-between mt-4 flex-wrap gap-3">
-                        <p className="text-sm text-muted-foreground">
-                          صفحة {currentPage} من {totalPages} · عرض {pageItems.length} من {stats.orderBreakdown.length} طلب
-                        </p>
-                        <div className="flex items-center gap-2">
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => setDetailsPage(p => Math.max(1, p - 1))}
-                            disabled={currentPage <= 1}
-                            style={{ borderRadius: '15px' }}
-                          >
-                            السابق
-                          </Button>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => setDetailsPage(p => Math.min(totalPages, p + 1))}
-                            disabled={currentPage >= totalPages}
-                            style={{ borderRadius: '15px' }}
-                          >
-                            التالي
-                          </Button>
-                        </div>
+            return (
+              <div className="px-2 sm:px-3 md:px-4">
+                <div className="flex items-center gap-3 mb-4">
+                  <PlanetIcon hue={195} size={44}>
+                    <FileText size={18} />
+                  </PlanetIcon>
+                  <div>
+                    <p className="font-bold text-foreground">تفاصيل الطلبات (داخلي)</p>
+                    <p className="text-xs text-muted-foreground">
+                      {stats.orderBreakdown.length} طلب موصول · اضغط أي رقم لتعديله
+                    </p>
+                  </div>
+                </div>
+
+                {stats.orderBreakdown.length === 0 ? (
+                  <p className="text-center text-muted-foreground py-6">لا توجد طلبات موصولة في هذه الفترة</p>
+                ) : (
+                  <>
+                    <div className="overflow-x-auto">
+                      <Table>
+                        <TableHeader>
+                          <TableRow className="bg-secondary/40 border-b border-border">
+                            <TableHead className="text-right">الطلب</TableHead>
+                            <TableHead className="text-right">التاريخ</TableHead>
+                            <TableHead className="text-right">الزبون</TableHead>
+                            <TableHead className="text-right">المجموع الكلي</TableHead>
+                            <TableHead className="text-right">التوصيل</TableHead>
+                            <TableHead className="text-right">خصم التوصيل</TableHead>
+                            <TableHead className="text-right">التكلفة</TableHead>
+                            <TableHead className="text-right">الربح الصافي</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {pageItems.map((o) => (
+                            <TableRow key={o.id}>
+                              <TableCell className="font-mono text-xs">{o.id}</TableCell>
+                              <TableCell className="text-xs whitespace-nowrap">
+                                {format(new Date(o.createdAt), 'dd/MM/yyyy', { locale: ar })}
+                              </TableCell>
+                              <TableCell className="text-xs">
+                                <div>{o.customerName}</div>
+                                <div className="text-muted-foreground">{o.province}</div>
+                              </TableCell>
+                              <TableCell className="font-semibold">
+                                <EditableNumber
+                                  value={o.totalPrice}
+                                  onSave={(v) => handleSave(o.id, 'totalPrice', v)}
+                                />
+                              </TableCell>
+                              <TableCell className="text-accent">
+                                <EditableNumber
+                                  value={o.deliveryPrice}
+                                  onSave={(v) => handleSave(o.id, 'deliveryPrice', v)}
+                                />
+                              </TableCell>
+                              <TableCell className={o.deliveryLoss > 0 ? 'text-warning' : 'text-muted-foreground'}>
+                                {o.deliveryLoss > 0 ? `-${o.deliveryLoss.toLocaleString()}` : '0'}
+                              </TableCell>
+                              <TableCell className="text-destructive">
+                                <EditableNumber
+                                  value={o.totalCost}
+                                  onSave={(v) => handleSave(o.id, 'totalCost', v)}
+                                />
+                              </TableCell>
+                              <TableCell className={o.profit >= 0 ? 'text-success font-bold' : 'text-destructive font-bold'}>
+                                {o.profit.toLocaleString()}
+                              </TableCell>
+                            </TableRow>
+                          ))}
+                          <TableRow className="bg-primary/5 font-bold border-t-2 border-primary/20">
+                            <TableCell colSpan={3} className="text-right">إجمالي الفترة</TableCell>
+                            <TableCell>{stats.orderBreakdown.reduce((s, o) => s + o.totalPrice, 0).toLocaleString()}</TableCell>
+                            <TableCell className="text-accent">{stats.deliveryCost.toLocaleString()}</TableCell>
+                            <TableCell className="text-warning">-{stats.deliveryDiscountLoss.toLocaleString()}</TableCell>
+                            <TableCell className="text-destructive">{stats.cost.toLocaleString()}</TableCell>
+                            <TableCell className="text-success">{stats.netProfit.toLocaleString()}</TableCell>
+                          </TableRow>
+                        </TableBody>
+                      </Table>
+                    </div>
+
+                    <div className="flex items-center justify-between mt-4 flex-wrap gap-3 px-2">
+                      <p className="text-sm text-muted-foreground">
+                        صفحة {currentPage} من {totalPages} · عرض {pageItems.length} من {stats.orderBreakdown.length} طلب
+                      </p>
+                      <div className="flex items-center gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setDetailsPage(p => Math.max(1, p - 1))}
+                          disabled={currentPage <= 1}
+                          style={{ borderRadius: '15px' }}
+                        >
+                          السابق
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setDetailsPage(p => Math.min(totalPages, p + 1))}
+                          disabled={currentPage >= totalPages}
+                          style={{ borderRadius: '15px' }}
+                        >
+                          التالي
+                        </Button>
                       </div>
-                    </>
-                  )}
-                </CardContent>
-              </Card>
+                    </div>
+                  </>
+                )}
+              </div>
             );
           })()}
         </TabsContent>

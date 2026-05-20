@@ -51,6 +51,7 @@ import { useTranslation } from '@/hooks/useTranslation';
 import { Product, ProductVariant } from '@/types';
 import ImageUploader from '@/components/ImageUploader';
 import VariantImageUploader from '@/components/VariantImageUploader';
+import BundlesManager from '@/components/admin/BundlesManager';
 import VideoUploader from '@/components/VideoUploader';
 import { Switch } from '@/components/ui/switch';
 

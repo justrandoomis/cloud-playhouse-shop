@@ -86,6 +86,74 @@ import { ar } from 'date-fns/locale';
 
 type PeriodType = 'daily' | 'monthly' | 'yearly' | 'custom';
 
+type EditableNumberProps = {
+  value: number;
+  onSave: (v: number) => Promise<boolean | void>;
+  className?: string;
+  prefix?: string;
+};
+const EditableNumber = ({ value, onSave, className, prefix }: EditableNumberProps) => {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState<string>(String(value));
+  const [saving, setSaving] = useState(false);
+
+  const start = () => {
+    setDraft(String(value));
+    setEditing(true);
+  };
+  const cancel = () => setEditing(false);
+  const save = async () => {
+    const num = Number(draft.replace(/,/g, ''));
+    if (Number.isNaN(num) || num < 0) {
+      toast({ title: 'قيمة غير صالحة', variant: 'destructive' });
+      return;
+    }
+    setSaving(true);
+    try {
+      const ok = await onSave(num);
+      if (ok !== false) setEditing(false);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (editing) {
+    return (
+      <div className="flex items-center gap-1 min-w-[140px]">
+        <Input
+          autoFocus
+          type="number"
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') save();
+            if (e.key === 'Escape') cancel();
+          }}
+          className="h-8 px-2 text-sm"
+          style={{ borderRadius: '10px' }}
+        />
+        <Button size="icon" variant="ghost" className="h-7 w-7 text-success" onClick={save} disabled={saving}>
+          {saving ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />}
+        </Button>
+        <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive" onClick={cancel} disabled={saving}>
+          <X size={14} />
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={start}
+      className={`group inline-flex items-center gap-1.5 hover:bg-secondary/60 px-2 py-1 rounded-lg transition-colors ${className || ''}`}
+    >
+      <span>{prefix}{value.toLocaleString()}</span>
+      <Pencil size={12} className="opacity-40 group-hover:opacity-100 transition-opacity" />
+    </button>
+  );
+};
+
 const Reports = () => {
   const { orders, loading, updateOrderDetails } = useAdminOrders();
   const { deliveryPrices } = useDeliveryPrices();

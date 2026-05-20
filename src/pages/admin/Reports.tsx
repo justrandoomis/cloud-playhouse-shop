@@ -253,7 +253,22 @@ const Reports = () => {
     const cost = deliveredOrders.reduce((sum, o) => sum + o.totalCost, 0);
     const deliveryCost = deliveredOrders.reduce((sum, o) => sum + o.deliveryPrice, 0);
     const deliveryDiscountLoss = calcDeliveryLoss(deliveredOrders);
-    const netProfit = revenue - cost - deliveryDiscountLoss;
+
+    const sumExtra = (arr: OrderExtraCost[] | undefined) =>
+      (arr || []).reduce((s, it) => s + (Number(it.amount) || 0), 0);
+
+    const extraOrderCostsTotal = deliveredOrders.reduce((s, o) => s + sumExtra(o.extraCosts), 0);
+
+    // Period expenses inside selected range
+    const periodExpensesList = expenses.filter(e => {
+      const d = new Date(e.expenseDate + 'T00:00:00');
+      return (isAfter(d, startDate) || format(d, 'yyyy-MM-dd') === format(startDate, 'yyyy-MM-dd')) &&
+             (isBefore(d, endDate) || format(d, 'yyyy-MM-dd') === format(endDate, 'yyyy-MM-dd'));
+    });
+    const periodExpensesTotal = periodExpensesList.reduce((s, e) => s + e.amount, 0);
+    const promotionCostsTotal = extraOrderCostsTotal + periodExpensesTotal;
+
+    const netProfit = revenue - cost - deliveryDiscountLoss - promotionCostsTotal;
 
     const cancelledRevenue = cancelledOrders.reduce((sum, o) => sum + o.totalPrice, 0);
     const returnedRevenue = returnedOrders.reduce((sum, o) => sum + o.totalPrice, 0);
@@ -264,7 +279,8 @@ const Reports = () => {
         const base = baseDeliveryByProvince.get(o.province);
         const deliveryLoss = base !== undefined ? Math.max(0, base - (o.deliveryPrice || 0)) : 0;
         const itemsRevenue = o.totalPrice - o.deliveryPrice;
-        const profit = itemsRevenue - o.totalCost - deliveryLoss;
+        const extras = sumExtra(o.extraCosts);
+        const profit = itemsRevenue - o.totalCost - deliveryLoss - extras;
         return {
           id: o.id,
           createdAt: o.createdAt,
@@ -274,6 +290,8 @@ const Reports = () => {
           deliveryPrice: o.deliveryPrice,
           deliveryLoss,
           totalCost: o.totalCost,
+          extraCosts: o.extraCosts || [],
+          extraCostsTotal: extras,
           profit,
         };
       })
@@ -282,6 +300,8 @@ const Reports = () => {
     return {
       periodLabel,
       dateRange,
+      startDate,
+      endDate,
       totalOrders: periodOrders.length,
       deliveredCount: deliveredOrders.length,
       cancelledCount: cancelledOrders.length,
@@ -290,13 +310,18 @@ const Reports = () => {
       cost,
       deliveryCost,
       deliveryDiscountLoss,
+      extraOrderCostsTotal,
+      periodExpensesTotal,
+      periodExpensesList,
+      promotionCostsTotal,
       netProfit,
       cancelledRevenue,
       returnedRevenue,
       profitMargin: revenue > 0 ? ((netProfit / revenue) * 100).toFixed(1) : 0,
       orderBreakdown,
     };
-  }, [orders, selectedPeriod, customStartDate, customEndDate, baseDeliveryByProvince]);
+  }, [orders, expenses, selectedPeriod, customStartDate, customEndDate, baseDeliveryByProvince]);
+
 
   const getHistoricalData = useMemo(() => {
     const data: { label: string; date: string; revenue: number; profit: number; orders: number }[] = [];

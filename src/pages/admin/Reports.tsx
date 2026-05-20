@@ -370,18 +370,29 @@ const Reports = () => {
       const revenue = deliveredOrders.reduce((sum, o) => sum + o.totalPrice - o.deliveryPrice, 0);
       const cost = deliveredOrders.reduce((sum, o) => sum + o.totalCost, 0);
       const deliveryLoss = calcDeliveryLoss(deliveredOrders);
+      const extras = deliveredOrders.reduce(
+        (s, o) => s + (o.extraCosts || []).reduce((x, c) => x + (Number(c.amount) || 0), 0),
+        0
+      );
+      const periodExp = expenses
+        .filter(e => {
+          const d = new Date(e.expenseDate + 'T00:00:00');
+          return (isAfter(d, startDate) || format(d, 'yyyy-MM-dd') === format(startDate, 'yyyy-MM-dd')) &&
+                 isBefore(d, endDate);
+        })
+        .reduce((s, e) => s + e.amount, 0);
 
       data.push({
         label,
         date,
         revenue,
-        profit: revenue - cost - deliveryLoss,
+        profit: revenue - cost - deliveryLoss - extras - periodExp,
         orders: periodOrders.length,
       });
     }
 
     return data;
-  }, [orders, selectedPeriod, baseDeliveryByProvince]);
+  }, [orders, expenses, selectedPeriod, baseDeliveryByProvince]);
 
   const maxRevenue = Math.max(...getHistoricalData.map(d => d.revenue), 1);
 

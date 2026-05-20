@@ -65,7 +65,7 @@ const BundleCard = ({ bundle, products, onAdd }: { bundle: Bundle; products: Pro
 
 const BundlesSection = ({ products }: BundlesSectionProps) => {
   const { bundles, loading } = useBundles(false);
-  const { addToCart } = useStore();
+  const { addBundleToCart } = useStore();
   const { user } = useAuth();
   const { toast } = useToast();
   const [showLogin, setShowLogin] = useState(false);
@@ -87,24 +87,10 @@ const BundlesSection = ({ products }: BundlesSectionProps) => {
       return;
     }
 
-    // Distribute bundle price proportionally based on original prices
-    const originalTotal = items.reduce((s, p) => s + (p.price || 1), 0);
-    let allocated = 0;
-    items.forEach((p, idx) => {
-      let share: number;
-      if (idx === items.length - 1) {
-        share = bundle.bundlePrice - allocated; // last gets remainder
-      } else {
-        share = Math.round(bundle.bundlePrice * ((p.price || 1) / originalTotal));
-        allocated += share;
-      }
-      const clonedProduct: Product = { ...p, price: share };
-      addToCart(clonedProduct, undefined, bundle.id, bundle.title);
-    });
+    addBundleToCart(bundle, items);
 
     if (navigator.vibrate) navigator.vibrate(15);
     toast({ title: '🎁 تم إضافة البندل للسلة', description: bundle.title });
-    
   };
 
   return (

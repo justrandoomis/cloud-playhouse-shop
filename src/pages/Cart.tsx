@@ -460,57 +460,72 @@ const Cart = () => {
                   if (g.type === 'single') {
                     return renderItemCard(g.item);
                   }
-                  // Bundle frame
+                  // Bundle frame (compact)
                   const savings = Math.max(0, g.originalSum - g.bundlePrice);
                   return (
                     <div
                       key={`bundle-${g.instanceId}`}
-                      className="relative rounded-[22px] border-2 border-primary/40 bg-primary/5 p-3 space-y-2"
+                      className="relative rounded-2xl border-2 border-primary/40 bg-primary/5 p-2.5 overflow-hidden"
                     >
-                      <div className="flex items-center justify-between gap-2 px-1">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <Gift size={18} className="text-primary shrink-0" />
-                          <span className="text-sm font-bold text-foreground truncate">🎁 {g.title}</span>
+                      <div className="flex items-center justify-between gap-2 mb-2 min-w-0">
+                        <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                          <Gift size={16} className="text-primary shrink-0" />
+                          <span className="text-xs font-bold text-foreground truncate">{g.title}</span>
                           {g.intact && savings > 0 && (
-                            <span className="text-[10px] font-bold bg-amber-500/15 text-amber-600 dark:text-amber-400 px-2 py-0.5 rounded-full whitespace-nowrap">
-                              -{savings.toLocaleString()} {t('currency')}
+                            <span className="text-[10px] font-bold bg-amber-500/15 text-amber-600 dark:text-amber-400 px-1.5 py-0.5 rounded-full whitespace-nowrap shrink-0">
+                              -{savings.toLocaleString()}
                             </span>
                           )}
                           {!g.intact && (
-                            <span className="text-[10px] font-bold bg-destructive/15 text-destructive px-2 py-0.5 rounded-full whitespace-nowrap">
-                              تم تفكيك البندل
+                            <span className="text-[10px] font-bold bg-destructive/15 text-destructive px-1.5 py-0.5 rounded-full whitespace-nowrap shrink-0">
+                              مفكك
                             </span>
                           )}
                         </div>
                         <Button
                           variant="ghost"
-                          size="sm"
-                          className="text-destructive hover:text-destructive hover:bg-destructive/10 h-7 px-2"
+                          size="icon"
+                          className="text-destructive hover:text-destructive hover:bg-destructive/10 h-7 w-7 shrink-0"
                           onClick={() => {
-                            // remove entire bundle: remove each item (first removal dissociates, then we just delete one by one)
-                            // Capture snapshot of items to remove
                             const toRemove = g.items.map(({ item }) => ({
                               pid: item.product.id,
                               vid: item.selectedVariant?.id,
                             }));
-                            // First removal will dissociate bundle metadata from siblings
                             const first = toRemove[0];
                             removeFromCart(first.pid, first.vid, g.instanceId);
-                            // Remove the remaining (now non-bundle) items
                             setTimeout(() => {
                               toRemove.slice(1).forEach((x) => removeFromCart(x.pid, x.vid, undefined));
                             }, 0);
                           }}
+                          aria-label="حذف البندل"
                         >
-                          <Trash2 size={14} className="ml-1" />
-                          <span className="text-xs">حذف البندل</span>
+                          <Trash2 size={14} />
                         </Button>
                       </div>
-                      <div className="space-y-2">
-                        {g.items.map(({ item }) => renderItemCard(item, { hideNote: true }))}
+                      <div className="space-y-1.5">
+                        {g.items.map(({ item }) => (
+                          <div
+                            key={`${g.instanceId}-${item.product.id}-${item.selectedVariant?.id || 'd'}`}
+                            className="flex items-center gap-2 bg-card rounded-xl p-2 min-w-0"
+                          >
+                            <img
+                              src={item.product.image}
+                              alt={item.product.name}
+                              className="w-12 h-12 rounded-lg object-cover shrink-0"
+                            />
+                            <div className="flex-1 min-w-0">
+                              <p className="text-xs font-semibold text-foreground truncate">{item.product.name}</p>
+                              <p className="text-[11px] text-muted-foreground">
+                                {(item.selectedVariant?.price ?? item.product.price).toLocaleString()} {t('currency')}
+                              </p>
+                            </div>
+                            <span className="text-[11px] font-bold text-muted-foreground shrink-0">×{item.quantity}</span>
+                          </div>
+                        ))}
                       </div>
                     </div>
                   );
+
                 });
               })()}
             </div>

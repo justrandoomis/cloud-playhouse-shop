@@ -19,43 +19,26 @@ export const useValidateCoupon = () => {
 
     setLoading(true);
     try {
-      const { data: coupon, error } = await supabase
-        .from('coupons')
-        .select('*')
-        .eq('code', code.toUpperCase())
-        .eq('is_active', true)
-        .single();
+      const { data, error } = await supabase.rpc('validate_coupon' as any, {
+        p_code: code.toUpperCase(),
+        p_total: orderTotal,
+      });
 
-      if (error || !coupon) {
+      if (error) {
+        return { isValid: false, discount: 0, type: 'percentage', code, message: 'حدث خطأ' };
+      }
+
+      const row = Array.isArray(data) ? data[0] : data;
+      if (!row) {
         return { isValid: false, discount: 0, type: 'percentage', code, message: 'كود غير صالح' };
       }
 
-      // Check expiry
-      if (coupon.expires_at && new Date(coupon.expires_at) < new Date()) {
-        return { isValid: false, discount: 0, type: 'percentage', code, message: 'الكوبون منتهي الصلاحية' };
-      }
-
-      // Check max uses
-      if (coupon.max_uses && coupon.used_count >= coupon.max_uses) {
-        return { isValid: false, discount: 0, type: 'percentage', code, message: 'الكوبون استنفذ عدد الاستخدامات' };
-      }
-
-      // Check minimum order
-      if (coupon.min_order && orderTotal < coupon.min_order) {
-        return { 
-          isValid: false, 
-          discount: 0, 
-          type: 'percentage', 
-          code, 
-          message: `الحد الأدنى للطلب ${coupon.min_order.toLocaleString()} د.ع` 
-        };
-      }
-
       return {
-        isValid: true,
-        discount: Number(coupon.discount),
-        type: coupon.type as 'percentage' | 'fixed',
-        code: coupon.code,
+        isValid: !!row.is_valid,
+        discount: Number(row.discount || 0),
+        type: (row.type as 'percentage' | 'fixed') || 'percentage',
+        code: row.code || code,
+        message: row.message || undefined,
       };
     } catch (err) {
       console.error('Error validating coupon:', err);
@@ -64,6 +47,7 @@ export const useValidateCoupon = () => {
       setLoading(false);
     }
   };
+
 
   const applyCoupon = (subtotal: number, validation: CouponValidation): number => {
     if (!validation.isValid) return 0;

@@ -39,7 +39,23 @@ import { ar, enUS } from 'date-fns/locale';
 const Profile = () => {
   const { toast } = useToast();
   const { t, language } = useLanguage();
-  const { orders, loading: ordersLoading } = useUserOrders();
+  const { orders, loading: ordersLoading, cancelOrder } = useUserOrders();
+  const [cancellingId, setCancellingId] = useState<string | null>(null);
+
+  const handleCancelOrder = async (orderId: string) => {
+    if (!window.confirm('هل أنت متأكد من إلغاء هذا الطلب؟')) return;
+    try {
+      setCancellingId(orderId);
+      await cancelOrder(orderId);
+      toast({ title: 'تم إلغاء الطلب بنجاح' });
+      setSelectedOrder(null);
+    } catch (e: any) {
+      toast({ title: 'تعذر إلغاء الطلب', description: e.message, variant: 'destructive' });
+    } finally {
+      setCancellingId(null);
+    }
+  };
+
   const [searchParams, setSearchParams] = useSearchParams();
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   
@@ -379,6 +395,20 @@ const Profile = () => {
                             </Button>
                           </div>
 
+                          {order.status === 'pending' && (
+                            <Button
+                              variant="destructive"
+                              size="sm"
+                              className="mt-3 w-full"
+                              style={{ borderRadius: '15px' }}
+                              disabled={cancellingId === order.id}
+                              onClick={() => handleCancelOrder(order.id)}
+                            >
+                              {cancellingId === order.id ? <Loader2 className="animate-spin" size={16} /> : 'إلغاء الطلب'}
+                            </Button>
+                          )}
+
+
                           {/* Order Items Preview */}
                           <div className="flex gap-2 mt-4 overflow-x-auto pb-2">
                             {order.items.slice(0, 4).map((item, index) => (
@@ -500,6 +530,19 @@ const Profile = () => {
                     <span className="text-primary">{selectedOrder.totalPrice.toLocaleString()} {t('currency')}</span>
                   </div>
                 </div>
+
+                {selectedOrder.status === 'pending' && (
+                  <Button
+                    variant="destructive"
+                    className="w-full"
+                    style={{ borderRadius: '15px' }}
+                    disabled={cancellingId === selectedOrder.id}
+                    onClick={() => handleCancelOrder(selectedOrder.id)}
+                  >
+                    {cancellingId === selectedOrder.id ? <Loader2 className="animate-spin" size={16} /> : 'إلغاء الطلب'}
+                  </Button>
+                )}
+
               </div>
             )}
           </DialogContent>

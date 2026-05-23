@@ -60,8 +60,15 @@ export const useUserOrders = () => {
     fetchOrders();
   }, [user?.id]);
 
-  return { orders, loading, error, refetch: fetchOrders };
+  const cancelOrder = async (orderDbId: string) => {
+    const { error } = await supabase.rpc('cancel_user_order' as any, { p_order_id: orderDbId });
+    if (error) throw error;
+    await fetchOrders();
+  };
+
+  return { orders, loading, error, refetch: fetchOrders, cancelOrder };
 };
+
 
 // Helper to adjust stock
 const adjustStock = async (items: CartItem[], direction: 'increase' | 'decrease') => {

@@ -1287,6 +1287,16 @@ export type Database = {
         }
         Returns: undefined
       }
+      validate_coupon: {
+        Args: { p_code: string; p_total: number }
+        Returns: {
+          code: string
+          discount: number
+          is_valid: boolean
+          message: string
+          type: string
+        }[]
+      }
     }
     Enums: {
       app_role: "admin" | "user"

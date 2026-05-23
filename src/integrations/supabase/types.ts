@@ -1254,7 +1254,10 @@ export type Database = {
       }
     }
     Functions: {
-      cancel_user_order: { Args: { p_order_id: string }; Returns: undefined }
+      cancel_user_order: {
+        Args: { p_order_number: string }
+        Returns: undefined
+      }
       deduct_stock: {
         Args: {
           p_product_id: string

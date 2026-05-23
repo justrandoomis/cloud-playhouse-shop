@@ -395,6 +395,20 @@ const Profile = () => {
                             </Button>
                           </div>
 
+                          {order.status === 'pending' && (
+                            <Button
+                              variant="destructive"
+                              size="sm"
+                              className="mt-3 w-full"
+                              style={{ borderRadius: '15px' }}
+                              disabled={cancellingId === order.id}
+                              onClick={() => handleCancelOrder(order.id)}
+                            >
+                              {cancellingId === order.id ? <Loader2 className="animate-spin" size={16} /> : 'إلغاء الطلب'}
+                            </Button>
+                          )}
+
+
                           {/* Order Items Preview */}
                           <div className="flex gap-2 mt-4 overflow-x-auto pb-2">
                             {order.items.slice(0, 4).map((item, index) => (

@@ -39,7 +39,23 @@ import { ar, enUS } from 'date-fns/locale';
 const Profile = () => {
   const { toast } = useToast();
   const { t, language } = useLanguage();
-  const { orders, loading: ordersLoading } = useUserOrders();
+  const { orders, loading: ordersLoading, cancelOrder } = useUserOrders();
+  const [cancellingId, setCancellingId] = useState<string | null>(null);
+
+  const handleCancelOrder = async (orderId: string) => {
+    if (!window.confirm('هل أنت متأكد من إلغاء هذا الطلب؟')) return;
+    try {
+      setCancellingId(orderId);
+      await cancelOrder(orderId);
+      toast({ title: 'تم إلغاء الطلب بنجاح' });
+      setSelectedOrder(null);
+    } catch (e: any) {
+      toast({ title: 'تعذر إلغاء الطلب', description: e.message, variant: 'destructive' });
+    } finally {
+      setCancellingId(null);
+    }
+  };
+
   const [searchParams, setSearchParams] = useSearchParams();
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   

@@ -530,6 +530,19 @@ const Profile = () => {
                     <span className="text-primary">{selectedOrder.totalPrice.toLocaleString()} {t('currency')}</span>
                   </div>
                 </div>
+
+                {selectedOrder.status === 'pending' && (
+                  <Button
+                    variant="destructive"
+                    className="w-full"
+                    style={{ borderRadius: '15px' }}
+                    disabled={cancellingId === selectedOrder.id}
+                    onClick={() => handleCancelOrder(selectedOrder.id)}
+                  >
+                    {cancellingId === selectedOrder.id ? <Loader2 className="animate-spin" size={16} /> : 'إلغاء الطلب'}
+                  </Button>
+                )}
+
               </div>
             )}
           </DialogContent>

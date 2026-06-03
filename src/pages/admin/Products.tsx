@@ -138,6 +138,7 @@ const Products = () => {
       dealType: '',
       shelfCode: '',
       isHidden: false,
+      preorderEnabled: true,
     });
     setProductImages([]);
     setVariants([]);

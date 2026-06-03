@@ -28,6 +28,7 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
   const { t, language } = useLanguage();
   const { user } = useAuth();
   const [showLoginAlert, setShowLoginAlert] = useState(false);
+  const [showPreorder, setShowPreorder] = useState(false);
   const [isClosing, setIsClosing] = useState(false);
   const [isVisible, setIsVisible] = useState(false);
   const [dragY, setDragY] = useState(0);

@@ -761,6 +761,7 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
                     )}
                   </Button>
                 )
+              ) : (
                 <div className="flex items-center justify-between">
                   <span className="text-sm text-success">{t('inCart')} ({cartQuantity})</span>
                   <div 

@@ -797,6 +797,12 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
         </div>
       </div>
     </div>
+    <PreorderSheet
+      product={product}
+      variant={selectedVariant}
+      open={showPreorder}
+      onOpenChange={setShowPreorder}
+    />
     </>
   );
 };

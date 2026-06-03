@@ -1,5 +1,5 @@
 import { Link, useLocation, Outlet } from 'react-router-dom';
-import { Package, ShoppingBag, BarChart3, Home, Grid3X3, Settings, MessageSquare, Users, ShoppingCart, ClipboardList, Star, Sparkles } from 'lucide-react';
+import { Package, ShoppingBag, BarChart3, Home, Grid3X3, Settings, MessageSquare, Users, ShoppingCart, ClipboardList, Star, Sparkles, Clock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import CloudBackground from '@/components/CloudBackground';
@@ -10,6 +10,7 @@ const AdminLayout = () => {
   const navItems = [
     { path: '/cloud-admin-panel', label: 'المنتجات', icon: Package, exact: true },
     { path: '/cloud-admin-panel/orders', label: 'الطلبات', icon: ShoppingBag },
+    { path: '/cloud-admin-panel/preorders', label: 'الطلبات المسبقة', icon: Clock },
     { path: '/cloud-admin-panel/special-orders', label: 'طلبات خاصة', icon: ClipboardList },
     { path: '/cloud-admin-panel/customers', label: 'الزبائن', icon: Users },
     { path: '/cloud-admin-panel/purchases', label: 'مخزون المتجر', icon: ShoppingCart },

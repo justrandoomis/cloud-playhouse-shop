@@ -92,6 +92,7 @@ const Products = () => {
     dealType: '' as '' | 'super_deals' | 'choice',
     shelfCode: '',
     isHidden: false,
+    preorderEnabled: true,
   });
 
   const [productImages, setProductImages] = useState<ProductImage[]>([]);
@@ -137,6 +138,7 @@ const Products = () => {
       dealType: '',
       shelfCode: '',
       isHidden: false,
+      preorderEnabled: true,
     });
     setProductImages([]);
     setVariants([]);

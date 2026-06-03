@@ -13,6 +13,7 @@ import { useAuth } from '@/hooks/useAuth';
 import ProductDetailImage from './ProductDetailImage';
 import ProductReviews from './ProductReviews';
 import LoginRequiredAlert from './LoginRequiredAlert';
+import PreorderSheet from './PreorderSheet';
 
 interface ProductSheetProps {
   product: Product | null;
@@ -27,6 +28,7 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
   const { t, language } = useLanguage();
   const { user } = useAuth();
   const [showLoginAlert, setShowLoginAlert] = useState(false);
+  const [showPreorder, setShowPreorder] = useState(false);
   const [isClosing, setIsClosing] = useState(false);
   const [isVisible, setIsVisible] = useState(false);
   const [dragY, setDragY] = useState(0);
@@ -726,25 +728,39 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
 
               {/* Add to cart or update quantity */}
               {cartQuantity === 0 ? (
-                <Button
-                  size="lg"
-                  onClick={handleAddToCart}
-                  disabled={currentStock === 0 || isAddingToCart}
-                  className="w-full gap-2"
-                  style={{ borderRadius: '20px' }}
-                >
-                  {isAddingToCart ? (
-                    <>
-                      <Loader2 size={20} className="animate-spin" />
-                      {t('adding')}
-                    </>
-                  ) : (
-                    <>
-                      <ShoppingCart size={20} />
-                      {t('addToCart')}
-                    </>
-                  )}
-                </Button>
+                currentStock === 0 && (product as any).preorderEnabled ? (
+                  <Button
+                    size="lg"
+                    onClick={() => {
+                      if (!user) { setShowLoginAlert(true); return; }
+                      setShowPreorder(true);
+                    }}
+                    className="w-full gap-2 bg-warning text-warning-foreground hover:bg-warning/90"
+                    style={{ borderRadius: '20px' }}
+                  >
+                    🕒 اطلب مسبقاً
+                  </Button>
+                ) : (
+                  <Button
+                    size="lg"
+                    onClick={handleAddToCart}
+                    disabled={currentStock === 0 || isAddingToCart}
+                    className="w-full gap-2"
+                    style={{ borderRadius: '20px' }}
+                  >
+                    {isAddingToCart ? (
+                      <>
+                        <Loader2 size={20} className="animate-spin" />
+                        {t('adding')}
+                      </>
+                    ) : (
+                      <>
+                        <ShoppingCart size={20} />
+                        {t('addToCart')}
+                      </>
+                    )}
+                  </Button>
+                )
               ) : (
                 <div className="flex items-center justify-between">
                   <span className="text-sm text-success">{t('inCart')} ({cartQuantity})</span>
@@ -781,6 +797,12 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
         </div>
       </div>
     </div>
+    <PreorderSheet
+      product={product}
+      variant={selectedVariant}
+      open={showPreorder}
+      onOpenChange={setShowPreorder}
+    />
     </>
   );
 };

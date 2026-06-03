@@ -535,6 +535,72 @@ export type Database = {
         }
         Relationships: []
       }
+      preorders: {
+        Row: {
+          admin_notes: string | null
+          created_at: string
+          customer_address: string
+          customer_name: string
+          customer_phone: string
+          delivery_price: number
+          id: string
+          notes: string | null
+          order_number: string
+          product_id: string
+          product_snapshot: Json
+          province: string
+          quantity: number
+          status: string
+          total_price: number
+          unit_price: number
+          updated_at: string
+          user_id: string
+          variant_id: string | null
+        }
+        Insert: {
+          admin_notes?: string | null
+          created_at?: string
+          customer_address: string
+          customer_name: string
+          customer_phone: string
+          delivery_price?: number
+          id?: string
+          notes?: string | null
+          order_number: string
+          product_id: string
+          product_snapshot?: Json
+          province: string
+          quantity?: number
+          status?: string
+          total_price?: number
+          unit_price?: number
+          updated_at?: string
+          user_id: string
+          variant_id?: string | null
+        }
+        Update: {
+          admin_notes?: string | null
+          created_at?: string
+          customer_address?: string
+          customer_name?: string
+          customer_phone?: string
+          delivery_price?: number
+          id?: string
+          notes?: string | null
+          order_number?: string
+          product_id?: string
+          product_snapshot?: Json
+          province?: string
+          quantity?: number
+          status?: string
+          total_price?: number
+          unit_price?: number
+          updated_at?: string
+          user_id?: string
+          variant_id?: string | null
+        }
+        Relationships: []
+      }
       product_reviews: {
         Row: {
           admin_note: string | null
@@ -625,6 +691,7 @@ export type Database = {
           name: string
           name_en: string | null
           name_ku: string | null
+          preorder_enabled: boolean
           price: number
           shelf_code: string | null
           stock: number | null
@@ -648,6 +715,7 @@ export type Database = {
           name: string
           name_en?: string | null
           name_ku?: string | null
+          preorder_enabled?: boolean
           price: number
           shelf_code?: string | null
           stock?: number | null
@@ -671,6 +739,7 @@ export type Database = {
           name?: string
           name_en?: string | null
           name_ku?: string | null
+          preorder_enabled?: boolean
           price?: number
           shelf_code?: string | null
           stock?: number | null
@@ -1204,6 +1273,7 @@ export type Database = {
           name: string | null
           name_en: string | null
           name_ku: string | null
+          preorder_enabled: boolean | null
           price: number | null
           stock: number | null
           updated_at: string | null
@@ -1224,6 +1294,7 @@ export type Database = {
           name?: string | null
           name_en?: string | null
           name_ku?: string | null
+          preorder_enabled?: boolean | null
           price?: number | null
           stock?: number | null
           updated_at?: string | null
@@ -1244,6 +1315,7 @@ export type Database = {
           name?: string | null
           name_en?: string | null
           name_ku?: string | null
+          preorder_enabled?: boolean | null
           price?: number | null
           stock?: number | null
           updated_at?: string | null
@@ -1258,6 +1330,26 @@ export type Database = {
         Args: { p_order_number: string }
         Returns: undefined
       }
+      cancel_user_preorder: {
+        Args: { p_order_number: string }
+        Returns: undefined
+      }
+      create_preorder: {
+        Args: {
+          p_customer_address: string
+          p_customer_name: string
+          p_customer_phone: string
+          p_notes: string
+          p_product_id: string
+          p_province: string
+          p_quantity: number
+          p_variant_id: string
+        }
+        Returns: {
+          order_number: string
+          total_price: number
+        }[]
+      }
       deduct_stock: {
         Args: {
           p_product_id: string
@@ -1267,6 +1359,7 @@ export type Database = {
         Returns: undefined
       }
       generate_invoice_number: { Args: never; Returns: string }
+      generate_preorder_number: { Args: never; Returns: string }
       generate_special_order_number: { Args: never; Returns: string }
       has_role: {
         Args: {

@@ -33,6 +33,7 @@ const mapDbProductToProduct = (dbProduct: any): Product => ({
   dealType: dbProduct.deal_type || null,
   isHidden: dbProduct.is_hidden || false,
   shelfCode: dbProduct.shelf_code || '',
+  preorderEnabled: dbProduct.preorder_enabled !== undefined ? dbProduct.preorder_enabled : true,
 } as any);
 
 export const useProducts = (adminMode = false) => {
@@ -142,6 +143,7 @@ export const useProducts = (adminMode = false) => {
       if ((updates as any).dealType !== undefined) updateData.deal_type = (updates as any).dealType || null;
       if ((updates as any).isHidden !== undefined) updateData.is_hidden = (updates as any).isHidden;
       if ((updates as any).shelfCode !== undefined) updateData.shelf_code = (updates as any).shelfCode || null;
+      if ((updates as any).preorderEnabled !== undefined) updateData.preorder_enabled = (updates as any).preorderEnabled;
 
       const { error: updateError } = await supabase
         .from('products')

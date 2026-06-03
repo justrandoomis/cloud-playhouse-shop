@@ -31,6 +31,7 @@ const NotFound = lazy(() => import("./pages/NotFound"));
 const AdminLayout = lazy(() => import("./pages/admin/AdminLayout"));
 const Products = lazy(() => import("./pages/admin/Products"));
 const Orders = lazy(() => import("./pages/admin/Orders"));
+const Preorders = lazy(() => import("./pages/admin/Preorders"));
 const Reports = lazy(() => import("./pages/admin/Reports"));
 const Settings = lazy(() => import("./pages/admin/Settings"));
 const Categories = lazy(() => import("./pages/admin/Categories"));
@@ -89,6 +90,7 @@ const App = () => (
                       }>
                         <Route index element={<Products />} />
                         <Route path="orders" element={<Orders />} />
+                        <Route path="preorders" element={<Preorders />} />
                         <Route path="special-orders" element={<SpecialOrders />} />
                         <Route path="customers" element={<Customers />} />
                         <Route path="purchases" element={<Purchases />} />

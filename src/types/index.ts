@@ -29,7 +29,50 @@ export interface Product {
   createdAt: Date;
   variants?: ProductVariant[];
   dealType?: 'super_deals' | 'choice' | null;
+  preorderEnabled?: boolean;
 }
+
+export type PreorderStatus = 'new' | 'awaiting_stock' | 'available' | 'shipped' | 'completed' | 'cancelled';
+
+export interface Preorder {
+  id: string;
+  orderNumber: string;
+  userId: string;
+  productId: string;
+  productSnapshot: any;
+  variantId?: string | null;
+  quantity: number;
+  unitPrice: number;
+  deliveryPrice: number;
+  totalPrice: number;
+  customerName: string;
+  customerPhone: string;
+  customerAddress: string;
+  province: string;
+  notes?: string;
+  adminNotes?: string;
+  status: PreorderStatus;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export const PREORDER_STATUS_LABELS: Record<PreorderStatus, string> = {
+  new: 'جديد',
+  awaiting_stock: 'بانتظار التوفر',
+  available: 'متوفر - جاهز للشحن',
+  shipped: 'تم الشحن',
+  completed: 'مكتمل',
+  cancelled: 'ملغي',
+};
+
+export const PREORDER_STATUS_COLORS: Record<PreorderStatus, string> = {
+  new: 'bg-primary/20 text-primary',
+  awaiting_stock: 'bg-warning/20 text-warning',
+  available: 'bg-success/20 text-success',
+  shipped: 'bg-accent/20 text-accent',
+  completed: 'bg-success/20 text-success',
+  cancelled: 'bg-destructive/20 text-destructive',
+};
 
 export interface CartItem {
   product: Product;

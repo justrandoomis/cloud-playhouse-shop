@@ -33,6 +33,7 @@ const mapDbProductToProduct = (dbProduct: any): Product => ({
   dealType: dbProduct.deal_type || null,
   isHidden: dbProduct.is_hidden || false,
   shelfCode: dbProduct.shelf_code || '',
+  preorderEnabled: dbProduct.preorder_enabled !== undefined ? dbProduct.preorder_enabled : true,
 } as any);
 
 export const useProducts = (adminMode = false) => {

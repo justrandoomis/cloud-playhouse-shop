@@ -10,6 +10,7 @@ const AdminLayout = () => {
   const navItems = [
     { path: '/cloud-admin-panel', label: 'المنتجات', icon: Package, exact: true },
     { path: '/cloud-admin-panel/orders', label: 'الطلبات', icon: ShoppingBag },
+    { path: '/cloud-admin-panel/preorders', label: 'الطلبات المسبقة', icon: Clock },
     { path: '/cloud-admin-panel/special-orders', label: 'طلبات خاصة', icon: ClipboardList },
     { path: '/cloud-admin-panel/customers', label: 'الزبائن', icon: Users },
     { path: '/cloud-admin-panel/purchases', label: 'مخزون المتجر', icon: ShoppingCart },

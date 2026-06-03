@@ -13,6 +13,7 @@ import { useAuth } from '@/hooks/useAuth';
 import ProductDetailImage from './ProductDetailImage';
 import ProductReviews from './ProductReviews';
 import LoginRequiredAlert from './LoginRequiredAlert';
+import PreorderSheet from './PreorderSheet';
 
 interface ProductSheetProps {
   product: Product | null;

@@ -57,16 +57,23 @@ const ProductCard = ({ product, onViewDetails }: ProductCardProps) => {
           className="w-full h-full group-hover:scale-105 transition-transform duration-500"
         />
         
-        {/* Out of stock badge only */}
+        {/* Out of stock / preorder badge */}
         {product.stock === 0 && (
-          <div 
-            className="absolute top-3 left-3 bg-destructive/90 text-destructive-foreground text-xs px-3 py-1 z-10"
-            style={{
-              borderRadius: '50% 50% 50% 50% / 40% 40% 40% 40%',
-            }}
-          >
-            {t('outOfStock')}
-          </div>
+          (product as any).preorderEnabled ? (
+            <div
+              className="absolute top-3 left-3 bg-warning/95 text-warning-foreground text-[10px] sm:text-xs px-2 sm:px-3 py-1 z-10 font-bold"
+              style={{ borderRadius: '50% 50% 50% 50% / 40% 40% 40% 40%' }}
+            >
+              🕒 طلب مسبق
+            </div>
+          ) : (
+            <div
+              className="absolute top-3 left-3 bg-destructive/90 text-destructive-foreground text-xs px-3 py-1 z-10"
+              style={{ borderRadius: '50% 50% 50% 50% / 40% 40% 40% 40%' }}
+            >
+              {t('outOfStock')}
+            </div>
+          )
         )}
       </div>
       

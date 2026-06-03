@@ -90,6 +90,7 @@ const App = () => (
                       }>
                         <Route index element={<Products />} />
                         <Route path="orders" element={<Orders />} />
+                        <Route path="preorders" element={<Preorders />} />
                         <Route path="special-orders" element={<SpecialOrders />} />
                         <Route path="customers" element={<Customers />} />
                         <Route path="purchases" element={<Purchases />} />

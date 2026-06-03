@@ -168,6 +168,7 @@ const Products = () => {
       dealType: (product as any).dealType || '',
       shelfCode: (product as any).shelfCode || '',
       isHidden: (product as any).isHidden || false,
+      preorderEnabled: (product as any).preorderEnabled !== undefined ? (product as any).preorderEnabled : true,
     });
     if (product.image) {
       setProductImages([{ id: 'existing', url: product.image, isMain: true }]);

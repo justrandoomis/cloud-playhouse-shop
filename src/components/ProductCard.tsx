@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { Product } from '@/types';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -144,4 +145,10 @@ const ProductCard = ({ product, onViewDetails }: ProductCardProps) => {
   );
 };
 
-export default ProductCard;
+export default memo(ProductCard, (prev, next) =>
+  prev.product.id === next.product.id &&
+  prev.product.price === next.product.price &&
+  prev.product.stock === next.product.stock &&
+  prev.product.image === next.product.image &&
+  prev.onViewDetails === next.onViewDetails
+);

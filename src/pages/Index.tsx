@@ -1,4 +1,4 @@
-import { useState, lazy, Suspense, useEffect } from 'react';
+import { useState, lazy, Suspense, useEffect, useRef, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Cloud } from 'lucide-react';
 import CloudBackground from '@/components/CloudBackground';
@@ -9,16 +9,19 @@ import CategoryFilter from '@/components/CategoryFilter';
 import BannerCarousel from '@/components/BannerCarousel';
 import LCPPreloader from '@/components/LCPPreloader';
 import InstallBanner from '@/components/InstallBanner';
-import DealsSection from '@/components/DealsSection';
-import BundlesSection from '@/components/BundlesSection';
 import NotificationPermissionCard from '@/components/NotificationPermissionCard';
 import { useProducts } from '@/hooks/useProducts';
 import { Product } from '@/types';
 import { useStore } from '@/context/StoreContext';
 import { useLanguage } from '@/context/LanguageContext';
 
-// Lazy load heavy components
+// Lazy load heavy components (below the fold)
 const ProductSheet = lazy(() => import('@/components/ProductSheet'));
+const DealsSection = lazy(() => import('@/components/DealsSection'));
+const BundlesSection = lazy(() => import('@/components/BundlesSection'));
+
+const INITIAL_VISIBLE = 24;
+const LOAD_MORE_STEP = 12;
 
 const Index = () => {
   const { products, loading: productsLoading } = useProducts();
@@ -29,6 +32,8 @@ const Index = () => {
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE);
+  const sentinelRef = useRef<HTMLDivElement>(null);
   
   // Simple fade-in states
   const [showContent, setShowContent] = useState(false);
@@ -37,8 +42,7 @@ const Index = () => {
     requestAnimationFrame(() => setShowContent(true));
   }, []);
 
-  const filteredProducts = products.filter((product) => {
-    // Handle special deal filters
+  const filteredProducts = useMemo(() => products.filter((product) => {
     if (selectedCategory === 'super_deals_filter') {
       return (product as any).dealType === 'super_deals';
     }
@@ -50,7 +54,36 @@ const Index = () => {
       product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       product.category.toLowerCase().includes(searchQuery.toLowerCase());
     return matchesCategory && matchesSearch;
-  });
+  }), [products, selectedCategory, searchQuery]);
+
+  // Reset visible count when filter/search changes
+  useEffect(() => {
+    setVisibleCount(INITIAL_VISIBLE);
+  }, [selectedCategory, searchQuery]);
+
+  const visibleProducts = useMemo(
+    () => filteredProducts.slice(0, visibleCount),
+    [filteredProducts, visibleCount]
+  );
+  const hasMore = visibleCount < filteredProducts.length;
+
+  // Infinite scroll via IntersectionObserver
+  useEffect(() => {
+    if (!hasMore) return;
+    const el = sentinelRef.current;
+    if (!el) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting) {
+          setVisibleCount((prev) => Math.min(prev + LOAD_MORE_STEP, filteredProducts.length));
+        }
+      },
+      { rootMargin: '400px 0px' }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [hasMore, filteredProducts.length]);
 
   // Handle product from URL query params or pending product after login
   useEffect(() => {
@@ -73,15 +106,12 @@ const Index = () => {
   const handleViewDetails = (product: Product) => {
     setSelectedProduct(product);
     setIsSheetOpen(true);
-    // Update URL to include product ID
     setSearchParams({ product: product.id });
   };
 
   const handleCloseSheet = () => {
     setIsSheetOpen(false);
-    // Remove product from URL
     setSearchParams({});
-    // Clear search query when closing
     setSearchQuery('');
   };
 
@@ -120,15 +150,19 @@ const Index = () => {
 
         <CategoryFilter selectedCategory={selectedCategory} onSelectCategory={setSelectedCategory} />
 
-        <DealsSection 
-          products={products} 
-          onSelectCategory={setSelectedCategory}
-          onViewDetails={handleViewDetails}
-        />
+        <Suspense fallback={<div className="h-24" />}>
+          <DealsSection 
+            products={products} 
+            onSelectCategory={setSelectedCategory}
+            onViewDetails={handleViewDetails}
+          />
+        </Suspense>
 
-        <BundlesSection products={products} />
+        <Suspense fallback={<div className="h-24" />}>
+          <BundlesSection products={products} />
+        </Suspense>
 
-        <section style={{ minHeight: productsLoading ? '100vh' : undefined }}>
+        <section style={{ minHeight: productsLoading ? '60vh' : undefined }}>
           <div className="flex items-center gap-2 mb-6">
             <Cloud size={24} className="text-primary fill-primary/20" />
             <h2 className="text-xl font-bold text-foreground">{selectedCategory || t('allProducts')}</h2>
@@ -137,17 +171,27 @@ const Index = () => {
 
           <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4 md:gap-6">
             {productsLoading ? (
-              Array.from({ length: 20 }).map((_, i) => (
-                <ProductCardSkeleton key={i} delay={i * 50} />
+              Array.from({ length: 8 }).map((_, i) => (
+                <ProductCardSkeleton key={i} />
               ))
             ) : (
-              filteredProducts.map((product) => (
-                <div key={product.id} className="product-grid-item">
-                  <ProductCard product={product} onViewDetails={handleViewDetails} />
-                </div>
-              ))
+              <>
+                {visibleProducts.map((product) => (
+                  <div key={product.id} className="product-grid-item">
+                    <ProductCard product={product} onViewDetails={handleViewDetails} />
+                  </div>
+                ))}
+                {hasMore && Array.from({ length: 4 }).map((_, i) => (
+                  <ProductCardSkeleton key={`more-${i}`} />
+                ))}
+              </>
             )}
           </div>
+
+          {/* Infinite-scroll sentinel */}
+          {!productsLoading && hasMore && (
+            <div ref={sentinelRef} className="h-1 w-full" aria-hidden="true" />
+          )}
 
           {!productsLoading && filteredProducts.length === 0 && (
             <div className="text-center py-12">

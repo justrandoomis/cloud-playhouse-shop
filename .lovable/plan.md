@@ -1,88 +1,58 @@
+## السبب الجذري بعد فحص الكود
 
-# خطة: نظام الطلب المسبق (Pre-Order)
+ليست المشكلة في الصور فقط — البنية الحالية في `src/pages/Index.tsx` تُصيِّر **كل المنتجات (50-200) دفعة واحدة** في الـ DOM. كل بطاقة منتج (`ProductCard`) تحتوي على:
+- `ProgressiveImage` بـ IntersectionObserver منفصل
+- `useProductTranslation` (hook ترجمة) ينفذ لكل بطاقة
+- `useSharedPromotions` + حسابات خصومات
 
-## نظرة عامة
-عند نفاد مخزون منتج، يظهر زر "اطلب مسبقاً" بدل إخفاء المنتج. الطلبات المسبقة تُحفظ في جدول منفصل وتُدار من قسم جديد في لوحة الإدارة، بحالات مخصصة.
+مع 200 منتج = 200 observer + 200 hook ترجمة = تجمُّد عند الـ scroll وظهور skeletons طويل.
 
-## 1. قاعدة البيانات
+الصور أصلاً محسّنة (Supabase transform 200px WebP) — المشكلة الأساسية في **عدد العناصر** وليس حجمها.
 
-### تحديث جدول `products`
-- إضافة `preorder_enabled boolean default true` — للتحكم اليدوي بتعطيل الطلب المسبق لمنتج معين.
+## الخطة
 
-### تحديث الـ view `products_public`
-- إظهار المنتجات التي `stock = 0` عندما `preorder_enabled = true` (مع علامة تدل أنها للطلب المسبق).
+### 1. Pagination تدريجي للصفحة الرئيسية (الأهم)
+في `src/pages/Index.tsx`:
+- إضافة state `visibleCount` يبدأ بـ **24 منتج**
+- `useEffect` مع IntersectionObserver على عنصر "sentinel" في نهاية الشبكة → يزيد `visibleCount` بـ 12 كل مرة
+- تطبيقها على `filteredProducts.slice(0, visibleCount)`
+- عند تغيير `selectedCategory` أو `searchQuery` → إعادة `visibleCount` إلى 24
+- إضافة skeleton صغير (4 بطاقات) أسفل الشبكة أثناء التحميل التدريجي
 
-### جدول جديد `preorders`
-أعمدة رئيسية:
-- `order_number` (PO-0001, PO-0002 ...)
-- `user_id`, `customer_name`, `customer_phone`, `customer_address`, `province`
-- `product_id`, `product_snapshot jsonb` (الاسم، الصورة، الـ variant، السعر، الكمية)
-- `quantity`, `unit_price`, `delivery_price`, `total_price`
-- `status text` — حالات مخصصة: `new`, `awaiting_stock`, `available`, `shipped`, `completed`, `cancelled`
-- `notes`, `admin_notes`
-- `created_at`, `updated_at`
+### 2. تقليل الـ skeletons الأولية
+- من 20 → **8 بطاقات** (يكفي لملء أول شاشة دون استهلاك CPU)
+- إزالة `delay={i * 50}` المتراكم (يصل لـ 1 ثانية تأخير على آخر بطاقة)
 
-### RLS & GRANTs
-- المستخدمون: إنشاء وعرض طلباتهم فقط.
-- الأدمن: إدارة كاملة.
-- GRANTs للـ `authenticated` و `service_role`.
+### 3. تحسين LCP للبانر
+في `src/components/BannerCarousel.tsx`:
+- البانر الأول حالياً يستخدم `BANNER_IMAGE_SIZES.desktop` (800px) دائماً — على الموبايل (619px viewport) هذا مهدر
+- استخدام srcset responsive: 400w للموبايل / 800w للديسكتوب
+- `LCPPreloader` الحالي مكرر مع `fetchPriority=high` داخل `<img>` → إبقاء الـ preloader فقط (يسبق React) وإزالة المنطق من الـ img، أو العكس
 
-### Function: `generate_preorder_number()` (SECURITY DEFINER)
-يولّد `PO-XXXX` بالترتيب.
+### 4. تأخير المكوّنات تحت الشاشة الأولى
+- `DealsSection` و `BundlesSection` يصيّران فوراً ويستهلكان وقت الـ main thread
+- تحويلهما لـ `React.lazy` + `Suspense` مع fallback خفيف
+- إبقاء `BannerCarousel` و `CategoryFilter` فقط في الـ initial render
 
-### Edge Function: `create-preorder`
-- يتحقق من JWT.
-- يتحقق أن المنتج فعلاً `stock = 0` وأن `preorder_enabled = true`.
-- يحسب السعر من الـ DB (لا يثق بالعميل).
-- يحسب الـ delivery من `delivery_prices`.
-- يُدرج الصف ويُرسل إشعار Telegram.
+### 5. تحسين `ProductCard`
+- تغليفه بـ `React.memo` لمنع re-render عند تغيير state غير متعلق
+- `useProductTranslation` يُنفَّذ فقط عند `language !== 'ar'` (للحالة الافتراضية: لا hook = أسرع)
 
-## 2. الواجهة الأمامية
+## التفاصيل التقنية
 
-### `ProductCard.tsx` و `ProductSheet.tsx`
-- إذا `stock === 0` و `preorder_enabled === true`:
-  - بدل بادج "نفد المخزون" → بادج "متاح للطلب المسبق" (لون مميز amber/violet).
-  - زر "اطلب مسبقاً" بدل "أضف للسلة".
-  - عند الضغط: يفتح `PreorderSheet` (شيت منفصل خاص بالطلب المسبق).
-- إذا `stock === 0` و `preorder_enabled === false`: يبقى السلوك الحالي (مخفي).
+**الملفات المعدّلة:**
+- `src/pages/Index.tsx` — pagination + lazy sections + تقليل skeleton
+- `src/components/ProductCard.tsx` — `React.memo` + شرط الترجمة
+- `src/components/BannerCarousel.tsx` — srcset responsive
+- `src/components/LCPPreloader.tsx` — توحيد منطق الـ preload (اختياري)
 
-### `PreorderSheet.tsx` (مكوّن جديد)
-نموذج طلب مستقل (لا يمر بالسلة):
-- يتطلب تسجيل الدخول (نفس `LoginRequiredAlert`).
-- يستخدم العنوان الافتراضي من `user_addresses` مع إمكانية التغيير.
-- اختيار الكمية والـ variant إن وُجد.
-- ملخص: السعر × الكمية + التوصيل = المجموع.
-- زر "تأكيد الطلب المسبق" → يستدعي `create-preorder`.
-- بعد النجاح: toast + تحويل لصفحة "طلباتي".
+**ما لن نلمسه:**
+- منطق Supabase / pagination في الـ backend (50-200 منتج لا تحتاج server-side pagination، الـ payload صغير)
+- نظام الـ image optimization الحالي (يعمل جيداً)
+- WebP/AVIF تحويل — Supabase transform يخرج WebP تلقائياً بالفعل
 
-### `Profile.tsx`
-- إضافة تبويب/قسم "طلباتي المسبقة" بجانب الطلبات العادية، مع عرض الحالة وزر الإلغاء (متاح في حالتَي `new` و `awaiting_stock`).
-
-## 3. لوحة الإدارة
-
-### صفحة جديدة `src/pages/admin/Preorders.tsx`
-- جدول/كروت بنفس نمط `Orders.tsx`.
-- فلترة بالحالة + بحث.
-- تعديل الحالة من قائمة منسدلة بالحالات المخصصة:
-  - 🆕 جديد
-  - ⏳ بانتظار التوفر
-  - ✅ متوفر — جاهز للشحن
-  - 🚚 تم الشحن
-  - ✔️ مكتمل
-  - ❌ ملغي
-- عند تغيير الحالة إلى `available` يمكن إرسال إشعار تلقائي للعميل (toast + notification).
-- أزرار نسخ سريع (اسم، هاتف، عنوان) مثل صفحة الطلبات.
-- ربط في `AdminLayout` بأيقونة ⏰ "الطلبات المسبقة".
-
-### في صفحة المنتجات بالأدمن
-- إضافة سويتش `preorder_enabled` لكل منتج (افتراضي: مفعّل).
-
-## 4. ربط بالأنظمة الموجودة
-- Telegram: إشعار للأدمن عند طلب مسبق جديد + إشعار للعميل عند توفر المنتج.
-- Translation: الحالات مترجمة عربي/كردي/إنجليزي.
-- Memory: تحديث `mem://features/stock-control-architecture` و إضافة `mem://features/preorder-system`.
-
-## ملاحظات تقنية
-- الطلبات المسبقة منفصلة كلياً عن `orders` ولا تظهر في تقارير الأرباح حتى تتحول إلى `completed` (يمكن لاحقاً ربطها).
-- لا يتم خصم من المخزون (المخزون = 0 أصلاً).
-- عند توفر المنتج لاحقاً، الأدمن يحوّل الطلب يدوياً إلى `available` ثم `shipped`.
+## النتيجة المتوقعة
+- أول render: 8 skeletons → 24 بطاقة فعلية (بدل 200)
+- scroll سلس بدون تجمُّد، تحميل تدريجي 12 بطاقة كل مرة
+- LCP أسرع 30-50% على الموبايل عبر srcset
+- استهلاك ذاكرة وCPU أقل بكثير

@@ -11,11 +11,15 @@ import { getOptimizedImageUrl, BANNER_IMAGE_SIZES } from '@/lib/imageOptimizatio
 // Banner image with blur effect
 const BannerImage = ({ 
   src, 
+  srcSet,
+  sizes,
   alt, 
   isActive,
   priority = false 
 }: { 
   src: string; 
+  srcSet?: string;
+  sizes?: string;
   alt: string; 
   isActive: boolean;
   priority?: boolean;
@@ -53,6 +57,8 @@ const BannerImage = ({
       {isActive && (
         <img 
           src={src}
+          srcSet={srcSet}
+          sizes={sizes}
           alt={alt}
           width={800}
           height={300}
@@ -172,11 +178,14 @@ const BannerCarousel = () => {
               onClick={(e) => handleBannerClick(banner, e)}
             >
               <BannerImage 
-                src={getOptimizedImageUrl(banner.imageUrl, index === 0 ? BANNER_IMAGE_SIZES.desktop : BANNER_IMAGE_SIZES.mobile)}
+                src={getOptimizedImageUrl(banner.imageUrl, BANNER_IMAGE_SIZES.mobile)}
+                srcSet={`${getOptimizedImageUrl(banner.imageUrl, BANNER_IMAGE_SIZES.mobile)} 400w, ${getOptimizedImageUrl(banner.imageUrl, BANNER_IMAGE_SIZES.tablet)} 600w, ${getOptimizedImageUrl(banner.imageUrl, BANNER_IMAGE_SIZES.desktop)} 800w`}
+                sizes="(max-width: 640px) 100vw, (max-width: 1024px) 80vw, 800px"
                 alt={banner.title}
                 isActive={Math.abs(index - currentIndex) <= 1}
                 priority={index === 0}
               />
+              
               
               {/* Overlay */}
               <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />

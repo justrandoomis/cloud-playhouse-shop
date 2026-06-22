@@ -24,7 +24,7 @@ interface Props {
 const PreorderSheet = ({ product, variant, open, onOpenChange }: Props) => {
   const { user } = useAuth();
   const { addresses, getDefaultAddress } = useAddresses();
-  const { deliveryPrices } = useDeliveryPrices();
+  const { getDeliveryPrice } = useDeliveryPrices();
   const { toast } = useToast();
   const [showLogin, setShowLogin] = useState(false);
   const [quantity, setQuantity] = useState(1);
@@ -57,12 +57,8 @@ const PreorderSheet = ({ product, variant, open, onOpenChange }: Props) => {
 
   if (!product) return null;
 
-  const deliveryPrice = (() => {
-    const p = deliveryPrices.find(d => d.province === form.province);
-    return p?.price ?? IRAQI_PROVINCES[form.province] ?? 5000;
-  })();
-
   const subtotal = unitPrice * quantity;
+  const deliveryPrice = getDeliveryPrice(form.province, subtotal);
   const total = subtotal + deliveryPrice;
 
   const handleSubmit = async () => {

@@ -1,76 +1,85 @@
-import { Cloud, Sparkles } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
+import { useEffect, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useCategories } from '@/hooks/useCategories';
-import { Skeleton } from '@/components/ui/skeleton';
 import { useLanguage } from '@/context/LanguageContext';
 import { useCategoryTranslation } from '@/hooks/useCategoryTranslation';
+import CategoryArt from './CategoryArt';
 
 interface CategoryFilterProps {
   selectedCategory: string | null;
   onSelectCategory: (category: string | null) => void;
 }
 
-const CategoryFilter = ({ selectedCategory, onSelectCategory }: CategoryFilterProps) => {
-  const { language, t } = useLanguage();
+export default function CategoryFilter({ selectedCategory, onSelectCategory }: CategoryFilterProps) {
+  const { language, t, dir } = useLanguage();
   const { categories, loading } = useCategories();
   const { getTranslatedName } = useCategoryTranslation(categories, language);
+  const strip = useRef<HTMLDivElement>(null);
+  const [edges, setEdges] = useState({ before: false, after: false });
+  const filters = [{ id: 'all', name: null, label: t('allCategories') },
+    ...categories.map(category => ({
+      id: category.id, name: category.name, label: getTranslatedName(category),
+    }))];
 
-  // Reserve minimum height to prevent layout shift
-  const minHeight = 'min-h-[72px]';
+  useEffect(() => {
+    const el = strip.current;
+    if (!el) return;
+    function measure() {
+      if (!el) return;
+      const offset = Math.abs(el.scrollLeft);
+      const before = offset > 2;
+      const after = el.scrollWidth - el.clientWidth > offset + 2;
+      setEdges(old => old.before === before && old.after === after ? old : { before, after });
+    }
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+    observer?.observe(el);
+    if (!observer) window.addEventListener('resize', measure);
+    el.addEventListener('scroll', measure);
+    measure();
+    return () => {
+      observer?.disconnect();
+      if (!observer) window.removeEventListener('resize', measure);
+      el.removeEventListener('scroll', measure);
+    };
+  }, [categories, language]);
 
-  if (loading) {
-    return (
-      <div className={`mb-8 ${minHeight}`}>
-        <div className="flex gap-3 pb-4">
-          {[1, 2, 3, 4, 5].map((i) => (
-            <Skeleton 
-              key={i} 
-              className="h-12 w-24 shrink-0" 
-              style={{ borderRadius: '60% 40% 60% 40% / 50% 60% 40% 50%' }}
-            />
-          ))}
-        </div>
-      </div>
-    );
+  useEffect(() => {
+    const el = strip.current;
+    const active = el?.querySelector<HTMLButtonElement>('[aria-pressed=true]');
+    if (!el || !active || el.scrollWidth <= el.clientWidth) return;
+    const delta = active.getBoundingClientRect().left - el.getBoundingClientRect().left;
+    if (delta < 0 || delta + active.offsetWidth > el.clientWidth + 1) {
+      el.scrollLeft += delta - (el.clientWidth - active.offsetWidth) / 2;
+    }
+  }, [selectedCategory, categories, dir]);
+
+  function move(amount: number) {
+    const el = strip.current;
+    if (el) el.scrollBy({
+      left: amount * (dir === 'rtl' ? -1 : 1) * el.clientWidth * .72,
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+    });
   }
 
   return (
-    <div className={`mb-8 ${minHeight}`}>
-      <ScrollArea className="w-full whitespace-nowrap">
-        <div className="flex gap-3 pb-4">
-          {/* All Category */}
-          <Button
-            variant={selectedCategory === null ? "default" : "outline"}
-            onClick={() => onSelectCategory(null)}
-            className="relative flex items-center gap-2 px-6 py-6 rounded-2xl min-w-[100px] transition-all duration-300 hover:scale-105"
-            style={{
-              borderRadius: '60% 40% 60% 40% / 50% 60% 40% 50%',
-            }}
-          >
-            <Sparkles size={18} className={selectedCategory === null ? "fill-primary-foreground/30" : "fill-primary/30 text-primary"} />
-            <span>{t('allCategories')}</span>
-          </Button>
-          
-          {categories.map((category) => (
-            <Button
-              key={category.id}
-              variant={selectedCategory === category.name ? "default" : "outline"}
-              onClick={() => onSelectCategory(category.name)}
-              className="relative flex items-center gap-2 px-6 py-6 min-w-[120px] transition-all duration-300 hover:scale-105"
-              style={{
-                borderRadius: '40% 60% 40% 60% / 50% 40% 60% 50%',
-              }}
-            >
-              <Cloud size={18} className={selectedCategory === category.name ? "fill-primary-foreground/30" : "fill-primary/30 text-primary"} />
-              <span>{getTranslatedName(category)}</span>
-            </Button>
-          ))}
-        </div>
-        <ScrollBar orientation="horizontal" className="invisible" />
-      </ScrollArea>
+    <div role="group" aria-label={t('allCategories')} className="category-rail" data-scrollable={edges.before || edges.after}>
+      <div className="category-strip" ref={strip} dir={dir}>
+        {filters.map(({ id, name, label }) => (
+          <button key={id} type="button" className="category-option" aria-pressed={name === selectedCategory}
+            onClick={() => onSelectCategory(name)}>
+            <span className="category-art"><CategoryArt name={name} /></span>
+            {name === null ? <><span className="hidden sm:inline">{label}</span>
+              <span className="sm:hidden">{t('everyCategory')}<span className="sr-only"> · {label}</span></span></> : label}
+          </button>
+        ))}
+        {loading && <div aria-hidden className="grow animate-pulse rounded-2xl bg-secondary/50" />}
+      </div>
+      {(edges.before || edges.after) && <button disabled={!edges.before} className="category-arrow start-0" aria-label={t('previous')} onClick={() => move(-1)}>
+        <ChevronLeft className="rtl:rotate-180" size={18} />
+      </button>}
+      {(edges.before || edges.after) && <button disabled={!edges.after} className="category-arrow end-0" aria-label={t('next')} onClick={() => move(1)}>
+        <ChevronRight className="rtl:rotate-180" size={18} />
+      </button>}
     </div>
   );
-};
-
-export default CategoryFilter;
+}

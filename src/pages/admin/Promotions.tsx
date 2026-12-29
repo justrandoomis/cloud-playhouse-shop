@@ -108,7 +108,7 @@ const Promotions = () => {
 
   return (
     <div className="space-y-4 sm:space-y-6" dir="rtl">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="admin-heading flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <Sparkles className="text-primary shrink-0" size={24} />
           <h1 className="text-lg sm:text-2xl font-bold text-foreground">العروض الترويجية</h1>
@@ -139,7 +139,9 @@ const Promotions = () => {
 
           <div>
             <Label>نطاق التطبيق</Label>
-            <Select value={scopeType} onValueChange={(v: any) => setScopeType(v)}>
+            <Select value={scopeType} onValueChange={v => {
+              if (v === 'all' || v === 'category' || v === 'product') setScopeType(v);
+            }}>
               <SelectTrigger style={{ borderRadius: '12px' }}>
                 <SelectValue />
               </SelectTrigger>
@@ -247,7 +249,7 @@ const Promotions = () => {
       {loading ? (
         <div className="text-center py-8 text-muted-foreground">جاري التحميل...</div>
       ) : promotions.length === 0 ? (
-        <div className="text-center py-12 text-muted-foreground">
+        <div className="admin-empty text-center py-12 text-muted-foreground">
           <Sparkles size={48} className="mx-auto mb-3 opacity-40" />
           <p>لا توجد عروض ترويجية</p>
         </div>

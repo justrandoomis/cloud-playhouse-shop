@@ -42,7 +42,7 @@ const Preorders = () => {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-2">
+      <div className="admin-heading flex items-center gap-2">
         <Clock className="text-warning" size={24} />
         <h1 className="text-xl font-bold">الطلبات المسبقة</h1>
         <span className="text-sm text-muted-foreground">({filtered.length})</span>
@@ -52,14 +52,14 @@ const Preorders = () => {
         <div className="relative flex-1">
           <Search size={16} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <Input
-            placeholder="بحث برقم الطلب، الاسم، الهاتف، أو المنتج"
+            aria-label="بحث برقم الطلب، الاسم، الهاتف، أو المنتج" placeholder="بحث برقم الطلب، الاسم، الهاتف، أو المنتج"
             value={search}
             onChange={e => setSearch(e.target.value)}
             className="pr-9"
             style={{ borderRadius: 12 }}
           />
         </div>
-        <Select value={statusFilter} onValueChange={v => setStatusFilter(v as any)}>
+        <Select value={statusFilter} onValueChange={v => setStatusFilter(STATUS_OPTIONS.find(status => status === v) ?? 'all')}>
           <SelectTrigger className="w-full sm:w-52" style={{ borderRadius: 12 }}>
             <SelectValue />
           </SelectTrigger>
@@ -75,7 +75,7 @@ const Preorders = () => {
       {loading ? (
         <div className="flex justify-center py-12"><Loader2 className="animate-spin text-primary" size={32} /></div>
       ) : filtered.length === 0 ? (
-        <div className="text-center py-12 text-muted-foreground">
+        <div className="admin-empty text-center py-12 text-muted-foreground">
           <Clock size={48} className="mx-auto mb-3 opacity-40" />
           لا توجد طلبات مسبقة
         </div>
@@ -153,7 +153,7 @@ const Preorders = () => {
                     <AlertDialogTrigger asChild>
                       <Button size="sm" variant="destructive" className="gap-1"><Trash2 size={14} /> حذف</Button>
                     </AlertDialogTrigger>
-                    <AlertDialogContent>
+                    <AlertDialogContent data-admin-dialog="" dir="rtl" lang="ar">
                       <AlertDialogHeader>
                         <AlertDialogTitle>حذف الطلب المسبق</AlertDialogTitle>
                         <AlertDialogDescription>هل أنت متأكد من حذف الطلب #{p.orderNumber}؟ لا يمكن التراجع.</AlertDialogDescription>
@@ -173,7 +173,7 @@ const Preorders = () => {
 
       {/* Admin notes dialog */}
       <Dialog open={!!selected} onOpenChange={o => !o && setSelected(null)}>
-        <DialogContent>
+        <DialogContent data-admin-dialog="" dir="rtl" lang="ar">
           <DialogHeader>
             <DialogTitle>ملاحظات الإدارة - #{selected?.orderNumber}</DialogTitle>
           </DialogHeader>

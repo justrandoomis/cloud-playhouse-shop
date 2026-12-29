@@ -29,10 +29,10 @@ const ShelfView = ({ products, onProductsUpdated }: ShelfViewProps) => {
   const [saving, setSaving] = useState(false);
 
   const shelves = useMemo(() => {
-    const shelfMap: Record<string, Product[]> = {};
+    const shelfMap: Record<string, Product[]> = Object.create(null);
     const noShelf: Product[] = [];
 
-    products.forEach((p: any) => {
+    products.forEach((p) => {
       const code = p.shelfCode?.trim();
       if (code) {
         if (!shelfMap[code]) shelfMap[code] = [];
@@ -65,7 +65,7 @@ const ShelfView = ({ products, onProductsUpdated }: ShelfViewProps) => {
           (p) =>
             p.name.toLowerCase().includes(q) ||
             shelf.code.toLowerCase().includes(q) ||
-            (p as any).barcode?.toLowerCase().includes(q)
+            p.barcode?.toLowerCase().includes(q)
         ),
       }))
       .filter((s) => s.items.length > 0);
@@ -74,7 +74,8 @@ const ShelfView = ({ products, onProductsUpdated }: ShelfViewProps) => {
   const toggleShelf = (code: string) => {
     setExpandedShelves((prev) => {
       const next = new Set(prev);
-      next.has(code) ? next.delete(code) : next.add(code);
+      if (next.has(code)) next.delete(code);
+      else next.add(code);
       return next;
     });
   };
@@ -142,7 +143,7 @@ const ShelfView = ({ products, onProductsUpdated }: ShelfViewProps) => {
     setSaving(true);
     try {
       // Update all products with old shelf code
-      const productsToUpdate = products.filter((p: any) => p.shelfCode?.trim() === oldCode);
+      const productsToUpdate = products.filter((p) => p.shelfCode?.trim() === oldCode);
       if (productsToUpdate.length > 0) {
         const { error } = await supabase
           .from('products')
@@ -170,7 +171,7 @@ const ShelfView = ({ products, onProductsUpdated }: ShelfViewProps) => {
   const handleDeleteShelf = async (code: string, moveToShelf?: string) => {
     setSaving(true);
     try {
-      const productsInShelf = products.filter((p: any) => p.shelfCode?.trim() === code);
+      const productsInShelf = products.filter((p) => p.shelfCode?.trim() === code);
       if (productsInShelf.length > 0) {
         const { error } = await supabase
           .from('products')
@@ -194,7 +195,7 @@ const ShelfView = ({ products, onProductsUpdated }: ShelfViewProps) => {
   };
 
   const totalProducts = products.length;
-  const assignedProducts = products.filter((p: any) => p.shelfCode?.trim()).length;
+  const assignedProducts = products.filter((p) => p.shelfCode?.trim()).length;
   const totalShelvesCount = shelfCodes.length + virtualShelves.length;
 
   return (
@@ -244,7 +245,7 @@ const ShelfView = ({ products, onProductsUpdated }: ShelfViewProps) => {
 
       {/* Add Shelf Dialog */}
       <Dialog open={showAddDialog} onOpenChange={setShowAddDialog}>
-        <DialogContent style={{ borderRadius: '20px' }} className="max-w-sm">
+        <DialogContent data-admin-dialog="" dir="rtl" lang="ar" style={{ borderRadius: '20px' }} className="max-w-sm">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2"><MapPin size={18} className="text-primary" /> إضافة رف جديد</DialogTitle>
           </DialogHeader>
@@ -414,7 +415,7 @@ const ShelfView = ({ products, onProductsUpdated }: ShelfViewProps) => {
                       </div>
                     ) : (
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        {shelf.items.map((product: any) => (
+                        {shelf.items.map((product) => (
                           <div
                             key={product.id}
                             className="flex items-center gap-3 p-2.5 bg-muted/30 hover:bg-muted/50 transition-colors"

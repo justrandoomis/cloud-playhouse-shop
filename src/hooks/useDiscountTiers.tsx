@@ -15,6 +15,8 @@ export const useDiscountTiers = () => {
   const [discountTiers, setDiscountTiers] = useState<DiscountTier[]>([]);
   const [loading, setLoading] = useState(true);
 
+  const [failed, setFailed] = useState(false);
+
   const fetchDiscountTiers = async () => {
     try {
       setLoading(true);
@@ -25,15 +27,16 @@ export const useDiscountTiers = () => {
 
       if (error) throw error;
 
-      setDiscountTiers((data || []).map((d: any) => ({
+      setFailed(false);
+      setDiscountTiers((data || []).map((d) => ({
         id: d.id,
         minOrderValue: Number(d.min_order_value),
         discountPercentage: Number(d.discount_percentage),
         discountFixed: Number(d.discount_fixed),
         isActive: d.is_active,
       })));
-    } catch (err: any) {
-      console.error('Error fetching discount tiers:', err);
+    } catch (err) {
+      setFailed(true);
     } finally {
       setLoading(false);
     }
@@ -43,20 +46,20 @@ export const useDiscountTiers = () => {
     try {
       const { data, error } = await supabase
         .from('discount_tiers')
-        .insert({ min_order_value: minOrderValue, discount_percentage: discountPercentage, discount_fixed: discountFixed } as any)
+        .insert({ min_order_value: minOrderValue, discount_percentage: discountPercentage, discount_fixed: discountFixed })
         .select()
         .single();
       if (error) throw error;
       const newTier: DiscountTier = {
-        id: (data as any).id,
-        minOrderValue: Number((data as any).min_order_value),
-        discountPercentage: Number((data as any).discount_percentage),
-        discountFixed: Number((data as any).discount_fixed),
-        isActive: (data as any).is_active,
+        id: data.id,
+        minOrderValue: Number(data.min_order_value),
+        discountPercentage: Number(data.discount_percentage),
+        discountFixed: Number(data.discount_fixed),
+        isActive: data.is_active,
       };
       setDiscountTiers(prev => [...prev, newTier].sort((a, b) => a.minOrderValue - b.minOrderValue));
       return { success: true };
-    } catch (err: any) {
+    } catch (err) {
       toast({ title: 'خطأ', description: 'فشل في إضافة شريحة الخصم', variant: 'destructive' });
       return { success: false };
     }
@@ -68,7 +71,7 @@ export const useDiscountTiers = () => {
       if (error) throw error;
       setDiscountTiers(prev => prev.filter(t => t.id !== id));
       return { success: true };
-    } catch (err: any) {
+    } catch (err) {
       toast({ title: 'خطأ', description: 'فشل في حذف شريحة الخصم', variant: 'destructive' });
       return { success: false };
     }
@@ -97,6 +100,7 @@ export const useDiscountTiers = () => {
   return {
     discountTiers,
     loading,
+    failed,
     refetch: fetchDiscountTiers,
     addDiscountTier,
     deleteDiscountTier,

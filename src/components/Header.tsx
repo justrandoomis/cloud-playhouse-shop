@@ -1,10 +1,12 @@
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { User, Heart, LogIn, LogOut, MapPin, Bell, Music, Pause, ShoppingCart, Cloud } from 'lucide-react';
+import { lazy, Suspense, useState } from 'react';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { CircleHelp, User, Heart, LogIn, LogOut, MapPin, Bell, Music, Pause, ShoppingCart, Cloud } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
 import { useFavorites } from '@/hooks/useFavorites';
 import { useLanguage } from '@/context/LanguageContext';
+import { useStore } from '@/context/StoreContext';
+import { useToast } from '@/hooks/use-toast';
 import { useMusic } from '@/hooks/useMusic';
 import { useNotifications } from '@/hooks/useNotifications';
 import {
@@ -15,16 +17,21 @@ import {
   DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
 import SmartSearch from './SmartSearch';
-import CloudIcon from './CloudIcon';
-import AuthSheet from './AuthSheet';
+
 import LanguageSwitcher from './LanguageSwitcher';
 import ThemeToggle from './ThemeToggle';
 import { Product } from '@/types';
 import { formatDistanceToNow } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 
+const AuthSheet = lazy(() => import('./AuthSheet'));
+
 const Header = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const { toast } = useToast();
+  const { getCartItemsCount, setSearchQuery } = useStore();
+  const cartCount = getCartItemsCount();
   const { user, isAdmin, signOut } = useAuth();
   const { favoritesCount } = useFavorites();
   const { t, language } = useLanguage();
@@ -36,52 +43,62 @@ const Header = () => {
   const dateLocale = language === 'ar' ? ar : enUS;
 
   const handleProductSelect = (product: Product) => {
-    navigate(`/?product=${product.id}`);
+    const params = new URLSearchParams(location.pathname === '/' ? location.search : '');
+    params.set('product', product.id);
+    navigate('/?' + params, { state: { fromCatalog: true } });
   };
 
   const handleSignOut = async () => {
-    await signOut();
+    const { error } = await signOut();
+    if (error) return toast({ title: t('logoutFailed'), variant: 'destructive' });
     navigate('/');
   };
 
   return (
-    <header className="sticky top-0 z-50 bg-card/80 backdrop-blur-md border-b border-border shadow-cloud">
-      <div className="container mx-auto px-3 py-3">
-        <div className="flex items-center justify-between gap-2">
-          {/* Logo */}
-          <Link to="/" className="flex items-center shrink-0">
-            <img 
-              src="/logo.png" 
-              alt="Cute Smile"
-              width={36}
-              height={36}
-              className="h-9 w-9 object-contain hover:scale-110 transition-transform rounded-full dark:brightness-110 dark:drop-shadow-[0_0_4px_hsl(var(--primary)/0.3)]"
-              style={{ background: 'transparent' }}
-            />
+    <header className="shop-header sticky top-0 z-40 border-b bg-card/95 backdrop-blur-xl">
+      <div className="mx-auto max-w-[1280px] px-4 lg:px-8">
+        <div className="flex flex-wrap items-center justify-between gap-x-2 pb-3 sm:flex-nowrap sm:gap-5 sm:py-1.5">
+          <Link to="/" className="shrink-0" onClick={() => setSearchQuery('')}>
+            <img src="/logo.png" alt="Cute Smile" width={76} height={64}
+              className="h-[62px] w-[76px] bg-transparent object-contain drop-shadow-sm sm:h-[66px] sm:w-[82px]" />
           </Link>
 
-          {/* Smart Search */}
-          <div className="flex-1 max-w-xl mx-2">
+          <nav aria-label={t('home')} className="shop-links hidden items-center gap-5 font-bold lg:flex">
+            {[['/', 'home'], ['/reels', 'reels'], ['/global-chat', 'support'], ['/special-order', 'specialOrder']].map(([path, label]) => (
+              <NavLink key={path} to={path} className="whitespace-nowrap py-3 text-muted-foreground transition-colors hover:text-primary aria-[current=page]:text-primary"
+                onClick={() => { if (path === '/') setSearchQuery(''); }}>
+                {t(label)}
+              </NavLink>
+            ))}
+          </nav>
+
+          <div className="order-last w-full min-w-0 sm:order-none sm:flex-1 lg:mx-4">
             <SmartSearch onSelectProduct={handleProductSelect} />
           </div>
 
-          {/* Right side: Theme + Language + Favorites + Account */}
-          <div className="flex items-center gap-0.5 shrink-0">
+          <div className="shop-tools flex shrink-0 items-center gap-0.5">
+            <Link aria-label={t('helpCenter')} title={t('helpCenter')} to="/help"
+              className="grid size-10 place-items-center rounded-full hover:bg-secondary">
+              <CircleHelp size={19} />
+            </Link>
             <ThemeToggle />
             <LanguageSwitcher />
-
-            {/* Favorites */}
-            <Link to="/favorites">
-              <Button variant="ghost" size="icon" className="p-0 h-auto w-auto min-w-0">
-                <CloudIcon icon={Heart} size={16} badge={favoritesCount} />
-              </Button>
+            <Link to="/favorites" title={t('favorites')} aria-label={t('favorites') + ' ' + favoritesCount}
+              className="relative grid size-10 place-items-center rounded-full hover:bg-secondary">
+              <Heart size={20} />
+              {favoritesCount > 0 && <span className="shop-badge">{favoritesCount}</span>}
+            </Link>
+            <Link to="/cart" title={t('cart')} aria-label={t('cart') + ' ' + cartCount}
+              className="relative hidden size-10 place-items-center rounded-full hover:bg-secondary lg:grid">
+              <ShoppingCart size={20} />
+              {cartCount > 0 && <span className="shop-badge">{cartCount}</span>}
             </Link>
 
             {/* Account Dropdown */}
-            <DropdownMenu>
+            <DropdownMenu dir={language === 'en' ? 'ltr' : 'rtl'}>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" className="p-0 h-auto w-auto min-w-0 relative">
-                  <CloudIcon icon={User} size={16} />
+                <Button variant="ghost" size="icon" aria-label={t('myAccount')} title={t('myAccount')} className="relative rounded-full bg-primary/15 text-primary">
+                  <User size={20} />
                   {dbUnreadCount > 0 && (
                     <span className="absolute -top-1 -right-1 bg-destructive text-destructive-foreground text-[10px] rounded-full h-4 w-4 flex items-center justify-center">
                       {dbUnreadCount > 9 ? '9+' : dbUnreadCount}
@@ -89,9 +106,9 @@ const Header = () => {
                   )}
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent 
-                align="end" 
-                className="w-56 bg-card max-h-[80vh] overflow-y-auto"
+              <DropdownMenuContent
+                align="end"
+                className="w-60 bg-card max-h-[80dvh] overflow-y-auto p-2 shadow-xl [&_[role=menuitem]]:min-h-11 [&_[role=menuitem]]:rounded-xl"
                 style={{ borderRadius: '20px' }}
               >
                 {user ? (
@@ -149,10 +166,10 @@ const Header = () => {
                               </button>
                             )}
                             {dbNotifications.slice(0, 10).map((notification) => (
-                              <div
+                              <button type="button"
                                 key={notification.id}
                                 onClick={() => markDbRead(notification.id)}
-                                className={`p-2 rounded-lg cursor-pointer text-xs mb-1 ${
+                                className={`w-full text-start p-2 rounded-lg cursor-pointer text-xs mb-1 ${
                                   !notification.isRead ? 'bg-primary/10' : 'bg-background'
                                 }`}
                               >
@@ -163,7 +180,7 @@ const Header = () => {
                                 <p className="text-muted-foreground text-[10px] mt-1">
                                   {formatDistanceToNow(notification.createdAt, { addSuffix: true, locale: dateLocale })}
                                 </p>
-                              </div>
+                              </button>
                             ))}
                           </>
                         )}
@@ -250,10 +267,9 @@ const Header = () => {
         </div>
       </div>
       
-      <AuthSheet 
-        open={showAuthSheet} 
-        onOpenChange={setShowAuthSheet}
-      />
+      {showAuthSheet && <Suspense fallback={null}>
+        <AuthSheet open={showAuthSheet} onOpenChange={setShowAuthSheet} />
+      </Suspense>}
     </header>
   );
 };

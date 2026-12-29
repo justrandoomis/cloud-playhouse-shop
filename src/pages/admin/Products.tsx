@@ -95,6 +95,7 @@ const Products = () => {
     preorderEnabled: true,
   });
 
+  const [savingProduct, setSavingProduct] = useState(false);
   const [productImages, setProductImages] = useState<ProductImage[]>([]);
   const [variants, setVariants] = useState<ProductVariant[]>([]);
   const [showVariants, setShowVariants] = useState(false);
@@ -163,18 +164,18 @@ const Products = () => {
       cost: product.cost.toString(),
       category: product.category,
       stock: product.stock.toString(),
-      barcode: (product as any).barcode || '',
-      videoUrl: (product as any).videoUrl || '',
-      dealType: (product as any).dealType || '',
-      shelfCode: (product as any).shelfCode || '',
-      isHidden: (product as any).isHidden || false,
-      preorderEnabled: (product as any).preorderEnabled !== undefined ? (product as any).preorderEnabled : true,
+      barcode: product.barcode || '',
+      videoUrl: product.videoUrl || '',
+      dealType: product.dealType || '',
+      shelfCode: product.shelfCode || '',
+      isHidden: product.isHidden || false,
+      preorderEnabled: product.preorderEnabled !== undefined ? product.preorderEnabled : true,
     });
-    if (product.image) {
-      setProductImages([{ id: 'existing', url: product.image, isMain: true }]);
-    }
+    const images = [...new Set([product.image, ...(product.images ?? [])].filter(Boolean))];
+    setProductImages(images.map((url, index) => ({ id: 'existing-' + index, url, isMain: index === 0 })));
     setVariants(product.variants || []);
-    setShowVariants((product.variants?.length || 0) > 0);
+    setShowVariants(!!product.variants?.some(variant => !!variant.color));
+    setShowOptions(!!product.variants?.some(variant => !variant.color));
     setIsDialogOpen(true);
   };
 
@@ -201,7 +202,7 @@ const Products = () => {
       image: newVariant.image || undefined,
       price: newVariant.price ? parseFloat(newVariant.price) : parseFloat(formData.price) || 0,
       cost: newVariant.cost ? parseFloat(newVariant.cost) : parseFloat(formData.cost) || 0,
-      stock: newVariant.stock ? parseInt(newVariant.stock) : parseInt(formData.stock) || 0,
+      stock: newVariant.stock ? Number(newVariant.stock) : parseInt(formData.stock) || 0,
     };
 
     setVariants((prev) => [...prev, variant]);
@@ -232,7 +233,7 @@ const Products = () => {
       image: newOption.image || undefined,
       price: newOption.price ? parseFloat(newOption.price) : parseFloat(formData.price) || 0,
       cost: newOption.cost ? parseFloat(newOption.cost) : parseFloat(formData.cost) || 0,
-      stock: newOption.stock ? parseInt(newOption.stock) : parseInt(formData.stock) || 0,
+      stock: newOption.stock ? Number(newOption.stock) : parseInt(formData.stock) || 0,
     };
 
     setVariants((prev) => [...prev, variant]);
@@ -245,6 +246,27 @@ const Products = () => {
   };
 
   const handleSubmit = async () => {
+    if (savingProduct) return;
+    if (variants.some(variant => !Number.isSafeInteger(variant.stock) || variant.stock < 0 ||
+        !Number.isFinite(variant.price) || variant.price < 0 || Number(variant.cost) < 0)) {
+      toast({ title: 'تحقق من أسعار الخيارات وكمياتها', variant: 'destructive' });
+      return;
+    }
+    if (!formData.name.trim() || !formData.price.trim() || !formData.cost.trim() ||
+        [formData.price, formData.cost, formData.stock].some(value => !Number.isFinite(Number(value)) || Number(value) < 0) ||
+        !Number.isSafeInteger(Number(formData.stock))) {
+      toast({ title: 'تحقق من الاسم والسعر والتكلفة والكمية', variant: 'destructive' });
+      return;
+    }
+    setSavingProduct(true);
+    try {
+      await saveProduct();
+    } finally {
+      setSavingProduct(false);
+    }
+  };
+
+  const saveProduct = async () => {
     if (!formData.name || !formData.price || !formData.cost || !formData.category) {
       toast({
         title: 'خطأ',
@@ -256,13 +278,13 @@ const Products = () => {
 
     const mainImage = productImages.find(img => img.isMain)?.url || 
                       productImages[0]?.url || 
-                      'https://images.unsplash.com/photo-1558060370-d644479cb6f7?w=400&h=400&fit=crop';
+                      '/logo.png';
 
     // Only translate if name or description changed (or adding new product)
     const nameChanged = !editingProduct || formData.name !== editingProduct.name;
     const descChanged = !editingProduct || formData.description !== (editingProduct.description || '');
     
-    let translations: any = null;
+    let translations: Awaited<ReturnType<typeof translateProductFields>> = null;
     if (nameChanged || descChanged) {
       toast({ title: 'جاري ترجمة النصوص...' });
       translations = await translateProductFields(formData.name, formData.description);
@@ -270,18 +292,19 @@ const Products = () => {
 
     const productData = {
       name: formData.name,
-      nameKu: translations?.nameKu || (editingProduct as any)?.nameKu || formData.name,
-      nameEn: translations?.nameEn || (editingProduct as any)?.nameEn || formData.name,
+      nameKu: translations?.nameKu || editingProduct?.nameKu || formData.name,
+      nameEn: translations?.nameEn || editingProduct?.nameEn || formData.name,
       description: formData.description,
-      descriptionKu: translations?.descriptionKu || (editingProduct as any)?.descriptionKu || formData.description,
-      descriptionEn: translations?.descriptionEn || (editingProduct as any)?.descriptionEn || formData.description,
+      descriptionKu: translations?.descriptionKu || editingProduct?.descriptionKu || formData.description,
+      descriptionEn: translations?.descriptionEn || editingProduct?.descriptionEn || formData.description,
       price: parseFloat(formData.price),
       cost: parseFloat(formData.cost),
       image: mainImage,
       images: productImages.map(img => img.url),
       category: formData.category,
-      stock: parseInt(formData.stock) || 0,
-      variants: variants.length > 0 ? variants : undefined,
+      stock: Number(formData.stock),
+      variants,
+      preorderEnabled: formData.preorderEnabled,
       barcode: formData.barcode || undefined,
       videoUrl: formData.videoUrl || null,
       dealType: formData.dealType || null,
@@ -336,7 +359,7 @@ const Products = () => {
   return (
     <div>
       {/* Header */}
-      <div className="flex flex-col sm:flex-row gap-4 justify-between items-start sm:items-center mb-6">
+      <div className="admin-heading flex flex-col sm:flex-row gap-4 justify-between items-start sm:items-center mb-6">
         <div className="flex items-center gap-3">
           <div 
             className="p-3 bg-primary/10"
@@ -372,7 +395,7 @@ const Products = () => {
               إضافة منتج
             </Button>
           </DialogTrigger>
-          <DialogContent 
+          <DialogContent data-admin-dialog="" dir="rtl" lang="ar"
             className="max-w-2xl max-h-[90vh] overflow-y-auto"
             style={{ borderRadius: '25px' }}
           >
@@ -520,7 +543,7 @@ const Products = () => {
                       <SelectItem value="__none__">بدون رف</SelectItem>
                       {(() => {
                         const shelves = new Set<string>();
-                        products.forEach((p: any) => { if (p.shelfCode?.trim()) shelves.add(p.shelfCode.trim()); });
+                        products.forEach((p) => { if (p.shelfCode?.trim()) shelves.add(p.shelfCode.trim()); });
                         return Array.from(shelves).sort().map(s => (
                           <SelectItem key={s} value={s}>📍 رف {s}</SelectItem>
                         ));
@@ -548,12 +571,19 @@ const Products = () => {
                   <p className="text-xs text-muted-foreground mt-1">المنتج لن يظهر في المتجر لكن يبقى محفوظاً</p>
                 </div>
                 <Switch
+                  aria-label="إخفاء المنتج عن المستخدمين"
                   checked={formData.isHidden}
                   onCheckedChange={(checked) => setFormData({ ...formData, isHidden: checked })}
                 />
               </div>
 
-              {editingProduct && (editingProduct as any).barcode && (
+              <div className="flex items-center justify-between rounded-2xl bg-muted/50 p-3">
+                <Label htmlFor="allow-preorder">السماح بالطلب المسبق عند نفاد المخزون</Label>
+                <Switch id="allow-preorder" checked={formData.preorderEnabled}
+                  onCheckedChange={preorderEnabled => setFormData({ ...formData, preorderEnabled })} />
+              </div>
+
+              {editingProduct && editingProduct.barcode && (
                 <div>
                   <Label htmlFor="barcode">الباركود (تلقائي)</Label>
                   <Input
@@ -878,7 +908,8 @@ const Products = () => {
               </Collapsible>
 
               <Button 
-                onClick={handleSubmit} 
+                disabled={savingProduct || translating}
+                onClick={handleSubmit}
                 className="w-full"
                 style={{ borderRadius: '20px' }}
               >
@@ -896,14 +927,14 @@ const Products = () => {
       {/* Search & Filters */}
       <Card className="mb-6" style={{ borderRadius: '20px' }}>
         <CardContent className="p-4">
-          <div className="flex flex-col lg:flex-row gap-4">
+          <div className="flex flex-col xl:flex-row gap-4">
             {/* Search */}
             <div className="relative flex-1">
               <Search className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={20} />
               <Input
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="بحث عن منتج..."
+                aria-label="بحث عن منتج..." placeholder="بحث عن منتج..."
                 className="pr-10"
                 style={{ borderRadius: '15px' }}
               />
@@ -949,7 +980,7 @@ const Products = () => {
                 <Button
                   variant={stockFilter === 'all' ? 'secondary' : 'ghost'}
                   size="sm"
-                  onClick={() => setStockFilter('all')}
+                  aria-pressed={stockFilter === 'all'} onClick={() => setStockFilter('all')}
                   className="h-8 px-3"
                   style={{ borderRadius: '12px' }}
                 >
@@ -958,7 +989,7 @@ const Products = () => {
                 <Button
                   variant={stockFilter === 'available' ? 'secondary' : 'ghost'}
                   size="sm"
-                  onClick={() => setStockFilter('available')}
+                  aria-pressed={stockFilter === 'available'} onClick={() => setStockFilter('available')}
                   className="h-8 px-3 gap-1"
                   style={{ borderRadius: '12px' }}
                 >
@@ -968,7 +999,7 @@ const Products = () => {
                 <Button
                   variant={stockFilter === 'out' ? 'secondary' : 'ghost'}
                   size="sm"
-                  onClick={() => setStockFilter('out')}
+                  aria-pressed={stockFilter === 'out'} onClick={() => setStockFilter('out')}
                   className="h-8 px-3 gap-1"
                   style={{ borderRadius: '12px' }}
                 >
@@ -982,7 +1013,7 @@ const Products = () => {
                 <Button
                   variant={viewMode === 'list' ? 'secondary' : 'ghost'}
                   size="icon"
-                  onClick={() => setViewMode('list')}
+                  aria-label="عرض كقائمة" aria-pressed={viewMode === 'list'} onClick={() => setViewMode('list')}
                   className="h-8 w-8"
                   style={{ borderRadius: '10px' }}
                 >
@@ -991,7 +1022,7 @@ const Products = () => {
                 <Button
                   variant={viewMode === 'grid' ? 'secondary' : 'ghost'}
                   size="icon"
-                  onClick={() => setViewMode('grid')}
+                  aria-label="عرض كشبكة" aria-pressed={viewMode === 'grid'} onClick={() => setViewMode('grid')}
                   className="h-8 w-8"
                   style={{ borderRadius: '10px' }}
                 >
@@ -1039,7 +1070,7 @@ const Products = () => {
           {filteredProducts.map((product) => (
             <Card 
               key={product.id} 
-              className={`overflow-hidden hover:shadow-md transition-shadow ${(product as any).isHidden ? 'opacity-60' : ''}`}
+              className={`overflow-hidden hover:shadow-md transition-shadow ${product.isHidden ? 'opacity-60' : ''}`}
               style={{ borderRadius: '20px' }}
             >
               <CardContent className="p-3">
@@ -1076,14 +1107,14 @@ const Products = () => {
                       <span className={`text-xs px-1.5 py-0.5 ${product.stock > 0 ? 'bg-success/10 text-success' : 'bg-destructive/10 text-destructive'}`} style={{ borderRadius: '6px' }}>
                         {product.stock > 0 ? `${product.stock}` : 'نفذ'}
                       </span>
-                      {(product as any).isHidden && (
+                      {product.isHidden && (
                         <span className="text-xs px-1.5 py-0.5 bg-warning/10 text-warning flex items-center gap-0.5" style={{ borderRadius: '6px' }}>
                           <EyeOff size={10} /> مخفي
                         </span>
                       )}
-                      {(product as any).shelfCode && (
+                      {product.shelfCode && (
                         <span className="text-xs px-1.5 py-0.5 bg-primary/10 text-primary font-mono font-bold" style={{ borderRadius: '6px' }}>
-                          📍 {(product as any).shelfCode}
+                          📍 {product.shelfCode}
                         </span>
                       )}
                     </div>
@@ -1100,15 +1131,15 @@ const Products = () => {
                     <Button
                       variant="outline"
                       size="icon"
-                      className={`h-8 w-8 ${(product as any).isHidden ? 'text-warning' : ''}`}
+                      className={`h-8 w-8 ${product.isHidden ? 'text-warning' : ''}`}
                       onClick={async () => {
-                        await updateProduct(product.id, { isHidden: !(product as any).isHidden } as any);
-                        toast({ title: (product as any).isHidden ? 'تم إظهار المنتج' : 'تم إخفاء المنتج' });
+                        const result = await updateProduct(product.id, { isHidden: !product.isHidden });
+                        if (result.success) toast({ title: product.isHidden ? 'تم إظهار المنتج' : 'تم إخفاء المنتج' });
                       }}
                       style={{ borderRadius: '10px' }}
-                      title={(product as any).isHidden ? 'إظهار المنتج' : 'إخفاء المنتج'}
+                      title={product.isHidden ? 'إظهار المنتج' : 'إخفاء المنتج'}
                     >
-                      {(product as any).isHidden ? <Eye size={14} /> : <EyeOff size={14} />}
+                      {product.isHidden ? <Eye size={14} /> : <EyeOff size={14} />}
                     </Button>
                     <Button
                       variant="outline"
@@ -1131,7 +1162,7 @@ const Products = () => {
                           <Trash2 size={14} />
                         </Button>
                       </AlertDialogTrigger>
-                      <AlertDialogContent style={{ borderRadius: '25px' }}>
+                      <AlertDialogContent data-admin-dialog="" dir="rtl" lang="ar" style={{ borderRadius: '25px' }}>
                         <AlertDialogHeader>
                           <AlertDialogTitle>حذف المنتج</AlertDialogTitle>
                           <AlertDialogDescription>
@@ -1274,7 +1305,7 @@ const Products = () => {
                         <Trash2 size={14} />
                       </Button>
                     </AlertDialogTrigger>
-                    <AlertDialogContent style={{ borderRadius: '25px' }}>
+                    <AlertDialogContent data-admin-dialog="" dir="rtl" lang="ar" style={{ borderRadius: '25px' }}>
                       <AlertDialogHeader>
                         <AlertDialogTitle>حذف المنتج</AlertDialogTitle>
                         <AlertDialogDescription>
@@ -1301,7 +1332,7 @@ const Products = () => {
       )}
 
       {filteredProducts.length === 0 && (
-        <div className="text-center py-12">
+        <div className="admin-empty text-center py-12">
           <Cloud size={64} className="text-muted-foreground mx-auto mb-4 opacity-50" />
           <p className="text-muted-foreground">لا توجد منتجات</p>
           {activeFiltersCount > 0 && (

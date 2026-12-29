@@ -46,7 +46,8 @@ const SpecialOrderButton = ({ autoOpen = false, onClose }: { autoOpen?: boolean;
     setLoading(true);
     try {
       // Generate order number
-      const { data: orderNumber } = await supabase.rpc('generate_special_order_number');
+      const { data: orderNumber, error: numberError } = await supabase.rpc('generate_special_order_number');
+      if (numberError || !orderNumber) throw numberError ?? new Error('Missing order number');
 
       const { error } = await supabase
         .from('special_orders')
@@ -82,7 +83,7 @@ const SpecialOrderButton = ({ autoOpen = false, onClose }: { autoOpen?: boolean;
       toast({ title: 'تم إرسال طلبك الخاص بنجاح!', description: `رقم الطلب: ${orderNumber}` });
       setFormData({ customerName: '', customerPhone: '', description: '', referenceLink: '' });
       handleClose();
-    } catch (err: any) {
+    } catch (err) {
       console.error('Error submitting special order:', err);
       toast({ title: 'حدث خطأ', description: 'فشل في إرسال الطلب', variant: 'destructive' });
     } finally {

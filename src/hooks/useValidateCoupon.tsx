@@ -19,7 +19,7 @@ export const useValidateCoupon = () => {
 
     setLoading(true);
     try {
-      const { data, error } = await supabase.rpc('validate_coupon' as any, {
+      const { data, error } = await supabase.rpc('validate_coupon', {
         p_code: code.toUpperCase(),
         p_total: orderTotal,
       });

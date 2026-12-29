@@ -5,6 +5,7 @@ import { Package2, Minus, Plus, ShoppingCart, AlertCircle, Check } from 'lucide-
 import { Bundle, Product } from '@/types';
 import { useStore } from '@/context/StoreContext';
 import { useAuth } from '@/hooks/useAuth';
+import { imageFallback } from '@/lib/imageOptimization';
 import { useToast } from '@/hooks/use-toast';
 import LoginRequiredAlert from './LoginRequiredAlert';
 
@@ -16,7 +17,7 @@ interface BundleSheetProps {
 }
 
 const BundleSheet = ({ bundle, products, isOpen, onClose }: BundleSheetProps) => {
-  const { addBundleToCart } = useStore();
+  const { cart, addBundleToCart } = useStore();
   const { user } = useAuth();
   const { toast } = useToast();
   const [quantity, setQuantity] = useState(1);
@@ -35,8 +36,10 @@ const BundleSheet = ({ bundle, products, isOpen, onClose }: BundleSheetProps) =>
 
   // Stock checks
   const anyMissing = items.some(p => !p) || validItems.length < 2;
+  const availableStock = (product: Product) => product.stock - cart.reduce((sum, item) =>
+    item.product.id === product.id && !item.selectedVariant ? sum + item.quantity : sum, 0);
   const minStock = validItems.length
-    ? Math.min(...validItems.map(p => (typeof p.stock === 'number' ? p.stock : 999)))
+    ? Math.min(...validItems.map(availableStock))
     : 0;
   const isOutOfStock = anyMissing || minStock <= 0;
   const maxQty = Math.max(1, minStock);
@@ -88,7 +91,7 @@ const BundleSheet = ({ bundle, products, isOpen, onClose }: BundleSheetProps) =>
                 src={bundle.imageUrl || '/logo.png'}
                 alt={bundle.title}
                 className="w-full h-full object-cover"
-                onError={(e) => { (e.currentTarget as HTMLImageElement).src = '/logo.png'; }}
+                onError={event => imageFallback(event.currentTarget)}
               />
               <div className="absolute top-3 right-3 bg-primary/95 backdrop-blur text-primary-foreground text-xs font-bold px-3 py-1 rounded-full flex items-center gap-1.5">
                 <Package2 size={14} />
@@ -146,7 +149,7 @@ const BundleSheet = ({ bundle, products, isOpen, onClose }: BundleSheetProps) =>
                       </div>
                     );
                   }
-                  const stock = typeof p.stock === 'number' ? p.stock : null;
+                  const stock = Math.max(0, availableStock(p));
                   const out = stock !== null && stock <= 0;
                   const low = stock !== null && stock > 0 && stock < quantity;
                   return (
@@ -162,7 +165,7 @@ const BundleSheet = ({ bundle, products, isOpen, onClose }: BundleSheetProps) =>
                           alt={p.name}
                           className="w-full h-full object-cover"
                           loading="lazy"
-                          onError={(e) => { (e.currentTarget as HTMLImageElement).src = '/logo.png'; }}
+                          onError={event => imageFallback(event.currentTarget)}
                         />
                       </div>
                       <div className="flex-1 min-w-0">

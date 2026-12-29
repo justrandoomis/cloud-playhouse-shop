@@ -1,21 +1,23 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
+import { orderTotals, priceCart, validOrderLine, type OrderLine } from "../_shared/checkout.ts";
+
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-interface CartItemInput {
-  productId: string;
-  variantId?: string;
-  quantity: number;
-  bundleId?: string;
-  bundleInstanceId?: string;
+function checkoutError(error: string, status = 400) {
+  return new Response(JSON.stringify({ error }), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
 }
 
 interface OrderInput {
-  items: CartItemInput[];
+  items: OrderLine[];
+  expectedTotal?: number;
   customerName: string;
   customerPhone: string;
   customerAddress: string;
@@ -61,21 +63,24 @@ Deno.serve(async (req) => {
     }
     const userId = authUser.id;
 
-    const body: OrderInput = await req.json();
-    const { items, customerName, customerPhone, customerAddress, province, notes, couponCode } = body;
-
-    if (!items || items.length === 0) {
-      return new Response(JSON.stringify({ error: "Cart is empty" }), {
-        status: 400,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+    const body: OrderInput = await req.json().catch(() => null);
+    if (!body || !Array.isArray(body.items) || !body.items.length || !body.items.every(validOrderLine)) {
+      return checkoutError("Invalid cart");
+    }
+    const { items, customerName, customerPhone, customerAddress, province, notes, couponCode, expectedTotal } = body;
+    if (![customerName, customerPhone, customerAddress, province].every(value =>
+      typeof value === "string" && value.trim()
+    ) || (couponCode != null && typeof couponCode !== "string") ||
+      (notes != null && typeof notes !== "string")) {
+      return checkoutError("Invalid order information");
     }
 
     // 1. Fetch all product prices from DB
     const productIds = [...new Set(items.map((i) => i.productId))];
     const { data: products, error: productsError } = await supabaseAdmin
       .from("products")
-      .select("id, name, price, cost, image, category, variants")
+      .select("id, name, price, cost, image, category, stock, variants")
+      .eq("is_hidden", false)
       .in("id", productIds);
 
     if (productsError || !products) {
@@ -85,15 +90,18 @@ Deno.serve(async (req) => {
       });
     }
 
-    const productMap = new Map(products.map((p: any) => [p.id, p]));
+    const productMap = new Map(products.map(p => [p.id, p]));
 
     // 2. Fetch active promotions
-    const { data: promotions } = await supabaseAdmin
+    const { data: promotions, error: promotionError } = await supabaseAdmin
       .from("promotions")
       .select("*")
       .eq("is_active", true)
       .or("starts_at.is.null,starts_at.lte.now()")
-      .or("ends_at.is.null,ends_at.gt.now()");
+      .or("ends_at.is.null,ends_at.gt.now()")
+      .order("created_at", { ascending: false });
+
+    if (promotionError) throw promotionError;
 
     const activePromos = promotions || [];
 
@@ -109,157 +117,81 @@ Deno.serve(async (req) => {
 
     // 2.5 Fetch bundles referenced in cart
     const bundleIds = [...new Set(items.map((i) => i.bundleId).filter(Boolean))] as string[];
-    const bundleMap = new Map<string, any>();
+    const bundleMap = new Map<string, { title: string; bundlePrice: number; productIds: string[] }>();
     if (bundleIds.length > 0) {
-      const { data: bundleRows } = await supabaseAdmin
+      const { data: bundleRows, error: bundleError } = await supabaseAdmin
         .from("bundles")
         .select("id, title, bundle_price, product_ids, is_active")
         .in("id", bundleIds);
-      (bundleRows || []).forEach((b: any) => {
-        if (b.is_active) bundleMap.set(b.id, b);
-      });
+      if (bundleError) throw bundleError;
+      for (const bundle of bundleRows ?? []) {
+        if (bundle.is_active) bundleMap.set(bundle.id, {
+          title: bundle.title,
+          productIds: bundle.product_ids,
+          bundlePrice: Number(bundle.bundle_price),
+        });
+      }
     }
 
-    // 3. Calculate prices server-side
-    let subtotal = 0;
+    // 3. Price the entire order from database records, including repeated
+    // products across single items and separate instances of a bundle.
+    const lines = [];
     let totalCost = 0;
-    const itemsForDb = [];
-
-    // Helper to compute base price of an item (variant or product)
-    const computeBasePrice = (item: CartItemInput): { basePrice: number; baseCost: number; product: any; variantData: any } => {
+    for (const item of items) {
       const product = productMap.get(item.productId);
-      let basePrice = Number(product.price);
-      let baseCost = Number(product.cost) || 0;
-      let variantData: any = undefined;
-      if (item.variantId && product.variants) {
-        const variant = (product.variants as any[]).find((v: any) => v.id === item.variantId);
-        if (variant) {
-          basePrice = Number(variant.price) || basePrice;
-          baseCost = Number(variant.cost) || baseCost;
-          variantData = { id: variant.id, name: variant.name, price: Number(variant.price), cost: Number(variant.cost) || 0 };
-        }
+      if (!product) return checkoutError("Product unavailable", 409);
+      const variant = item.variantId && Array.isArray(product.variants)
+        ? product.variants.find(v => v.id === item.variantId)
+        : undefined;
+      if (item.variantId && !variant) return checkoutError("Variant unavailable", 409);
+      const promotion = getProductPromotion(product.id, product.category);
+      const price = Number(variant?.price ?? product.price);
+      const cost = Number(variant?.cost ?? product.cost ?? 0);
+      const stock = Number(variant ? variant.stock : product.stock);
+      if (!Number.isFinite(price) || price < 0 || !Number.isFinite(stock)) {
+        return checkoutError("Product unavailable", 409);
       }
-      return { basePrice, baseCost, product, variantData };
-    };
-
-    // Pre-compute per-bundle-INSTANCE proportional shares.
-    // A bundle instance only gets the discounted bundle price if:
-    //  - all required product IDs are present in that instance
-    //  - each item quantity is exactly 1
-    // Otherwise items in that instance fall back to base price (treated as normal items).
-    const bundleShares = new Map<string, Map<number, number>>(); // instanceId -> (itemIndex -> per-unit sharePrice)
-    const validInstances = new Set<string>();
-
-    const instances = new Map<string, { bundleId: string; entries: { it: CartItemInput; idx: number }[] }>();
-    items.forEach((it, idx) => {
-      if (it.bundleInstanceId && it.bundleId) {
-        const key = it.bundleInstanceId;
-        const existing = instances.get(key) || { bundleId: it.bundleId, entries: [] };
-        existing.entries.push({ it, idx });
-        instances.set(key, existing);
-      }
-    });
-
-    instances.forEach((group, instanceId) => {
-      const bundle = bundleMap.get(group.bundleId);
-      if (!bundle) return;
-      const requiredIds: string[] = bundle.product_ids || [];
-      const presentIds = group.entries.map(({ it }) => it.productId);
-      const allPresent =
-        requiredIds.length > 0 &&
-        group.entries.length === requiredIds.length &&
-        requiredIds.every((id) => presentIds.includes(id));
-      const allQtyOne = group.entries.every(({ it }) => (it.quantity || 0) === 1);
-      if (!allPresent || !allQtyOne) return;
-
-      validInstances.add(instanceId);
-      const bases = group.entries.map(({ it }) => {
-        const { basePrice } = computeBasePrice(it);
-        return basePrice;
-      });
-      const totalBase = bases.reduce((s, v) => s + v, 0) || 1;
-      const bundlePrice = Number(bundle.bundle_price) || 0;
-      const sharesMap = new Map<number, number>();
-      let allocated = 0;
-      group.entries.forEach(({ idx }, i) => {
-        let share: number;
-        if (i === group.entries.length - 1) {
-          share = bundlePrice - allocated;
-        } else {
-          share = Math.round(bundlePrice * (bases[i] / totalBase));
-          allocated += share;
-        }
-        sharesMap.set(idx, Math.max(0, share));
-      });
-      bundleShares.set(instanceId, sharesMap);
-    });
-
-    for (let i = 0; i < items.length; i++) {
-      const item = items[i];
-      const product = productMap.get(item.productId);
-      if (!product) {
-        return new Response(
-          JSON.stringify({ error: `Product not found: ${item.productId}` }),
-          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-        );
-      }
-
-      const { basePrice, baseCost, variantData } = computeBasePrice(item);
-
-      let finalPrice = basePrice;
-      let bundleTitle: string | undefined;
-      let originalPriceRef: number | undefined;
-
-      if (item.bundleInstanceId && validInstances.has(item.bundleInstanceId)) {
-        const share = bundleShares.get(item.bundleInstanceId)?.get(i);
-        if (typeof share === "number") {
-          finalPrice = share;
-          bundleTitle = bundleMap.get(item.bundleId!)?.title;
-          originalPriceRef = basePrice;
-        }
-      } else {
-        // Apply promotion only for non-bundle items
-        const promotion = getProductPromotion(product.id, product.category);
-        if (promotion) {
-          finalPrice = Math.round(basePrice * (1 - Number(promotion.discount_percentage) / 100));
-          originalPriceRef = basePrice;
-        }
-      }
-
-      subtotal += finalPrice * item.quantity;
-      totalCost += baseCost * item.quantity;
-
-      itemsForDb.push({
-        product: {
-          id: product.id,
-          name: product.name,
-          price: finalPrice,
-          originalPrice: originalPriceRef,
-          bundleId: item.bundleId,
-          bundleTitle,
-          cost: baseCost,
-          image: product.image,
-        },
-        quantity: item.quantity,
-        selectedVariant: variantData,
-      });
+      lines.push({ ...item, product, variant, price, stock, cost, promotion: Number(promotion?.discount_percentage ?? 0) });
+      totalCost += cost * item.quantity;
     }
+    const { prices, subtotal, remainingStock, intact } = priceCart(lines, bundleMap);
+    if (remainingStock.some(stock => stock < 0)) return checkoutError("Stock changed", 409);
+    if (lines.some(line => line.bundleInstanceId && !intact.has(line.bundleInstanceId))) {
+      return checkoutError("Bundle changed", 409);
+    }
+    const itemsForDb = lines.map((line, i) => ({
+      product: {
+        id: line.product.id,
+        name: line.product.name,
+        price: prices[i],
+        originalPrice: line.bundleId || line.promotion ? line.price : undefined,
+        bundleId: line.bundleId,
+        bundleTitle: line.bundleId ? bundleMap.get(line.bundleId)?.title : undefined,
+        cost: line.cost,
+        image: line.product.image,
+      },
+      quantity: line.quantity,
+      selectedVariant: line.variant
+        ? { id: line.variant.id, name: line.variant.name, price: prices[i], cost: line.cost }
+        : undefined,
+    }));
 
     // 4. Validate and apply coupon server-side
     let couponDiscount = 0;
-    let couponNote = "";
+    let appliedCode = "";
+    let couponTerms: { id: string; code: string; type: string; discount: number } | null = null;
     if (couponCode) {
       const { data: coupon } = await supabaseAdmin
         .from("coupons")
         .select("*")
-        .eq("code", couponCode.toUpperCase())
+        .eq("code", couponCode.trim().toUpperCase())
         .eq("is_active", true)
         .single();
 
       if (coupon) {
         const now = new Date();
         const notExpired = !coupon.expires_at || new Date(coupon.expires_at) > now;
-        const hasUses = !coupon.max_uses || coupon.used_count < coupon.max_uses;
+        const hasUses = coupon.max_uses == null || coupon.used_count < coupon.max_uses;
         const meetsMin = !coupon.min_order || subtotal >= Number(coupon.min_order);
 
         if (notExpired && hasUses && meetsMin) {
@@ -268,24 +200,22 @@ Deno.serve(async (req) => {
           } else {
             couponDiscount = Math.min(Number(coupon.discount), subtotal);
           }
-          couponNote = `كوبون: ${coupon.code} (خصم ${couponDiscount.toLocaleString()} د.ع)`;
-
-          // Increment coupon usage
-          await supabaseAdmin.rpc("increment_coupon_usage", {
-            coupon_code: coupon.code,
-          });
+          appliedCode = coupon.code;
+          couponTerms = { id: coupon.id, code: coupon.code, type: coupon.type, discount: Number(coupon.discount) };
         }
       }
+      if (!appliedCode) return checkoutError("Coupon changed", 409);
     }
 
     // 5. Calculate auto discount from tiers
     let autoDiscount = 0;
-    const { data: discountTiers } = await supabaseAdmin
+    const { data: discountTiers, error: discountError } = await supabaseAdmin
       .from("discount_tiers")
       .select("*")
       .eq("is_active", true)
       .order("min_order_value", { ascending: true });
 
+    if (discountError) throw discountError;
     if (discountTiers && discountTiers.length > 0) {
       for (const tier of discountTiers) {
         if (subtotal >= Number(tier.min_order_value)) {
@@ -300,7 +230,7 @@ Deno.serve(async (req) => {
     let deliveryPrice = 0;
 
     // Check province exception
-    const { data: exception } = await supabaseAdmin
+    const { data: exception, error: exceptionError } = await supabaseAdmin
       .from("delivery_prices")
       .select("*")
       .eq("province", province)
@@ -308,36 +238,47 @@ Deno.serve(async (req) => {
       .limit(1)
       .maybeSingle();
 
+    if (exceptionError) throw exceptionError;
     if (exception) {
       deliveryPrice = Number(exception.price);
     } else {
       // Check delivery tiers
-      const { data: deliveryTiers } = await supabaseAdmin
+      const { data: deliveryTiers, error: tierError } = await supabaseAdmin
         .from("delivery_tiers")
         .select("*")
         .lte("min_order_value", subtotal)
         .order("min_order_value", { ascending: false })
         .limit(1);
 
+      if (tierError) throw tierError;
       if (deliveryTiers && deliveryTiers.length > 0) {
         deliveryPrice = Number(deliveryTiers[0].delivery_price);
       } else {
-        const { data: provincePrice } = await supabaseAdmin
+        const { data: provincePrice, error: priceError } = await supabaseAdmin
           .from("delivery_prices")
           .select("price")
           .eq("province", province)
           .limit(1)
           .maybeSingle();
+        if (priceError) throw priceError;
         deliveryPrice = provincePrice ? Number(provincePrice.price) : 5000;
       }
     }
 
     // 7. Final total
-    const totalPrice = subtotal - couponDiscount - autoDiscount + deliveryPrice;
+    const totals = orderTotals(subtotal, couponDiscount, autoDiscount, deliveryPrice);
+    const totalPrice = totals.total;
+    couponDiscount = totals.couponDiscount;
+    autoDiscount = totals.autoDiscount;
+    if (!Number.isFinite(totalPrice) || totalPrice < 0 ||
+        (expectedTotal !== undefined && totalPrice !== expectedTotal)) {
+      return checkoutError("Order total changed", 409);
+    }
 
     // Build notes
     let orderNotes = notes || "";
-    if (couponNote) {
+    if (appliedCode) {
+      const couponNote = `كوبون: ${appliedCode} (خصم ${couponDiscount.toLocaleString()} د.ع)`;
       orderNotes += `${orderNotes ? " | " : ""}${couponNote}`;
     }
     if (autoDiscount > 0) {
@@ -346,46 +287,36 @@ Deno.serve(async (req) => {
 
     const orderNumber = `ORD${Date.now()}`;
 
-    // 8. Insert order using user client (respects RLS)
-    const { data: order, error: orderError } = await supabaseUser
-      .from("orders")
-      .insert({
+    // 8. Reserve stock, consume the coupon and insert the order atomically.
+    // The authenticated account comes exclusively from auth.getUser() above.
+    const { data: orderId, error: orderError } = await supabaseAdmin.rpc("commit_checkout", {
+      p_user_id: userId,
+      p_coupon: couponTerms,
+      p_order: {
         order_number: orderNumber,
         customer_name: customerName,
         customer_phone: customerPhone,
         customer_address: customerAddress,
-        province: province,
+        province,
         delivery_price: deliveryPrice,
         notes: orderNotes || null,
-        status: "pending",
         total_price: totalPrice,
         total_cost: totalCost,
         items: itemsForDb,
-        user_id: userId,
-      })
-      .select("id")
-      .single();
+      },
+    });
 
-    if (orderError) {
-      console.error("Order insert error:", orderError);
-      return new Response(
-        JSON.stringify({ error: "Failed to create order", details: orderError.message }),
-        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
+    if (orderError || !orderId) {
+      if (orderError && ["PT409", "23505", "40001", "40P01"].includes(orderError.code)) {
+        return checkoutError("Order details changed", 409);
+      }
+      console.error("Order transaction failed", orderError?.code);
+      return checkoutError("Failed to create order", 500);
     }
 
-    // 9. Deduct stock
-    for (const item of items) {
-      await supabaseAdmin.rpc("deduct_stock", {
-        p_product_id: item.productId,
-        p_quantity: item.quantity,
-        p_variant_id: item.variantId || null,
-      });
-    }
-
-    // 10. Send Telegram notification (fire-and-forget)
+    // 9. Send a notification only after the transaction commits.
     try {
-      const telegramItems = itemsForDb.map((i: any) => ({
+      const telegramItems = itemsForDb.map((i) => ({
         name: i.product.name + (i.selectedVariant ? ` (${i.selectedVariant.name})` : ""),
         quantity: i.quantity,
         price: i.product.price * i.quantity,
@@ -417,7 +348,7 @@ Deno.serve(async (req) => {
       JSON.stringify({
         success: true,
         orderNumber,
-        orderId: order?.id,
+        orderId,
         totalPrice,
         deliveryPrice,
         couponDiscount,

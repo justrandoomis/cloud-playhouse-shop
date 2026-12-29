@@ -205,8 +205,8 @@ const Orders = () => {
         notes: '',
       });
       refetch();
-    } catch (err: any) {
-      toast({ title: 'خطأ', description: err.message, variant: 'destructive' });
+    } catch (err) {
+      toast({ title: 'خطأ', description: err instanceof Error ? err.message : String(err), variant: 'destructive' });
     } finally {
       setIsSubmitting(false);
     }
@@ -296,11 +296,11 @@ const Orders = () => {
           .eq('id', productId)
           .single();
         if (productData) {
-          if (variantId && productData.variants) {
-            const variants = productData.variants as any[];
-            const updatedVariants = variants.map(v =>
-              v.id === variantId ? { ...v, stock: (v.stock || 0) + diff } : v
-            );
+          if (variantId && Array.isArray(productData.variants)) {
+            const updatedVariants = productData.variants.map(v => {
+              if (!v || typeof v !== 'object' || Array.isArray(v) || v.id !== variantId) return v;
+              return { ...v, stock: (Number(v.stock) || 0) + diff };
+            });
             await supabase.from('products').update({ variants: updatedVariants }).eq('id', productId);
           } else {
             await supabase.from('products').update({ stock: (productData.stock || 0) + diff }).eq('id', productId);
@@ -386,7 +386,7 @@ const Orders = () => {
   return (
     <div>
       {/* Header */}
-      <div className="flex items-center justify-between gap-3 mb-6">
+      <div className="admin-heading flex items-center justify-between gap-3 mb-6">
         <div className="flex items-center gap-3">
           <div 
             className="p-2 bg-primary/10"
@@ -417,7 +417,7 @@ const Orders = () => {
           <Input
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="بحث برقم الطلب أو اسم العميل..."
+            aria-label="بحث برقم الطلب أو اسم العميل..." placeholder="بحث برقم الطلب أو اسم العميل..."
             className="pr-10"
             style={{ borderRadius: '20px' }}
           />
@@ -531,7 +531,7 @@ const Orders = () => {
                           <Trash2 size={16} />
                         </Button>
                       </AlertDialogTrigger>
-                      <AlertDialogContent style={{ borderRadius: '25px' }}>
+                      <AlertDialogContent data-admin-dialog="" dir="rtl" lang="ar" style={{ borderRadius: '25px' }}>
                         <AlertDialogHeader>
                           <AlertDialogTitle>حذف الطلب</AlertDialogTitle>
                           <AlertDialogDescription>
@@ -615,7 +615,7 @@ const Orders = () => {
       </div>
 
       {filteredOrders.length === 0 && (
-        <div className="text-center py-12">
+        <div className="admin-empty text-center py-12">
           <Cloud size={64} className="text-muted-foreground mx-auto mb-4 opacity-50" />
           <p className="text-muted-foreground">لا توجد طلبات</p>
         </div>
@@ -623,7 +623,7 @@ const Orders = () => {
 
       {/* Order Details Dialog */}
       <Dialog open={!!selectedOrder} onOpenChange={() => setSelectedOrder(null)}>
-        <DialogContent 
+        <DialogContent data-admin-dialog="" dir="rtl" lang="ar"
           className="max-w-lg"
           style={{ borderRadius: '25px' }}
         >
@@ -710,7 +710,7 @@ const Orders = () => {
                           </p>
                           {(() => {
                             const matchedProduct = products.find(p => p.id === item.product.id);
-                            const shelfCode = matchedProduct && (matchedProduct as any).shelfCode;
+                            const shelfCode = matchedProduct?.shelfCode;
                             return shelfCode ? (
                               <span className="text-xs px-1.5 py-0.5 bg-primary/10 text-primary font-mono font-bold" style={{ borderRadius: '6px' }}>
                                 📍 {shelfCode}
@@ -752,7 +752,7 @@ const Orders = () => {
 
       {/* Edit Order Dialog */}
       <Dialog open={!!editingOrder} onOpenChange={() => setEditingOrder(null)}>
-        <DialogContent 
+        <DialogContent data-admin-dialog="" dir="rtl" lang="ar"
           className="max-w-2xl max-h-[90vh] overflow-y-auto"
           style={{ borderRadius: '25px' }}
         >
@@ -849,7 +849,7 @@ const Orders = () => {
                     <Input
                       value={editProductSearch}
                       onChange={(e) => setEditProductSearch(e.target.value)}
-                      placeholder="بحث عن منتج لإضافته..."
+                      aria-label="بحث عن منتج لإضافته..." placeholder="بحث عن منتج لإضافته..."
                       style={{ borderRadius: '15px' }}
                       autoFocus
                     />
@@ -1055,7 +1055,7 @@ const Orders = () => {
 
       {/* Manual Order Dialog */}
       <Dialog open={showManualOrder} onOpenChange={setShowManualOrder}>
-        <DialogContent 
+        <DialogContent data-admin-dialog="" dir="rtl" lang="ar"
           className="max-w-2xl max-h-[90vh] overflow-y-auto"
           style={{ borderRadius: '25px' }}
         >
@@ -1074,7 +1074,7 @@ const Orders = () => {
                 <Input
                   value={customerSearch}
                   onChange={(e) => setCustomerSearch(e.target.value)}
-                  placeholder="بحث عن زبون بالاسم أو الهاتف..."
+                  aria-label="بحث عن زبون بالاسم أو الهاتف..." placeholder="بحث عن زبون بالاسم أو الهاتف..."
                   style={{ borderRadius: '15px' }}
                 />
                 {customerSearch && filteredCustomers.length > 0 && (
@@ -1160,7 +1160,7 @@ const Orders = () => {
                 <Input
                   value={productSearch}
                   onChange={(e) => setProductSearch(e.target.value)}
-                  placeholder="بحث عن منتج..."
+                  aria-label="بحث عن منتج..." placeholder="بحث عن منتج..."
                   style={{ borderRadius: '15px' }}
                 />
                 {productSearch && filteredProducts.length > 0 && (

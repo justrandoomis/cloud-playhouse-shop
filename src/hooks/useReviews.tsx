@@ -1,6 +1,9 @@
 import { useState, useEffect, useCallback } from 'react';
+import type { Tables, TablesUpdate } from '@/integrations/supabase/types';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from './use-toast';
+import { useLanguage } from '@/context/LanguageContext';
+import { useQuery } from '@tanstack/react-query';
 
 export interface ProductReview {
   id: string;
@@ -34,6 +37,18 @@ export interface ReviewReward {
   is_active: boolean;
 }
 
+const toReview = (row: Tables<'product_reviews'>): ProductReview => ({
+  ...row,
+  status: row.status === 'approved' || row.status === 'rejected' ? row.status : 'pending',
+  images: Array.isArray(row.images)
+    ? row.images.filter((url): url is string => typeof url === 'string')
+    : [],
+  reward_claimed: row.reward_claimed ?? false,
+});
+
+const reviewError = (error: unknown, fallback = 'تعذّر إكمال الطلب') =>
+  error instanceof Error && error.message ? error.message : fallback;
+
 // Hook for product reviews (public)
 export const useProductReviews = (productId: string | null) => {
   const [reviews, setReviews] = useState<ProductReview[]>([]);
@@ -41,11 +56,16 @@ export const useProductReviews = (productId: string | null) => {
   const [averageRating, setAverageRating] = useState(0);
 
   const fetchReviews = useCallback(async () => {
-    if (!productId) return;
+    if (!productId) {
+      setReviews([]);
+      setAverageRating(0);
+      setLoading(false);
+      return;
+    }
     try {
       setLoading(true);
       const { data, error } = await supabase
-        .from('product_reviews' as any)
+        .from('product_reviews')
         .select('*')
         .eq('product_id', productId)
         .eq('status', 'approved')
@@ -53,16 +73,10 @@ export const useProductReviews = (productId: string | null) => {
 
       if (error) throw error;
       
-      const mapped = (data || []).map((r: any) => ({
-        ...r,
-        images: r.images || [],
-      }));
+      const mapped = (data || []).map(toReview);
       setReviews(mapped);
-      
-      if (mapped.length > 0) {
-        const avg = mapped.reduce((sum: number, r: any) => sum + r.rating, 0) / mapped.length;
-        setAverageRating(Math.round(avg * 10) / 10);
-      }
+      const avg = mapped.length ? mapped.reduce((sum, r) => sum + r.rating, 0) / mapped.length : 0;
+      setAverageRating(Math.round(avg * 10) / 10);
     } catch (err) {
       console.error('Error fetching reviews:', err);
     } finally {
@@ -85,6 +99,9 @@ export const useCanReview = (productId: string | null, userId: string | null) =>
 
   useEffect(() => {
     const check = async () => {
+      setCanReview(false);
+      setEligibleOrderId(null);
+      setLoading(true);
       if (!productId || !userId) {
         setCanReview(false);
         setLoading(false);
@@ -106,10 +123,13 @@ export const useCanReview = (productId: string | null, userId: string | null) =>
         }
 
         // Find order containing this product
-        const eligibleOrder = orders.find((order: any) => {
-          const items = order.items as any[];
-          return items?.some((item: any) => item.product?.id === productId);
-        });
+        const eligibleOrder = orders.find(order =>
+          Array.isArray(order.items) && order.items.some(item => {
+            if (!item || typeof item !== 'object' || Array.isArray(item)) return false;
+            const product = item.product;
+            return product && typeof product === 'object' && !Array.isArray(product) && product.id === productId;
+          })
+        );
 
         if (!eligibleOrder) {
           setCanReview(false);
@@ -118,14 +138,15 @@ export const useCanReview = (productId: string | null, userId: string | null) =>
         }
 
         // Check if already reviewed
-        const { data: existingReview } = await supabase
-          .from('product_reviews' as any)
+        const { data: existingReview, error } = await supabase
+          .from('product_reviews')
           .select('id')
           .eq('user_id', userId)
           .eq('product_id', productId)
           .eq('order_id', eligibleOrder.id)
           .maybeSingle();
 
+        if (error) throw error;
         setCanReview(!existingReview);
         setEligibleOrderId(existingReview ? null : eligibleOrder.id);
       } catch (err) {
@@ -142,6 +163,7 @@ export const useCanReview = (productId: string | null, userId: string | null) =>
 
 // Hook for submitting reviews
 export const useSubmitReview = () => {
+  const { t } = useLanguage();
   const { toast } = useToast();
   const [submitting, setSubmitting] = useState(false);
 
@@ -159,25 +181,24 @@ export const useSubmitReview = () => {
       const reward_type = review.video_url ? 'video' : (review.images.length > 0 ? 'photo' : null);
       
       const { error } = await supabase
-        .from('product_reviews' as any)
+        .from('product_reviews')
         .insert({
           ...review,
           reward_type,
           status: 'pending',
-        } as any);
+        });
 
       if (error) throw error;
 
       toast({
-        title: 'تم إرسال التقييم ✨',
-        description: 'سيتم مراجعته من قبل الإدارة قبل النشر',
+        title: t('reviewSubmitted'),
+        description: t('reviewPending'),
       });
       return true;
-    } catch (err: any) {
+    } catch (err) {
       console.error('Error submitting review:', err);
       toast({
-        title: 'خطأ',
-        description: err.message || 'فشل في إرسال التقييم',
+        title: t('reviewFailed'),
         variant: 'destructive',
       });
       return false;
@@ -200,12 +221,12 @@ export const useAdminReviews = () => {
     try {
       setLoading(true);
       const { data, error } = await supabase
-        .from('product_reviews' as any)
+        .from('product_reviews')
         .select('*')
         .order('created_at', { ascending: false });
 
       if (error) throw error;
-      setReviews((data || []).map((r: any) => ({ ...r, images: r.images || [] })));
+      setReviews((data || []).map(toReview));
     } catch (err) {
       console.error('Error fetching admin reviews:', err);
     } finally {
@@ -215,18 +236,23 @@ export const useAdminReviews = () => {
 
   const fetchRewards = async () => {
     const { data } = await supabase
-      .from('review_rewards' as any)
+      .from('review_rewards')
       .select('*');
-    if (data) setRewards(data as any);
+    if (data) setRewards(data.map(reward => ({
+      ...reward,
+      discount_percentage: reward.discount_percentage ?? 0,
+      discount_fixed: reward.discount_fixed ?? 0,
+      is_active: reward.is_active ?? false,
+    })));
   };
 
   const updateReviewStatus = async (reviewId: string, status: 'approved' | 'rejected', adminNote?: string) => {
     try {
-      const updateData: any = { status };
+      const updateData: TablesUpdate<'product_reviews'> = { status };
       if (adminNote) updateData.admin_note = adminNote;
 
       const { error } = await supabase
-        .from('product_reviews' as any)
+        .from('product_reviews')
         .update(updateData)
         .eq('id', reviewId);
 
@@ -235,7 +261,7 @@ export const useAdminReviews = () => {
       // If approved and has reward_type, create reward claim
       if (status === 'approved') {
         const review = reviews.find(r => r.id === reviewId);
-        if (review?.reward_type) {
+        if (review?.reward_type && !review.reward_claimed) {
           const rewardKey = review.reward_type === 'video' ? 'video_reward' : 'photo_reward';
           const reward = rewards.find(r => r.reward_key === rewardKey && r.is_active);
           
@@ -254,17 +280,17 @@ export const useAdminReviews = () => {
               });
             }
 
-            await supabase.from('user_reward_claims' as any).insert({
+            await supabase.from('user_reward_claims').insert({
               user_id: review.user_id,
               review_id: reviewId,
               reward_id: reward.id,
               coupon_code: couponCode,
               gift_product_id: reward.gift_product_id,
-            } as any);
+            });
 
             // Mark reward as claimed on review
-            await supabase.from('product_reviews' as any)
-              .update({ reward_claimed: true } as any)
+            await supabase.from('product_reviews')
+              .update({ reward_claimed: true })
               .eq('id', reviewId);
           }
         }
@@ -273,8 +299,8 @@ export const useAdminReviews = () => {
       setReviews(prev => prev.map(r => r.id === reviewId ? { ...r, status, admin_note: adminNote || r.admin_note } : r));
       toast({ title: status === 'approved' ? 'تمت الموافقة ✅' : 'تم الرفض ❌' });
       return true;
-    } catch (err: any) {
-      toast({ title: 'خطأ', description: err.message, variant: 'destructive' });
+    } catch (err) {
+      toast({ title: 'خطأ', description: reviewError(err), variant: 'destructive' });
       return false;
     }
   };
@@ -282,30 +308,30 @@ export const useAdminReviews = () => {
   const updateReward = async (rewardId: string, updates: Partial<ReviewReward>) => {
     try {
       const { error } = await supabase
-        .from('review_rewards' as any)
-        .update(updates as any)
+        .from('review_rewards')
+        .update(updates)
         .eq('id', rewardId);
 
       if (error) throw error;
       setRewards(prev => prev.map(r => r.id === rewardId ? { ...r, ...updates } : r));
       toast({ title: 'تم تحديث المكافأة ✅' });
-    } catch (err: any) {
-      toast({ title: 'خطأ', description: err.message, variant: 'destructive' });
+    } catch (err) {
+      toast({ title: 'خطأ', description: reviewError(err), variant: 'destructive' });
     }
   };
 
   const deleteReview = async (reviewId: string) => {
     try {
       const { error } = await supabase
-        .from('product_reviews' as any)
+        .from('product_reviews')
         .delete()
         .eq('id', reviewId);
 
       if (error) throw error;
       setReviews(prev => prev.filter(r => r.id !== reviewId));
       toast({ title: 'تم حذف التقييم' });
-    } catch (err: any) {
-      toast({ title: 'خطأ', description: err.message, variant: 'destructive' });
+    } catch (err) {
+      toast({ title: 'خطأ', description: reviewError(err), variant: 'destructive' });
     }
   };
 
@@ -318,30 +344,27 @@ export const useAdminReviews = () => {
 };
 
 // Hook for approved review media (for Reels integration)
-export const useReviewMedia = () => {
-  const [mediaReviews, setMediaReviews] = useState<ProductReview[]>([]);
-  const [loading, setLoading] = useState(true);
+export const useReviewMedia = (enabled: boolean) => useQuery({
+  queryKey: ['approved-review-media'],
+  enabled,
+  staleTime: 60_000,
+  retry: 1,
+  queryFn: async ({ signal }) => {
+    const { data, error } = await supabase
+      .from('product_reviews')
+      .select('id, product_id, rating, content, video_url, images')
+      .eq('status', 'approved')
+      .or('video_url.not.is.null,images.neq.[]')
+      .order('created_at', { ascending: false })
+      .abortSignal(signal);
+    if (error) throw error;
+    return data.map(row => ({
+      ...row,
+      images: Array.isArray(row.images)
+        ? row.images.filter((url): url is string => typeof url === 'string' && !!url.trim())
+        : [],
+    })).filter(row => row.video_url?.trim() || row.images.length > 0);
+  },
+});
 
-  useEffect(() => {
-    const fetch = async () => {
-      try {
-        const { data, error } = await supabase
-          .from('product_reviews' as any)
-          .select('*')
-          .eq('status', 'approved')
-          .or('video_url.neq.null,images.neq.[]')
-          .order('created_at', { ascending: false });
-
-        if (error) throw error;
-        setMediaReviews((data || []).filter((r: any) => r.video_url || (r.images && (r.images as any[]).length > 0)).map((r: any) => ({ ...r, images: r.images || [] })));
-      } catch (err) {
-        console.error('Error fetching review media:', err);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetch();
-  }, []);
-
-  return { mediaReviews, loading };
-};
+export type ReviewMedia = NonNullable<ReturnType<typeof useReviewMedia>['data']>[number];

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
 import { DeliveryAddress } from '@/types';
@@ -10,8 +10,9 @@ export const useAddresses = () => {
   const [addresses, setAddresses] = useState<DeliveryAddress[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const fetchAddresses = async () => {
-    if (!user) {
+  const userId = user?.id;
+  const fetchAddresses = useCallback(async () => {
+    if (!userId) {
       setAddresses([]);
       setLoading(false);
       return;
@@ -22,7 +23,7 @@ export const useAddresses = () => {
       const { data, error } = await supabase
         .from('user_addresses')
         .select('*')
-        .eq('user_id', user.id)
+        .eq('user_id', userId)
         .order('created_at', { ascending: true });
 
       if (error) throw error;
@@ -48,12 +49,12 @@ export const useAddresses = () => {
       }
 
       setAddresses(mappedAddresses);
-    } catch (err: any) {
+    } catch (err) {
       console.error('Error fetching addresses:', err);
     } finally {
       setLoading(false);
     }
-  };
+  }, [userId]);
 
   const addAddress = async (address: Omit<DeliveryAddress, 'id'>) => {
     if (!user) return null;
@@ -101,7 +102,7 @@ export const useAddresses = () => {
       }
 
       return newAddress;
-    } catch (err: any) {
+    } catch (err) {
       console.error('Error adding address:', err);
       toast({ title: 'خطأ', description: 'فشل في إضافة العنوان', variant: 'destructive' });
       return null;
@@ -153,11 +154,11 @@ export const useAddresses = () => {
       }
 
       return true;
-    } catch (err: any) {
+    } catch (err) {
       console.error('Error updating address:', err);
       toast({
         title: 'خطأ',
-        description: err?.message || 'فشل في تحديث العنوان',
+        description: err instanceof Error ? err.message : 'فشل في تحديث العنوان',
         variant: 'destructive',
       });
       return false;
@@ -188,7 +189,7 @@ export const useAddresses = () => {
       });
 
       return true;
-    } catch (err: any) {
+    } catch (err) {
       console.error('Error deleting address:', err);
       toast({ title: 'خطأ', description: 'فشل في حذف العنوان', variant: 'destructive' });
       return false;
@@ -219,17 +220,17 @@ export const useAddresses = () => {
       })));
 
       return true;
-    } catch (err: any) {
+    } catch (err) {
       console.error('Error setting default address:', err);
       return false;
     }
   };
 
-  const getDefaultAddress = () => addresses.find(a => a.isDefault) || addresses[0];
+  const getDefaultAddress = useCallback(() => addresses.find(a => a.isDefault) || addresses[0], [addresses]);
 
   useEffect(() => {
     fetchAddresses();
-  }, [user?.id]);
+  }, [fetchAddresses]);
 
   return {
     addresses,

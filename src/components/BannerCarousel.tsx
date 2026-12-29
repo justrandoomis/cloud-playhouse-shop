@@ -1,265 +1,81 @@
-import { useState, useEffect, useCallback } from 'react';
-import { ChevronLeft, ChevronRight, Copy } from 'lucide-react';
-import { useSearchParams } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
+import { useState } from 'react';
+import { ArrowLeft, ChevronLeft, ChevronRight, Copy, Sparkles } from 'lucide-react';
 import { useBanners } from '@/hooks/useBanners';
 import { useStore } from '@/context/StoreContext';
 import { useToast } from '@/hooks/use-toast';
-import { cn } from '@/lib/utils';
-import { getOptimizedImageUrl, BANNER_IMAGE_SIZES } from '@/lib/imageOptimization';
+import { useLanguage } from '@/context/LanguageContext';
+import { generateSrcSet, getOptimizedImageUrl, imageFallback } from '@/lib/imageOptimization';
+import type { Product } from '@/types';
 
-// Banner image with blur effect
-const BannerImage = ({ 
-  src, 
-  srcSet,
-  sizes,
-  alt, 
-  isActive,
-  priority = false 
-}: { 
-  src: string; 
-  srcSet?: string;
-  sizes?: string;
-  alt: string; 
-  isActive: boolean;
-  priority?: boolean;
-}) => {
-  const [isLoaded, setIsLoaded] = useState(false);
-
-  // Reset loaded state when src changes
-  useEffect(() => {
-    setIsLoaded(false);
-  }, [src]);
-
-  return (
-    <div className="relative w-full h-full overflow-hidden bg-secondary/30">
-      {/* Shimmer placeholder */}
-      <div
-        className={cn(
-          'absolute inset-0 transition-opacity duration-500',
-          isLoaded ? 'opacity-0' : 'opacity-100'
-        )}
-      >
-        <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent animate-shimmer" />
-        <div 
-          className="absolute inset-0 opacity-40"
-          style={{
-            background: `
-              radial-gradient(ellipse at 30% 50%, hsl(var(--primary) / 0.3) 0%, transparent 60%),
-              radial-gradient(ellipse at 70% 50%, hsl(var(--accent) / 0.2) 0%, transparent 60%)
-            `,
-            filter: 'blur(30px)',
-          }}
-        />
-      </div>
-
-      {/* Actual image */}
-      {isActive && (
-        <img 
-          src={src}
-          srcSet={srcSet}
-          sizes={sizes}
-          alt={alt}
-          width={800}
-          height={300}
-          loading={priority ? "eager" : "lazy"}
-          decoding={priority ? "sync" : "async"}
-          fetchPriority={priority ? "high" : "auto"}
-          onLoad={() => setIsLoaded(true)}
-          onError={(e) => {
-            const target = e.target as HTMLImageElement;
-            // Try original URL without optimization
-            if (!target.src.includes('object/public')) {
-              target.src = target.src.replace('/render/image/', '/object/');
-            }
-            setIsLoaded(true);
-          }}
-          className={cn(
-            'w-full h-full object-cover transition-all duration-700',
-            isLoaded 
-              ? 'opacity-100 blur-0 scale-100' 
-              : 'opacity-0 blur-md scale-105'
-          )}
-          style={{ objectPosition: 'center' }}
-        />
-      )}
-    </div>
-  );
-};
-
-const BannerCarousel = () => {
+export default function BannerCarousel({ onViewDetails }: { onViewDetails: (item: Product) => void }) {
   const { banners, loading } = useBanners();
-  const { products } = useStore();
+  const { products, productsLoading } = useStore();
   const { toast } = useToast();
-  const [, setSearchParams] = useSearchParams();
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [isAutoPlaying, setIsAutoPlaying] = useState(true);
+  const { t } = useLanguage();
+  const [index, setIndex] = useState(0);
+  const active = banners.filter(b => b.isActive);
+  const banner = active[index] ?? active[0];
 
-  const activeBanners = banners.filter(b => b.isActive);
+  if (loading) return <div className="banner-loading mb-4 animate-pulse rounded-3xl bg-muted sm:h-[255px] lg:h-[280px]" />;
+  if (!banner) return null;
 
-  const handleBannerClick = (banner: typeof activeBanners[0], e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (!banner.linkUrl) return;
+  const link = banner.linkUrl?.trim() ?? '';
+  const productId = link.startsWith('product:') ? link.slice(8) : null;
+  const product = products.find(p => p.id === productId);
+  const coupon = link.startsWith('coupon:') ? link.slice(7) : null;
+  const external = /^https?:\/\//i.test(link) || /^\/(?![/\\])/.test(link);
+  const action = 'feature-action inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-[#9aedfc] px-4 text-sm font-extrabold text-[#121935] transition-colors hover:bg-white sm:px-6 sm:text-base';
+  const arrow = <ArrowLeft size={18} className="ltr:rotate-180" />;
 
-    if (banner.linkUrl.startsWith('product:')) {
-      const productId = banner.linkUrl.replace('product:', '');
-      const product = products.find(p => p.id === productId);
-      if (product) {
-        setSearchParams({ product: product.id });
-      }
-    } else if (banner.linkUrl.startsWith('coupon:')) {
-      const couponCode = banner.linkUrl.replace('coupon:', '');
-      navigator.clipboard.writeText(couponCode);
-      toast({
-        title: 'تم نسخ الكوبون!',
-        description: `الكود: ${couponCode}`,
-      });
+  async function copyCoupon() {
+    if (!coupon) return;
+    try {
+      await navigator.clipboard.writeText(coupon);
+      toast({ title: t('copied'), description: coupon });
+    } catch {
+      toast({ title: t('copyCoupon'), description: coupon });
     }
-  };
-
-  const nextSlide = useCallback(() => {
-    if (activeBanners.length === 0) return;
-    setCurrentIndex((prev) => (prev + 1) % activeBanners.length);
-  }, [activeBanners.length]);
-
-  const prevSlide = useCallback(() => {
-    if (activeBanners.length === 0) return;
-    setCurrentIndex((prev) => (prev - 1 + activeBanners.length) % activeBanners.length);
-  }, [activeBanners.length]);
-
-  const goToSlide = (index: number) => {
-    setCurrentIndex(index);
-    setIsAutoPlaying(false);
-    setTimeout(() => setIsAutoPlaying(true), 5000);
-  };
-
-  useEffect(() => {
-    if (!isAutoPlaying || activeBanners.length <= 1) return;
-
-    const interval = setInterval(nextSlide, 4000);
-    return () => clearInterval(interval);
-  }, [isAutoPlaying, nextSlide, activeBanners.length]);
-
-  if (loading) {
-    return (
-      <div 
-        className="w-full mb-8 bg-muted overflow-hidden"
-        style={{ 
-          borderRadius: '20px',
-          aspectRatio: '16/6',
-        }}
-      >
-        <div className="w-full h-full bg-gradient-to-r from-transparent via-white/10 to-transparent animate-shimmer" />
-      </div>
-    );
-  }
-
-  if (activeBanners.length === 0) {
-    return null;
   }
 
   return (
-    <div 
-      className="relative w-full mb-8 overflow-hidden group mx-auto"
-      style={{ borderRadius: '20px' }}
-      onMouseEnter={() => setIsAutoPlaying(false)}
-      onMouseLeave={() => setIsAutoPlaying(true)}
-    >
-      <div className="relative w-full" style={{ aspectRatio: '16/6' }}>
-        <div 
-          className="absolute inset-0 flex transition-transform duration-500 ease-out"
-          style={{ transform: `translateX(${currentIndex * 100}%)` }}
-        >
-          {activeBanners.map((banner, index) => (
-            <div 
-              key={banner.id}
-              className={`absolute inset-0 shrink-0 ${banner.linkUrl ? 'cursor-pointer' : ''}`}
-              style={{ transform: `translateX(-${index * 100}%)` }}
-              onClick={(e) => handleBannerClick(banner, e)}
-            >
-              <BannerImage 
-                src={getOptimizedImageUrl(banner.imageUrl, BANNER_IMAGE_SIZES.mobile)}
-                srcSet={`${getOptimizedImageUrl(banner.imageUrl, BANNER_IMAGE_SIZES.mobile)} 400w, ${getOptimizedImageUrl(banner.imageUrl, BANNER_IMAGE_SIZES.tablet)} 600w, ${getOptimizedImageUrl(banner.imageUrl, BANNER_IMAGE_SIZES.desktop)} 800w`}
-                sizes="(max-width: 640px) 100vw, (max-width: 1024px) 80vw, 800px"
-                alt={banner.title}
-                isActive={Math.abs(index - currentIndex) <= 1}
-                priority={index === 0}
-              />
-              
-              
-              {/* Overlay */}
-              <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
-              
-              {/* Content */}
-              <div className="absolute bottom-0 right-0 left-0 p-3 sm:p-6 text-white text-right">
-                <h2 className="text-base sm:text-xl md:text-2xl font-bold mb-1 line-clamp-1">{banner.title}</h2>
-                {banner.subtitle && (
-                  <p className="text-xs sm:text-sm opacity-90 line-clamp-1">{banner.subtitle}</p>
-                )}
-                {banner.linkUrl && (
-                  <div 
-                    className="inline-flex items-center gap-1 sm:gap-2 mt-2 px-3 py-1.5 bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90 transition-colors"
-                    style={{ borderRadius: '15px' }}
-                  >
-                    {banner.linkUrl.startsWith('coupon:') ? (
-                      <>
-                        <Copy size={12} />
-                        نسخ الكوبون
-                      </>
-                    ) : banner.linkUrl.startsWith('product:') ? (
-                      'عرض المنتج'
-                    ) : (
-                      'اكتشف المزيد'
-                    )}
-                  </div>
-                )}
-              </div>
-            </div>
-          ))}
+    <section className="store-feature relative mb-4 overflow-hidden rounded-3xl text-white sm:flex sm:min-h-[255px] sm:flex-row-reverse lg:min-h-[280px]" aria-label={t('picks')}>
+      <div className="feature-image relative aspect-[2.65] sm:aspect-auto sm:w-[64%] sm:shrink-0">
+        <img key={banner.id} src={getOptimizedImageUrl(banner.imageUrl, { width: 960 })}
+          srcSet={generateSrcSet(banner.imageUrl, [480, 800, 1200, 1600]) || undefined}
+          sizes="(min-width: 1280px) 790px, (min-width: 640px) 64vw, 100vw"
+          alt="" width={960} height={360} loading="eager"
+          onError={event => imageFallback(event.currentTarget, banner.imageUrl)}
+          className="absolute inset-0 size-full object-cover" />
+      </div>
+      <svg className="feature-doodles" aria-hidden="true" viewBox="0 0 110 250" fill="none" strokeLinecap="round">
+        <path stroke="#ffbfdf" strokeWidth="2.7" d="M38 16c4 13 7 14 18 15-11 4-13 6-14 18-4-11-8-13-18-14 10-4 13-7 14-19Z" />
+        <path stroke="#fff2ba" strokeWidth="2.5" d="M69 43v13m-6-6 12-2m-48 137 10-11m-17 3 3-12m13 30 13-4" />
+        <path stroke="#abebff" strokeWidth="2.2" strokeDasharray="4 7" d="M104 241C59 190-6 231 27 242c19 7 39-27-7-38" />
+      </svg>
+      <div className="feature-copy flex min-h-[84px] grow items-center justify-between gap-2 px-4 pb-4 sm:flex-col sm:items-start sm:justify-center sm:gap-5 sm:py-8">
+        <div className="min-w-0">
+          <p className="mb-3 hidden items-center gap-2 font-bold text-[#ffd0e2] sm:flex sm:text-base">
+            <Sparkles size={17} /> {t('picks')}
+          </p>
+          <h2 className="text-start text-[18px] font-extrabold leading-tight sm:text-3xl lg:text-[46px] lg:leading-[1.08]">
+            <bdi>{banner.title}</bdi>
+          </h2>
+          {banner.subtitle && !productId && <p className="mt-2 text-sm text-white/90">{banner.subtitle}</p>}
         </div>
+        {product && <button className={action} onClick={() => onViewDetails(product)}>
+          <span className="absolute inset-0" aria-hidden />{t('viewProduct')} {arrow}
+        </button>}
+        {productId && !product && !productsLoading && <a href="#catalog" className={action}><span aria-hidden className="absolute inset-0" />{t('browseProducts')} {arrow}</a>}
+        {coupon && <button className={action} onClick={copyCoupon}><Copy size={16} />{t('copyCoupon')}</button>}
+        {external && <a href={link} className={action}><span aria-hidden className="absolute inset-0" />{t('showMore')} {arrow}</a>}
       </div>
 
-      {activeBanners.length > 1 && (
-        <>
-          <Button
-            variant="secondary"
-            size="icon"
-            className="absolute left-4 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity"
-            style={{ borderRadius: '50%' }}
-            onClick={prevSlide}
-          >
-            <ChevronLeft size={24} />
-          </Button>
-          <Button
-            variant="secondary"
-            size="icon"
-            className="absolute right-4 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity"
-            style={{ borderRadius: '50%' }}
-            onClick={nextSlide}
-          >
-            <ChevronRight size={24} />
-          </Button>
-        </>
-      )}
-
-      {activeBanners.length > 1 && (
-        <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2">
-          {activeBanners.map((_, index) => (
-            <button
-              key={index}
-              onClick={() => goToSlide(index)}
-              className={cn(
-                "w-2 h-2 rounded-full transition-all",
-                index === currentIndex 
-                  ? "w-6 bg-white" 
-                  : "bg-white/50 hover:bg-white/70"
-              )}
-            />
-          ))}
+      {active.length > 1 && (
+        <div className="absolute end-3 top-3 flex gap-2" dir="ltr">
+          <button className="rounded-full bg-black/75 p-2" aria-label={t('previous')} onClick={() => setIndex((index + active.length - 1) % active.length)}><ChevronLeft size={20} /></button>
+          <button className="rounded-full bg-black/75 p-2" aria-label={t('next')} onClick={() => setIndex((index + 1) % active.length)}><ChevronRight size={20} /></button>
         </div>
       )}
-    </div>
+    </section>
   );
-};
-
-export default BannerCarousel;
+}

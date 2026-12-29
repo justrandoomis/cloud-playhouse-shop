@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import type { Tables } from '@/integrations/supabase/types';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from './use-toast';
 
@@ -13,7 +14,7 @@ export interface PeriodExpense {
   createdAt: Date;
 }
 
-const mapRow = (r: any): PeriodExpense => ({
+const mapRow = (r: Tables<'period_expenses'>): PeriodExpense => ({
   id: r.id,
   expenseDate: r.expense_date,
   category: (r.category as ExpenseCategory) || 'other',
@@ -37,12 +38,12 @@ export const usePeriodExpenses = () => {
     try {
       setLoading(true);
       const { data, error } = await supabase
-        .from('period_expenses' as any)
+        .from('period_expenses')
         .select('*')
         .order('expense_date', { ascending: false });
       if (error) throw error;
-      setExpenses(((data as any[]) || []).map(mapRow));
-    } catch (e: any) {
+      setExpenses((data || []).map(mapRow));
+    } catch (e) {
       console.error('fetch period_expenses error:', e);
     } finally {
       setLoading(false);
@@ -54,20 +55,20 @@ export const usePeriodExpenses = () => {
   const addExpense = async (payload: { expenseDate: string; category: ExpenseCategory; description?: string; amount: number; }) => {
     try {
       const { data, error } = await supabase
-        .from('period_expenses' as any)
+        .from('period_expenses')
         .insert({
           expense_date: payload.expenseDate,
           category: payload.category,
           description: payload.description?.slice(0, 200) || null,
           amount: Math.max(0, Number(payload.amount) || 0),
-        } as any)
+        })
         .select()
         .single();
       if (error) throw error;
       setExpenses(prev => [mapRow(data), ...prev]);
       toast({ title: 'تمت الإضافة', description: 'تم تسجيل المصروف' });
       return true;
-    } catch (e: any) {
+    } catch (e) {
       console.error('addExpense error:', e);
       toast({ title: 'خطأ', description: 'فشل في إضافة المصروف', variant: 'destructive' });
       return false;
@@ -76,11 +77,11 @@ export const usePeriodExpenses = () => {
 
   const deleteExpense = async (id: string) => {
     try {
-      const { error } = await supabase.from('period_expenses' as any).delete().eq('id', id);
+      const { error } = await supabase.from('period_expenses').delete().eq('id', id);
       if (error) throw error;
       setExpenses(prev => prev.filter(e => e.id !== id));
       return true;
-    } catch (e: any) {
+    } catch (e) {
       console.error('deleteExpense error:', e);
       toast({ title: 'خطأ', description: 'فشل في الحذف', variant: 'destructive' });
       return false;

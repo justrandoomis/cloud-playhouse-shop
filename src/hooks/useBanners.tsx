@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import type { Tables, TablesUpdate } from '@/integrations/supabase/types';
 import { useToast } from './use-toast';
 
 export interface Banner {
@@ -14,7 +15,7 @@ export interface Banner {
 }
 
 // Convert database row to Banner type
-const mapDbBannerToBanner = (dbBanner: any): Banner => ({
+const mapDbBannerToBanner = (dbBanner: Tables<'banners'>): Banner => ({
   id: dbBanner.id,
   title: dbBanner.title,
   subtitle: dbBanner.subtitle,
@@ -43,9 +44,9 @@ export const useBanners = () => {
 
       setBanners((data || []).map(mapDbBannerToBanner));
       setError(null);
-    } catch (err: any) {
+    } catch (err) {
       console.error('Error fetching banners:', err);
-      setError(err.message);
+      setError(err instanceof Error ? err.message : String(err));
     } finally {
       setLoading(false);
     }
@@ -71,16 +72,16 @@ export const useBanners = () => {
       const newBanner = mapDbBannerToBanner(data);
       setBanners(prev => [...prev, newBanner]);
       return { success: true, banner: newBanner };
-    } catch (err: any) {
+    } catch (err) {
       console.error('Error adding banner:', err);
       toast({ title: 'خطأ', description: 'فشل في إضافة الإعلان', variant: 'destructive' });
-      return { success: false, error: err.message };
+      return { success: false, error: err instanceof Error ? err.message : String(err) };
     }
   };
 
   const updateBanner = async (id: string, updates: Partial<Banner>) => {
     try {
-      const updateData: any = {};
+      const updateData: TablesUpdate<'banners'> = {};
       if (updates.title !== undefined) updateData.title = updates.title;
       if (updates.subtitle !== undefined) updateData.subtitle = updates.subtitle;
       if (updates.imageUrl !== undefined) updateData.image_url = updates.imageUrl;
@@ -99,10 +100,10 @@ export const useBanners = () => {
         b.id === id ? { ...b, ...updates } : b
       ));
       return { success: true };
-    } catch (err: any) {
+    } catch (err) {
       console.error('Error updating banner:', err);
       toast({ title: 'خطأ', description: 'فشل في تحديث الإعلان', variant: 'destructive' });
-      return { success: false, error: err.message };
+      return { success: false, error: err instanceof Error ? err.message : String(err) };
     }
   };
 
@@ -117,10 +118,10 @@ export const useBanners = () => {
 
       setBanners(prev => prev.filter(b => b.id !== id));
       return { success: true };
-    } catch (err: any) {
+    } catch (err) {
       console.error('Error deleting banner:', err);
       toast({ title: 'خطأ', description: 'فشل في حذف الإعلان', variant: 'destructive' });
-      return { success: false, error: err.message };
+      return { success: false, error: err instanceof Error ? err.message : String(err) };
     }
   };
 

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import type { Tables, TablesUpdate } from '@/integrations/supabase/types';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from './use-toast';
 
@@ -16,7 +17,7 @@ export interface Coupon {
 }
 
 // Convert database row to Coupon type
-const mapDbCouponToCoupon = (dbCoupon: any): Coupon => ({
+const mapDbCouponToCoupon = (dbCoupon: Tables<'coupons'>): Coupon => ({
   id: dbCoupon.id,
   code: dbCoupon.code,
   discount: Number(dbCoupon.discount),
@@ -47,9 +48,9 @@ export const useCoupons = () => {
 
       setCoupons((data || []).map(mapDbCouponToCoupon));
       setError(null);
-    } catch (err: any) {
+    } catch (err) {
       console.error('Error fetching coupons:', err);
-      setError(err.message);
+      setError((err instanceof Error ? err.message : String(err)));
     } finally {
       setLoading(false);
     }
@@ -76,16 +77,16 @@ export const useCoupons = () => {
       const newCoupon = mapDbCouponToCoupon(data);
       setCoupons(prev => [newCoupon, ...prev]);
       return { success: true, coupon: newCoupon };
-    } catch (err: any) {
+    } catch (err) {
       console.error('Error adding coupon:', err);
       toast({ title: 'خطأ', description: 'فشل في إضافة الكوبون', variant: 'destructive' });
-      return { success: false, error: err.message };
+      return { success: false, error: (err instanceof Error ? err.message : String(err)) };
     }
   };
 
   const updateCoupon = async (id: string, updates: Partial<Coupon>) => {
     try {
-      const updateData: any = {};
+      const updateData: TablesUpdate<'coupons'> = {};
       if (updates.code !== undefined) updateData.code = updates.code.toUpperCase();
       if (updates.discount !== undefined) updateData.discount = updates.discount;
       if (updates.type !== undefined) updateData.type = updates.type;
@@ -105,10 +106,10 @@ export const useCoupons = () => {
         c.id === id ? { ...c, ...updates } : c
       ));
       return { success: true };
-    } catch (err: any) {
+    } catch (err) {
       console.error('Error updating coupon:', err);
       toast({ title: 'خطأ', description: 'فشل في تحديث الكوبون', variant: 'destructive' });
-      return { success: false, error: err.message };
+      return { success: false, error: (err instanceof Error ? err.message : String(err)) };
     }
   };
 
@@ -123,10 +124,10 @@ export const useCoupons = () => {
 
       setCoupons(prev => prev.filter(c => c.id !== id));
       return { success: true };
-    } catch (err: any) {
+    } catch (err) {
       console.error('Error deleting coupon:', err);
       toast({ title: 'خطأ', description: 'فشل في حذف الكوبون', variant: 'destructive' });
-      return { success: false, error: err.message };
+      return { success: false, error: (err instanceof Error ? err.message : String(err)) };
     }
   };
 

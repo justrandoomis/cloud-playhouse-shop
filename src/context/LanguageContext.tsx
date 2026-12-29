@@ -1,7 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
-import { clearProductTranslationCache } from '@/hooks/useProductTranslation';
-import { clearCategoryTranslationCache } from '@/hooks/useCategoryTranslation';
-import { clearVariantTranslationCache } from '@/hooks/useVariantTranslation';
+import { createContext, useContext } from 'react';
 
 export type Language = 'ar' | 'ku' | 'en';
 
@@ -14,6 +11,39 @@ interface Translations {
 }
 
 export const translations: Translations = {
+  home: { ar: 'الرئيسية', ku: 'سەرەکی', en: 'Home' },
+  reels: { ar: 'ريلز', ku: 'ڕیلز', en: 'Reels' },
+  specialOrder: { ar: 'طلب خاص', ku: 'داوای تایبەت', en: 'Special order' },
+  searchProducts: { ar: 'ابحث عن منتج أو شخصية', ku: 'بەدوای بەرهەم یان کەسایەتی بگەڕێ', en: 'Search products or characters' },
+  results: { ar: 'نتائج البحث', ku: 'ئەنجامی گەڕان', en: 'Search results' },
+  clearSearch: { ar: 'مسح البحث', ku: 'سڕینەوەی گەڕان', en: 'Clear search' },
+  resetFilters: { ar: 'عرض كل المنتجات', ku: 'هەموو بەرهەمەکان ببینە', en: 'Show all products' },
+  loadFailed: { ar: 'تعذّر تحميل المنتجات. تحقق من اتصالك وحاول مجدداً.', ku: 'بارکردنی بەرهەمەکان سەرکەوتوو نەبوو. پەیوەندییەکەت بپشکنە.', en: 'Couldn’t load products. Check your connection and try again.' },
+  missingProduct: { ar: 'لم يعد هذا المنتج متاحاً', ku: 'ئەم بەرهەمە چیتر بەردەست نییە', en: 'This product is no longer available' },
+  retry: { ar: 'إعادة المحاولة', ku: 'دووبارە هەوڵ بدەوە', en: 'Try again' },
+  newest: { ar: 'الأحدث', ku: 'نوێترین', en: 'Newest' },
+  lowPrice: { ar: 'الأقل سعراً', ku: 'هەرزانترین', en: 'Lowest price' },
+  highPrice: { ar: 'الأعلى سعراً', ku: 'گرانترین', en: 'Highest price' },
+  name: { ar: 'الاسم', ku: 'ناو', en: 'Name' },
+  sort: { ar: 'ترتيب حسب', ku: 'ڕیزکردن', en: 'Sort by' },
+  picks: { ar: 'اختيارات كيوت سمايل', ku: 'هەڵبژاردەکانی کیوت سمایل', en: 'Cute Smile picks' },
+  viewProduct: { ar: 'اكتشف المنتج', ku: 'بەرهەم ببینە', en: 'View product' },
+  copyCoupon: { ar: 'نسخ الكوبون', ku: 'کۆپیکردنی کۆپۆن', en: 'Copy coupon' },
+  copied: { ar: 'تم النسخ', ku: 'کۆپی کرا', en: 'Copied' },
+  share: { ar: 'مشاركة', ku: 'هاوبەشکردن', en: 'Share' },
+  shareFailed: { ar: 'تعذّرت المشاركة', ku: 'هاوبەشکردن سەرکەوتوو نەبوو', en: 'Couldn’t share this product' },
+  preorder: { ar: 'طلب مسبق', ku: 'پێش داواکردن', en: 'Preorder' },
+  deals: { ar: 'العروض', ku: 'ئۆفەرەکان', en: 'Deals' },
+  choice: { ar: 'منتجات مختارة', ku: 'بەرهەمە هەڵبژێردراوەکان', en: 'Our picks' },
+  darkMode: { ar: 'الوضع الليلي', ku: 'دۆخی تاریک', en: 'Dark mode' },
+  lightMode: { ar: 'الوضع النهاري', ku: 'دۆخی ڕووناک', en: 'Light mode' },
+  logoutFailed: { ar: 'تعذّر تسجيل الخروج', ku: 'دەرچوون سەرکەوتوو نەبوو', en: 'Couldn’t sign out' },
+  skipToProducts: { ar: 'انتقل إلى المنتجات', ku: 'بڕۆ بۆ بەرهەمەکان', en: 'Skip to products' },
+  reloadPage: { ar: 'تعذّر تحميل الصفحة. أعد تحميلها للمحاولة مجدداً.', ku: 'پەڕەکە بار نەکرا. دووبارە باری بکەوە.', en: 'This page could not load. Reload to try again.' },
+  pageMissing: { ar: 'الصفحة غير موجودة', ku: 'پەڕەکە نەدۆزرایەوە', en: 'Page not found' },
+  bundleList: { ar: 'باقات', ku: 'کۆمەڵەکان', en: 'Bundles' },
+  helpCenter: { ar: 'دليل المساعدة', ku: 'ڕێنمایی', en: 'Help center' },
+  topicCustom: { ar: 'طريقة تقديم الطلب', ku: 'چۆنیەتی داواکردن', en: 'How requests work' },
   // Header
   'search': { ar: 'البحث...', ku: 'گەڕان...', en: 'Search...' },
   'myAccount': { ar: 'حسابي', ku: 'هەژمارەکەم', en: 'My Account' },
@@ -55,10 +85,45 @@ export const translations: Translations = {
   'products': { ar: 'منتج', ku: 'بەرهەم', en: 'products' },
   'noProducts': { ar: 'لا توجد منتجات', ku: 'هیچ بەرهەمێک نییە', en: 'No products' },
   
+  everyCategory: { ar: 'الكل', ku: 'هەموو', en: 'All' },
+  productReviews: { ar: 'التقييمات', ku: 'هەڵسەنگاندنەکان', en: 'Reviews' },
+  rateProduct: { ar: 'قيّم المنتج', ku: 'بەرهەم هەڵبسەنگێنە', en: 'Rate product' },
+  reviewText: { ar: 'اكتب تجربتك مع المنتج', ku: 'ئەزموونت لەگەڵ بەرهەمەکە بنووسە', en: 'Describe your experience with this product' },
+  ratingRequired: { ar: 'اختر عدد النجوم', ku: 'ژمارەی ئەستێرەکان هەڵبژێرە', en: 'Choose a star rating' },
+  noProductReviews: { ar: 'لا توجد تقييمات بعد', ku: 'هێشتا هیچ هەڵسەنگاندنێک نییە', en: 'No reviews yet' },
+  submitReview: { ar: 'إرسال التقييم', ku: 'ناردنی هەڵسەنگاندن', en: 'Submit review' },
+  reviewSubmitted: { ar: 'شكرًا لتقييمك', ku: 'سوپاس بۆ هەڵسەنگاندنەکەت', en: 'Thanks for your review' },
+  reviewPending: { ar: 'سنراجع تقييمك قبل نشره', ku: 'پێش بڵاوکردنەوە هەڵسەنگاندنەکەت دەپشکنین', en: 'Your review will be checked before publication.' },
+  reviewFailed: { ar: 'تعذّر إرسال التقييم. حاول مجددًا.', ku: 'هەڵسەنگاندنەکە نەنێردرا. دووبارە هەوڵ بدەوە.', en: 'Could not submit your review. Try again.' },
+  reviewPhotos: { ar: 'صور', ku: 'وێنە', en: 'Photos' },
+  reviewVideo: { ar: 'فيديو', ku: 'ڤیدیۆ', en: 'Video' },
+  reviewUploadFailed: { ar: 'تعذّر رفع الملف. حاول مجددًا.', ku: 'فایلەکە بار نەکرا. دووبارە هەوڵ بدەوە.', en: 'Could not upload the file. Try again.' },
+  reviewUploading: { ar: 'جارٍ الرفع…', ku: 'بارکردن…', en: 'Uploading…' },
+  reviewUploaded: { ar: 'تم الرفع', ku: 'بارکرا', en: 'Uploaded' },
+  reviewVideoLimit: { ar: 'الحد الأقصى للفيديو 50 ميجابايت', ku: 'زۆرترین قەبارەی ڤیدیۆ ٥٠ مێگابایتە', en: 'Video files must be 50 MB or smaller.' },
   // Categories
   'allCategories': { ar: 'جميع الأقسام', ku: 'هەموو بەشەکان', en: 'All Categories' },
   
   // Cart Page
+  'cartReview': { ar: 'الملخص', ku: 'پوختە', en: 'Summary' },
+  'declineAddress': { ar: 'حذف العنوان المحفوظ؟', ku: 'ناونیشانی پاشەکەوتکراو بسڕیتەوە؟', en: 'Delete saved address?' },
+  'searchOrderHistory': { ar: 'رقم الطلب أو اسم المنتج', ku: 'ژمارەی داواکاری یان ناوی بەرهەم', en: 'Order number or product name' },
+  'noMatchingOrders': { ar: 'لا توجد طلبات مطابقة', ku: 'هیچ داواکارییەکی گونجاو نەدۆزرایەوە', en: 'No matching orders' },
+  'cartCheckoutFailed': { ar: 'تعذر تأكيد الطلب. تحقق من طلباتك قبل إعادة المحاولة.', ku: 'داواکاری پشتڕاست نەکرایەوە. پێش دووبارە هەوڵدانەوە داواکارییەکانت بپشکنە.', en: 'We couldn’t confirm your order. Check your orders before trying again.' },
+  'orderAll': { ar: 'كل الطلبات', ku: 'هەموو داواکارییەکان', en: 'All orders' },
+  'openOrders': { ar: 'قيد التنفيذ', ku: 'لە جێبەجێکردندایە', en: 'In progress' },
+  'closedOrders': { ar: 'منتهية', ku: 'تەواوبووەکان', en: 'Closed' },
+  'free': { ar: 'مجاني', ku: 'بەلاش', en: 'Free' },
+  'bundle': { ar: 'بندل', ku: 'پاکێج', en: 'Bundle' },
+  'bundleDiscount': { ar: 'خصم البندل', ku: 'داشکاندنی پاکێج', en: 'Bundle discount' },
+  'couponApplied': { ar: 'تم تطبيق الكوبون', ku: 'کۆد جێبەجێ کرا', en: 'Coupon applied' },
+  'couponInvalid': { ar: 'تعذر تطبيق الكوبون', ku: 'کۆد جێبەجێ نەکرا', en: 'Could not apply coupon' },
+  'increaseQuantity': { ar: 'زيادة الكمية', ku: 'زیادکردنی بڕ', en: 'Increase quantity' },
+  'decreaseQuantity': { ar: 'تقليل الكمية', ku: 'کەمکردنەوەی بڕ', en: 'Decrease quantity' },
+  'checkCart': { ar: 'تغيّر السعر أو المخزون. راجع السلة قبل تأكيد الطلب.', ku: 'نرخ یان بڕ گۆڕاوە. پێش دڵنیاکردنەوە سەبەتەکەت بپشکنە.', en: 'Prices or availability changed. Review your cart before confirming.' },
+  'updateCart': { ar: 'تحديث السلة', ku: 'نوێکردنەوەی سەبەتە', en: 'Refresh cart' },
+  'unavailableQuantity': { ar: 'الكمية المطلوبة غير متوفرة', ku: 'بڕی داواکراو بەردەست نییە', en: 'Requested quantity unavailable' },
+  'pricingError': { ar: 'تعذر تحميل الأسعار. حاول مرة أخرى.', ku: 'نرخەکان بار نەکران. دووبارە هەوڵ بدەوە.', en: 'Prices could not be loaded. Please try again.' },
   'cart': { ar: 'السلة', ku: 'سەبەتە', en: 'Cart' },
   'shoppingCart': { ar: 'سلة التسوق', ku: 'سەبەتەی کڕین', en: 'Shopping Cart' },
   'cartEmpty': { ar: 'سلة التسوق فارغة', ku: 'سەبەتەی کڕین بەتاڵە', en: 'Shopping cart is empty' },
@@ -99,7 +164,24 @@ export const translations: Translations = {
   'currentPassword': { ar: 'كلمة المرور الحالية', ku: 'وشەی نهێنی ئێستا', en: 'Current Password' },
   'newPassword': { ar: 'كلمة المرور الجديدة', ku: 'وشەی نهێنی نوێ', en: 'New Password' },
   'confirmPassword': { ar: 'تأكيد كلمة المرور', ku: 'دڵنیاکردنەوەی وشەی نهێنی', en: 'Confirm Password' },
-  'changeAvatar': { ar: 'يرجى تسجيل الدخول لتغيير الصورة', ku: 'تکایە بچۆرەژوورەوە بۆ گۆڕینی وێنە', en: 'Please login to change avatar' },
+  'showPassword': { ar: 'إظهار كلمة المرور', ku: 'پیشاندانی وشەی نهێنی', en: 'Show password' },
+  'wrongPassword': { ar: 'كلمة المرور الحالية غير صحيحة', ku: 'وشەی نهێنی ئێستا هەڵەیە', en: 'The current password is incorrect' },
+  'samePassword': { ar: 'اختر كلمة مرور مختلفة', ku: 'وشەیەکی نهێنی جیاواز هەڵبژێرە', en: 'Choose a different password' },
+  'retryAccount': { ar: 'إعادة المحاولة', ku: 'دووبارە هەوڵ بدەرەوە', en: 'Try again' },
+  'accountLoadError': { ar: 'تعذّر تحميل بيانات الحساب', ku: 'زانیاریی هەژمارەکە بار نەبوو', en: 'Could not load account information' },
+  'accountRequestFailed': { ar: 'تعذّر إكمال الطلب. يرجى المحاولة مرة أخرى.', ku: 'داواکارییەکە تەواو نەبوو. دووبارە هەوڵ بدەرەوە.', en: 'Could not complete your request. Please try again.' },
+  'accessDenied': { ar: 'ليس لديك صلاحية الوصول إلى هذه الصفحة', ku: 'مۆڵەتی بینینی ئەم پەڕەیەت نییە', en: 'You do not have access to this page' },
+  'signInToShop': { ar: 'لإضافة المنتجات إلى السلة، سجّل الدخول أو أنشئ حساباً جديداً.', ku: 'بۆ زیادکردنی بەرهەم بۆ سەبەتە، بچۆ ژوورەوە یان هەژمار دروست بکە.', en: 'Sign in or create an account to add items to your cart.' },
+  'signupIncomplete': { ar: 'تعذّر تسجيل الدخول تلقائياً. جرّب تسجيل الدخول برقم هاتفك.', ku: 'چوونەژوورەوەی خۆکار سەرکەوتوو نەبوو. بە ژمارەی مۆبایلەکەت هەوڵ بدەرەوە.', en: 'Automatic sign-in failed. Try signing in with your phone number.' },
+  'cancelOrder': { ar: 'إلغاء الطلب', ku: 'هەڵوەشاندنەوەی داواکاری', en: 'Cancel order' },
+  'confirmCancelOrder': { ar: 'هل أنت متأكد من إلغاء هذا الطلب؟', ku: 'دڵنیایت لە هەڵوەشاندنەوەی ئەم داواکارییە؟', en: 'Cancel this order?' },
+  'orderCancelled': { ar: 'تم إلغاء الطلب بنجاح', ku: 'داواکارییەکە هەڵوەشایەوە', en: 'Order cancelled' },
+  'orderCancelError': { ar: 'تعذّر إلغاء الطلب', ku: 'داواکارییەکە هەڵنەوەشایەوە', en: 'Could not cancel this order' },
+  'joinChat': { ar: 'الانضمام للدردشة الجماعية', ku: 'بەشداریکردن لە چاتی گرووپ', en: 'Join the group chat' },
+  'joinChatSteps': { ar: 'أكمل الخطوتين التاليتين للانضمام إلى الدردشة', ku: 'بۆ بەشداریکردن لە چات ئەم دوو هەنگاوە تەواو بکە', en: 'Complete both steps to start chatting.' },
+  'followInstagram': { ar: 'تابع حسابنا على إنستغرام', ku: 'هەژمارەکەمان لە ئینستاگرام فۆڵۆ بکە', en: 'Follow us on Instagram' },
+  'openInstagram': { ar: 'افتح إنستغرام', ku: 'ئینستاگرام بکەرەوە', en: 'Open Instagram' },
+  'followConfirmed': { ar: 'تمت المتابعة', ku: 'فۆڵۆم کرد', en: 'I followed the account' },
   'orderDetails': { ar: 'تفاصيل الطلب', ku: 'وردەکاری داواکاری', en: 'Order Details' },
   'noOrdersYet': { ar: 'لا توجد طلبات حتى الآن', ku: 'هیچ داواکاریەک نییە تا ئێستا', en: 'No orders yet' },
   'dataSaved': { ar: 'تم حفظ البيانات بنجاح', ku: 'زانیاریەکان پاشەکەوتکران', en: 'Data saved successfully' },
@@ -267,43 +349,7 @@ interface LanguageContextType {
   dir: 'rtl' | 'ltr';
 }
 
-const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
-
-export const LanguageProvider = ({ children }: { children: ReactNode }) => {
-  const [language, setLanguageState] = useState<Language>(() => {
-    const saved = localStorage.getItem('app_language');
-    return (saved as Language) || 'ar';
-  });
-
-  // Wrap setLanguage to clear caches when language changes
-  const setLanguage = useCallback((newLang: Language) => {
-    if (newLang !== language) {
-      // Clear all translation caches for fresh translations
-      clearProductTranslationCache();
-      clearCategoryTranslationCache();
-      clearVariantTranslationCache();
-    }
-    setLanguageState(newLang);
-  }, [language]);
-
-  useEffect(() => {
-    localStorage.setItem('app_language', language);
-    document.documentElement.dir = language === 'en' ? 'ltr' : 'rtl';
-    document.documentElement.lang = language;
-  }, [language]);
-
-  const t = (key: string): string => {
-    return translations[key]?.[language] || key;
-  };
-
-  const dir = language === 'en' ? 'ltr' : 'rtl';
-
-  return (
-    <LanguageContext.Provider value={{ language, setLanguage, t, dir }}>
-      {children}
-    </LanguageContext.Provider>
-  );
-};
+export const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
 
 export const useLanguage = () => {
   const context = useContext(LanguageContext);

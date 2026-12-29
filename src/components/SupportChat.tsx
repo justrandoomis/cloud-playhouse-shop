@@ -100,7 +100,7 @@ const SupportChat = ({ autoOpen = false, onClose }: { autoOpen?: boolean; onClos
         .getPublicUrl(fileName);
 
       await handleSend(publicUrl);
-    } catch (err: any) {
+    } catch (err) {
       console.error('Error uploading image:', err);
       toast({ title: t('error'), description: t('uploadFailed'), variant: 'destructive' });
     } finally {
@@ -184,7 +184,7 @@ const SupportChat = ({ autoOpen = false, onClose }: { autoOpen?: boolean; onClos
                 <p className="text-sm text-muted-foreground mb-4">
                   {t('loginToChat')}
                 </p>
-                <Link to="/auth">
+                <Link to="/auth?redirect=chat">
                   <Button 
                     className="w-full gap-2"
                     style={{ borderRadius: '15px' }}

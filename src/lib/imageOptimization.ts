@@ -14,7 +14,13 @@ interface ImageOptions {
  */
 export const isSupabaseStorageUrl = (url: string): boolean => {
   if (!url) return false;
-  return url.includes('supabase.co/storage');
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === 'https:' && parsed.hostname.endsWith('.supabase.co') &&
+      parsed.pathname.startsWith('/storage/v1/object/public/');
+  } catch {
+    return false;
+  }
 };
 
 /**
@@ -65,20 +71,24 @@ export const getOptimizedImageUrl = (
 
   const { width, height, quality = 75 } = options;
   
-  // Build transformation parameters
-  const params = new URLSearchParams();
-  if (width) params.set('width', width.toString());
-  if (height) params.set('height', height.toString());
-  params.set('quality', quality.toString());
-  
-  // Replace /object/ with /render/image/ for transformations
-  const transformedUrl = url.replace(
-    '/storage/v1/object/public/',
-    '/storage/v1/render/image/public/'
-  );
-  
-  return `${transformedUrl}?${params.toString()}`;
+  const image = new URL(url);
+  image.pathname = image.pathname.replace('/object/public/', '/render/image/public/');
+  if (width) image.searchParams.set('width', String(width));
+  if (height) image.searchParams.set('height', String(height));
+  image.searchParams.set('quality', String(quality));
+  return image.toString();
 };
+
+// Retry the original asset once if the image service cannot transform it.
+export function imageFallback(image: HTMLImageElement, original?: string) {
+  image.removeAttribute('srcset');
+  if (original && image.getAttribute('src') !== original && !image.dataset.retried) {
+    image.dataset.retried = 'true';
+    image.src = original;
+  } else if (image.getAttribute('src') !== '/logo.png') {
+    image.src = '/logo.png';
+  }
+}
 
 /**
  * Generates srcset for responsive images
@@ -103,8 +113,8 @@ export const generateSrcSet = (
  */
 export const PRODUCT_IMAGE_SIZES = {
   thumbnail: { width: 100, height: 100 },
-  card: { width: 200, height: 200 },      // Reduced from 300
-  detail: { width: 400, height: 400 },    // Reduced from 600
+  card: { width: 360, height: 360, quality: 82 },
+  detail: { width: 800, quality: 85 },
   full: { width: 600, height: 600 },      // Reduced from 800
 };
 

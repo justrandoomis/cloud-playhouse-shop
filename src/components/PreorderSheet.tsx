@@ -23,7 +23,7 @@ interface Props {
 
 const PreorderSheet = ({ product, variant, open, onOpenChange }: Props) => {
   const { user } = useAuth();
-  const { addresses, getDefaultAddress } = useAddresses();
+  const { getDefaultAddress } = useAddresses();
   const { getDeliveryPrice } = useDeliveryPrices();
   const { toast } = useToast();
   const [showLogin, setShowLogin] = useState(false);
@@ -37,10 +37,11 @@ const PreorderSheet = ({ product, variant, open, onOpenChange }: Props) => {
     notes: '',
   });
 
+  const userId = user?.id;
   const unitPrice = variant?.price ?? product?.price ?? 0;
 
   useEffect(() => {
-    if (open && user) {
+    if (open && userId) {
       const def = getDefaultAddress();
       if (def) {
         setForm({
@@ -53,7 +54,7 @@ const PreorderSheet = ({ product, variant, open, onOpenChange }: Props) => {
       }
       setQuantity(1);
     }
-  }, [open, addresses.length]);
+  }, [open, userId, getDefaultAddress]);
 
   if (!product) return null;
 
@@ -88,8 +89,8 @@ const PreorderSheet = ({ product, variant, open, onOpenChange }: Props) => {
         description: `رقم الطلب: ${res.orderNumber}`,
       });
       onOpenChange(false);
-    } catch (e: any) {
-      toast({ title: 'تعذر إنشاء الطلب المسبق', description: e.message, variant: 'destructive' });
+    } catch (e) {
+      toast({ title: 'تعذر إنشاء الطلب المسبق', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
     } finally {
       setSubmitting(false);
     }

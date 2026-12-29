@@ -1,103 +1,49 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Heart, ArrowRight, Cloud, Trash2 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
+import { Link, useNavigate } from 'react-router-dom';
+import { Heart, ArrowRight } from 'lucide-react';
 import CloudBackground from '@/components/CloudBackground';
 import Header from '@/components/Header';
-
-import ProductSheet from '@/components/ProductSheet';
+import ProductCard from '@/components/ProductCard';
 import { useFavorites } from '@/hooks/useFavorites';
-import { useProducts } from '@/hooks/useProducts';
+import { useStore } from '@/context/StoreContext';
 import { useLanguage } from '@/context/LanguageContext';
-import { Product } from '@/types';
 
-const Favorites = () => {
-  const { favorites, removeFromFavorites } = useFavorites();
-  const { products } = useProducts();
+export default function Favorites() {
+  const { favorites } = useFavorites();
+  const { products, productsLoading, productsError, refetchProducts } = useStore();
   const { t } = useLanguage();
-  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
-
-  const favoriteProducts = products.filter(p => favorites.includes(p.id));
+  const navigate = useNavigate();
+  const saved = products.filter(p => favorites.includes(p.id));
 
   return (
-    <div className="min-h-screen relative">
+    <div className="relative min-h-screen">
       <CloudBackground />
       <Header />
-
-      <main className="relative z-10 container mx-auto px-4 py-8">
-        {/* Back button */}
-        <Link to="/" className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground mb-6 transition-colors">
-          <ArrowRight size={20} />
-          <span>{t('backToHome')}</span>
+      <main className="relative z-10 mx-auto max-w-[1280px] px-4 py-8 lg:px-8">
+        <Link to="/" className="mb-6 inline-flex items-center gap-2 text-muted-foreground hover:text-foreground">
+          <ArrowRight size={20} className="ltr:rotate-180" /> {t('backToHome')}
         </Link>
-
-        <div className="flex items-center gap-3 mb-8">
-          <Heart size={36} className="text-destructive fill-destructive/30" />
-          <h1 className="text-3xl font-bold text-foreground">{t('favoritesPage')}</h1>
-          <span className="text-muted-foreground">({favoriteProducts.length})</span>
-        </div>
-
-        {favoriteProducts.length === 0 ? (
-          <Card className="text-center py-12" style={{ borderRadius: '25px' }}>
-            <CardContent>
-              <Heart size={64} className="text-muted-foreground mx-auto mb-4 opacity-50" />
-              <p className="text-muted-foreground text-lg mb-4">{t('noFavorites')}</p>
-              <Link to="/">
-                <Button style={{ borderRadius: '20px' }}>{t('browseProducts')}</Button>
-              </Link>
-            </CardContent>
-          </Card>
+        <h1 className="mb-8 flex items-center gap-3 text-2xl font-bold">
+          <Heart className="text-primary" />{t('favoritesPage')} {!productsLoading && !productsError && '(' + saved.length + ')'}
+        </h1>
+        {productsLoading ? <p role="status">{t('loading')}</p> : productsError ? (
+          <div role="alert">
+            {t('loadFailed')} <button className="text-primary underline" onClick={refetchProducts}>{t('retry')}</button>
+          </div>
+        ) : !saved.length ? (
+          <div className="rounded-3xl border bg-card py-12 text-center">
+            <Heart size={48} className="mx-auto mb-4 text-muted-foreground" />
+            <p className="mb-5 text-lg">{t('noFavorites')}</p>
+            <Link to="/" className="inline-block rounded-full bg-primary px-5 py-2 font-bold text-primary-foreground">{t('browseProducts')}</Link>
+          </div>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-            {favoriteProducts.map((product) => (
-              <Card 
-                key={product.id}
-                className="overflow-hidden group cursor-pointer"
-                style={{ borderRadius: '20px' }}
-                onClick={() => setSelectedProduct(product)}
-              >
-                <CardContent className="p-0">
-                  <div className="relative aspect-square">
-                    <img
-                      src={product.image}
-                      alt={product.name}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                    />
-                    <Button
-                      variant="destructive"
-                      size="icon"
-                      className="absolute top-2 right-2 h-8 w-8 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        removeFromFavorites(product.id);
-                      }}
-                    >
-                      <Trash2 size={16} />
-                    </Button>
-                  </div>
-                  <div className="p-4">
-                    <h3 className="font-bold text-foreground truncate">{product.name}</h3>
-                    <p className="text-sm text-muted-foreground mb-2">{product.category}</p>
-                    <p className="text-primary font-bold">{product.price.toLocaleString()} {t('currency')}</p>
-                  </div>
-                </CardContent>
-              </Card>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">
+            {saved.map(item => (
+              <ProductCard key={item.id} product={item}
+                onViewDetails={() => navigate('/?product=' + encodeURIComponent(item.id), { state: { fromCatalog: true } })} />
             ))}
           </div>
         )}
       </main>
-      
-      
-      
-      {/* Product Sheet */}
-      <ProductSheet
-        product={selectedProduct}
-        isOpen={!!selectedProduct}
-        onClose={() => setSelectedProduct(null)}
-      />
     </div>
   );
-};
-
-export default Favorites;
+}

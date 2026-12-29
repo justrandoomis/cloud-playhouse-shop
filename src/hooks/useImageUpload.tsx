@@ -13,7 +13,7 @@ export const useImageUpload = () => {
       const fileExt = file.name.split('.').pop();
       const fileName = `${folder}/${Date.now()}_${Math.random().toString(36).substring(2, 9)}.${fileExt}`;
 
-      const { data, error: uploadError } = await supabase.storage
+      const { error: uploadError } = await supabase.storage
         .from('images')
         .upload(fileName, file, {
           cacheControl: '31536000', // 1 year cache
@@ -27,7 +27,7 @@ export const useImageUpload = () => {
         .getPublicUrl(fileName);
 
       return publicUrl;
-    } catch (err: any) {
+    } catch (err) {
       console.error('Error uploading image:', err);
       toast({ 
         title: 'خطأ', 
@@ -55,7 +55,7 @@ export const useImageUpload = () => {
       if (deleteError) throw deleteError;
 
       return true;
-    } catch (err: any) {
+    } catch (err) {
       console.error('Error deleting image:', err);
       return false;
     }

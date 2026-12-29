@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { categoryLabel } from '@/lib/categoryLabel';
 import { Category } from './useCategories';
 import { Language } from '@/context/LanguageContext';
 
@@ -20,7 +21,7 @@ export const useCategoryTranslation = (categories: Category[], language: Languag
       if (language === 'ar' || categories.length === 0) return;
 
       const needsTranslation = categories.filter(cat => {
-        if (!cat.name || !cat.name.trim()) return false;
+        if (!cat.name || !cat.name.trim() || categoryLabel(cat.name, language) !== cat.name.trim()) return false;
         
         const cacheKey = `${cat.id}-${language}`;
         // Skip if already has DB translation
@@ -109,7 +110,7 @@ export const useCategoryTranslation = (categories: Category[], language: Languag
     const fromMap = translatedMap.get(category.id);
     if (fromMap) return fromMap;
     
-    return category.name;
+    return categoryLabel(category.name, language);
   }, [language, translatedMap]);
 
   return { getTranslatedName, translatedMap };

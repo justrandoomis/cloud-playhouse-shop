@@ -1,0 +1,385 @@
+/* Keep the control panel and its portalled editors independent of storefront layouts. */
+.admin-shell, .admin-drawer, [data-admin-dialog] {
+  --success: 159 78% 25%;
+  --warning: 32 96% 30%;
+  --destructive: 351 73% 41%;
+  --input: 211 28% 74%;
+  font-family: Tajawal, sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: hsl(var(--foreground));
+}
+.dark :is(.admin-shell, .admin-drawer, [data-admin-dialog]) {
+  --success: 158 66% 66%;
+  --success-foreground: 164 78% 10%;
+  --warning: 40 99% 69%;
+  --destructive: 351 95% 77%;
+  --destructive-foreground: 351 60% 12%;
+  --input: 222 22% 39%;
+}
+.admin-shell {
+  --rail: 250px;
+  --toolbar: 70px;
+  --space: clamp(16px, 2.3vw, 36px);
+  min-height: 100dvh;
+  background: hsl(var(--background));
+}
+.admin-sidebar, .admin-drawer {
+  display: flex;
+  flex-direction: column;
+  background: hsl(var(--card));
+}
+.admin-sidebar {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: var(--rail);
+  border-inline-end: 1px solid hsl(var(--border));
+}
+.admin-drawer[role=dialog] {
+  width: min(94vw, 400px);
+  max-width: none;
+  height: 100dvh;
+  padding: 0;
+  gap: 0;
+}
+.admin-drawer > h2 {
+  flex-shrink: 0;
+  padding: 20px 64px 18px 16px;
+  font-size: 1.25rem;
+  line-height: 1.4;
+  border-bottom: 1px solid hsl(var(--border));
+}
+.admin-drawer > button:last-child {
+  top: 12px;
+  right: 12px;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+}
+.admin-brand, .admin-toolbar {
+  display: flex;
+  align-items: center;
+  height: var(--toolbar);
+  border-bottom: 1px solid hsl(var(--border));
+}
+.admin-brand {
+  flex-shrink: 0;
+  gap: 12px;
+  padding-inline: 20px;
+  font-size: 1.25rem;
+}
+.admin-brand img { border-radius: 14px; }
+.admin-links {
+  overflow-y: auto;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+  padding: 0 14px calc(18px + env(safe-area-inset-bottom));
+}
+.admin-links h2 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 17px 12px 6px;
+  color: hsl(var(--muted-foreground));
+  font-size: .9375rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.admin-links h2::after {
+  content: "";
+  height: 1px;
+  flex: 1;
+  background: hsl(var(--border));
+}
+.admin-links a, .admin-store, .admin-menu {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 500;
+  border-radius: 12px;
+  min-height: 44px;
+  padding-inline: 14px;
+}
+.admin-links a {
+  position: relative;
+  margin-block: 2px;
+  font-size: 1.0625rem;
+  line-height: 1.55;
+}
+.admin-links a svg { color: hsl(var(--muted-foreground)); flex: none; }
+.admin-links a:hover, .admin-store:hover, .admin-menu:hover { background: hsl(var(--secondary)); }
+.admin-links a[aria-current=page] {
+  color: hsl(var(--primary));
+  background: hsl(var(--primary) / .11);
+  font-weight: 800;
+}
+.admin-links a[aria-current=page]::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block: 10px;
+  width: 4px;
+  border-radius: 4px;
+  background: currentColor;
+}
+.admin-links a[aria-current=page] svg { color: inherit; }
+.admin-drawer .admin-links section {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0,1fr));
+  gap: 6px;
+}
+.admin-drawer .admin-links h2 {
+  grid-column: 1 / -1;
+  margin: 14px 4px 0;
+}
+.admin-drawer .admin-links a {
+  min-height: 50px;
+  margin: 0;
+  padding: 8px 10px;
+  gap: 8px;
+  font-size: 1rem;
+  border: 1px solid hsl(var(--border));
+}
+.admin-drawer .admin-links a[aria-current=page] { border-color: currentColor; }
+.admin-drawer .admin-links a:only-of-type { grid-column: 1 / -1; }
+.admin-workspace { margin-inline-start: var(--rail); min-width: 0; }
+.admin-toolbar {
+  z-index: 30;
+  position: sticky;
+  top: 0;
+  gap: 12px;
+  padding-inline: var(--space);
+  background: hsl(var(--card) / .98);
+}
+.admin-menu { display: none; }
+.admin-store {
+  gap: 8px;
+  font-size: 1rem;
+  border: 1px solid hsl(var(--border));
+  font-weight: 700;
+}
+.admin-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-inline-end: auto;
+  color: hsl(var(--muted-foreground));
+}
+.admin-breadcrumb strong { color: hsl(var(--foreground)); }
+
+.admin-skip {
+  position: fixed;
+  top: -100px;
+  z-index: 40;
+  background: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+  padding: 12px 20px;
+}
+.admin-skip:focus { top: 0; }
+.admin-page {
+  max-width: 1500px;
+  margin-inline: auto;
+  padding: var(--space);
+  scroll-margin-top: var(--toolbar);
+}
+.admin-page h1 {
+  font-size: clamp(1.5rem, 2.1vw, 1.875rem);
+  line-height: 1.4;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+.admin-page .admin-heading {
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-block-end: 24px;
+}
+.admin-heading > div:first-child > div:first-child:has(>svg:only-child) {
+  border-radius: 16px !important;
+  padding: 12px;
+  background: hsl(var(--primary) / .12);
+}
+.admin-page .text-card-foreground.border, .admin-chat, .admin-page .admin-empty {
+  border: 1px solid hsl(var(--border));
+  border-radius: 18px !important;
+  background-color: hsl(var(--card));
+  box-shadow: 0 2px 4px hsl(220 50% 10% / .04);
+}
+.admin-page .admin-empty {
+  padding: 48px 18px;
+  text-align: center;
+  color: hsl(var(--muted-foreground));
+  font-weight: 500;
+}
+.admin-empty > svg { color: hsl(var(--primary)); opacity: .82; width: 44px; height: 44px; }
+.admin-page .admin-chat {
+  height: calc(100dvh - var(--toolbar) - var(--space) * 2);
+  min-height: 300px;
+  overflow: hidden;
+}
+:is(.admin-page,[data-admin-dialog]) :is(input:not([type=checkbox], [type=radio], [type=file]),textarea,button:not([role=switch],[role=checkbox],.rounded-full)) {
+  border-radius: 12px !important;
+}
+:is(.admin-page,[data-admin-dialog]) :is(.text-xs,[class*="text-[10px]"],[class*="text-[11px]"]) {
+  font-size: .875rem;
+  line-height: 1.5;
+}
+:is(.admin-page,[data-admin-dialog]) .text-sm { font-size: .9375rem; }
+:is(.admin-page,[data-admin-dialog]) :is(input,textarea,button[role=combobox]) { font-size: 1rem; }
+:is(.admin-page,[data-admin-dialog]) input::placeholder { color: hsl(var(--muted-foreground)); }
+:is(.admin-shell,.admin-drawer,[data-admin-dialog]) :is(button,a,input,textarea,[tabindex]):focus-visible {
+  outline: 2px solid hsl(var(--primary));
+  outline-offset: 2px;
+}
+.admin-page [role=tablist] {
+  height: auto;
+  padding: 5px;
+  gap: 4px;
+  border: 1px solid hsl(var(--border));
+  background: hsl(var(--secondary));
+  border-radius: 16px !important;
+}
+.admin-page [role=tab] {
+  min-height: 42px;
+  white-space: normal;
+  padding: 7px;
+  color: hsl(var(--muted-foreground));
+  font-weight: 700;
+  font-size: .9375rem;
+  line-height: 1.4;
+}
+.admin-page [role=tab][data-state=active], .admin-page button[aria-pressed=true]:not([role=switch]) {
+  background: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+}
+.admin-page [role=tab][data-state=active] svg,
+.admin-page button[aria-pressed=true] svg { color: inherit; }
+.admin-page [role=tab]:not([data-state=active]):hover,
+.admin-page[data-page=products] button[aria-pressed=false]:hover {
+  background: hsl(var(--background) / .6);
+  color: hsl(var(--foreground));
+}
+.admin-page[data-page=products] .bg-muted:has(>button[aria-pressed]) {
+  background: hsl(var(--secondary));
+  gap: 3px;
+}
+.admin-page[data-page=products] button[aria-pressed] { font-weight: 700; }
+.admin-page[data-page=products] .text-card-foreground .line-clamp-1 {
+  font-size: 1rem;
+  line-height: 1.5;
+  -webkit-line-clamp: 2;
+}
+@media (min-width: 640px) {
+  .admin-page[data-page=products] .text-card-foreground .flex-col.shrink-0:has(>button[title]) {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+  }
+  .admin-page[data-page=products] .text-card-foreground button.w-8 {
+    width: 40px;
+    height: 40px;
+  }
+}
+.admin-page .grid > *, [data-admin-dialog] .grid > * { min-width: 0; }
+.admin-page table, [data-admin-dialog] table { white-space: nowrap; }
+.admin-page :is(th,td) { padding: 14px; }
+.admin-page th { font-weight: 700; background: hsl(var(--secondary)); }
+.admin-page tr:hover { background: hsl(var(--primary) / .06); }
+.admin-page .purchase-items { overflow-x: auto; }
+.admin-page .purchase-items > div { min-width: 480px; }
+[data-admin-dialog] {
+  max-height: 92dvh;
+  width: calc(100% - 24px);
+  grid-template-columns: minmax(0,1fr);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 20px !important;
+  background: hsl(var(--card));
+}
+[data-admin-dialog] h2 { text-align: start; padding-inline-end: 32px; }
+[data-admin-dialog] > button.absolute:last-child { right: auto; left: 10px; top: 10px; padding: 10px; }
+@media (max-width: 1099px) {
+  .admin-shell { --rail: 0px; --toolbar: 62px; }
+  .admin-sidebar { display: none; }
+  .admin-breadcrumb { display: none; }
+  .admin-menu {
+    display: flex;
+    gap: 10px;
+    padding: 0 6px;
+    margin-inline-end: auto;
+    font-size: 1.0625rem;
+    line-height: 1.45;
+    font-weight: 800;
+    text-align: start;
+  }
+  .admin-menu svg { color: hsl(var(--primary)); flex: none; }
+}
+@media (max-width: 639px) {
+  .admin-shell { --space: 14px; }
+  .admin-toolbar { gap: 4px; padding-inline: 8px 12px; }
+  .admin-store { font-size: .9375rem; padding-inline: 9px; gap: 6px; flex: none; }
+  .admin-toolbar > button:not(.admin-menu) { flex: none; }
+  .admin-page .admin-heading button { min-height: 44px; font-size: 1rem; }
+  .admin-page .admin-heading > div:first-child { min-width: 0; }
+  .admin-page .admin-heading { gap: 12px; margin-block-end: 18px; }
+  .admin-page[data-page=settings] .admin-heading { flex-wrap: nowrap; }
+  .admin-page[data-page=settings] .admin-heading > div:first-child { flex: none; border-radius: 16px !important; }
+  .admin-page h3.text-2xl { font-size: 1.2rem; line-height: 1.4; }
+  .admin-page[data-page=settings] .text-card-foreground > .p-6 { padding-inline: 16px; }
+  .admin-page[data-page=settings] .items-end > .flex-1 { min-width: 0; }
+  .admin-page .admin-heading > div:last-child:has(>button) { flex-wrap: wrap; }
+  .admin-page .admin-heading > div:last-child > button { flex: 1; }
+  .admin-page .admin-heading > div:last-child:has(>button) { width: 100%; }
+  .admin-page [role=tablist].grid-cols-6 { grid-template-columns: repeat(3, minmax(0,1fr)); }
+  .admin-page [role=tab] { font-size: .875rem; min-height: 44px; padding-inline: 3px; gap: 4px; flex-wrap: wrap; }
+  .admin-page :is(button.h-7,button.h-8,button.h-9) { min-height: 38px; }
+  .admin-page :is(button.w-7,button.w-8,button.w-9) { min-width: 38px; }
+  /* Keep search next to categories, then stock next to the layout switch. */
+  .admin-page[data-page=products] .p-4:has(button[aria-pressed]) { padding: 12px; }
+  .admin-page[data-page=products] .p-4 > .flex-col:has(button[aria-pressed]) {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) 6.25rem;
+    align-items: center;
+    gap: 10px 8px;
+  }
+  .admin-page[data-page=products] .flex-wrap:has(> .bg-muted > button[aria-pressed]) { display: contents; }
+  .admin-page[data-page=products] .flex-wrap:has(> .bg-muted > button[aria-pressed]) > button {
+    padding-inline: 6px;
+    min-height: 44px;
+    gap: 5px;
+  }
+  .admin-page[data-page=products] .flex-wrap:has(> .bg-muted > button[aria-pressed]) > button:last-child {
+    grid-column: 1 / -1;
+  }
+  .admin-page[data-page=products] button[aria-haspopup=menu] .mr-1 { margin: 0; padding-inline: 4px; }
+  .admin-page[data-page=products] .p-4:has(button[aria-pressed]) input { min-height: 44px; }
+  .admin-page[data-page=products] button[aria-pressed] {
+    flex: 1 1 auto;
+    padding-inline: 3px;
+    min-width: 0;
+    height: 40px;
+    font-size: .9375rem;
+  }
+  .admin-page[data-page=products] button[aria-pressed] svg { flex: none; }
+  .admin-page[data-page=products] .text-card-foreground .flex-1 { min-width: 0; }
+  .admin-page[data-page=products] .text-card-foreground .flex-1 p { overflow-wrap: anywhere; }
+  [data-admin-dialog] { padding: 18px 14px; }
+  [data-admin-dialog] .grid-cols-5 { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  [data-admin-dialog] .grid-cols-5 > button:last-child { grid-column: 1/-1; }
+}
+@media (max-width: 379px) {
+  .admin-drawer .admin-links a { gap: 6px; padding-inline: 8px; font-size: .9375rem; }
+  .admin-page[data-page=products] button[aria-pressed]:not([aria-label]) svg { display: none; }
+  .admin-page[data-page=products] button[aria-haspopup=menu]:has(.mr-1) svg { display: none; }
+  .admin-menu { gap: 6px; font-size: 1rem; }
+}
+@media (max-width: 339px) {
+  .admin-menu { padding-inline: 0; }
+  .admin-store svg { display: none; }
+  .admin-page[data-page=products] .p-4 > .flex-col:has(button[aria-pressed]) {
+    grid-template-columns: minmax(0,1fr) 5.75rem;
+  }
+}
+@media print {
+  .admin-toolbar, .admin-sidebar { display: none; }
+  .admin-workspace { margin-inline-start: 0; }
+}

@@ -1,5 +1,4 @@
 import React from 'react';
-import { Globe } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -26,7 +25,8 @@ const LanguageSwitcher = () => {
         <Button 
           variant="ghost" 
           size="icon"
-          className="h-8 w-8 text-xs font-bold"
+          aria-label={currentLang?.short + ' · ' + currentLang?.name}
+          className="h-10 w-10 text-sm font-bold"
           style={{ borderRadius: '50%' }}
         >
           {currentLang?.short}
@@ -44,7 +44,7 @@ const LanguageSwitcher = () => {
             className={`gap-2 cursor-pointer ${language === lang.code ? 'bg-primary/10' : ''}`}
           >
             <span className="font-bold text-xs">{lang.short}</span>
-            <span>{lang.name}</span>
+            <span lang={lang.code}>{lang.name}</span>
           </DropdownMenuItem>
         ))}
       </DropdownMenuContent>

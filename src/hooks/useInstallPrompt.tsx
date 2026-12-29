@@ -1,40 +1,61 @@
-import { useState, useEffect } from 'react';
+import { useSyncExternalStore } from 'react';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 }
 
-export function useInstallPrompt() {
-  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
-  const [isInstalled, setIsInstalled] = useState(false);
+type InstallState = BeforeInstallPromptEvent | 'installed' | null;
+let state: InstallState = null;
+const listeners = new Set<() => void>();
 
-  useEffect(() => {
-    // Check if already installed
-    if (window.matchMedia('(display-mode: standalone)').matches) {
-      setIsInstalled(true);
-      return;
-    }
+function setState(next: InstallState) {
+  state = next;
+  listeners.forEach(listener => listener());
+}
 
-    const handler = (e: Event) => {
-      e.preventDefault();
-      setDeferredPrompt(e as BeforeInstallPromptEvent);
-    };
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
 
-    window.addEventListener('beforeinstallprompt', handler);
-    window.addEventListener('appinstalled', () => setIsInstalled(true));
+// The prompt is a one-shot event. Capture it before routing or onboarding
+// can defer the home page, and keep it available across route changes.
+export function captureInstallPrompt() {
+  if (window.matchMedia('(display-mode: standalone)').matches) {
+    setState('installed');
+    return;
+  }
 
-    return () => window.removeEventListener('beforeinstallprompt', handler);
-  }, []);
-
-  const install = async () => {
-    if (!deferredPrompt) return false;
-    await deferredPrompt.prompt();
-    const { outcome } = await deferredPrompt.userChoice;
-    setDeferredPrompt(null);
-    if (outcome === 'accepted') setIsInstalled(true);
-    return outcome === 'accepted';
+  const available = (event: Event) => {
+    event.preventDefault();
+    setState(event as BeforeInstallPromptEvent);
   };
+  const installed = () => setState('installed');
+  window.addEventListener('beforeinstallprompt', available);
+  window.addEventListener('appinstalled', installed);
+  import.meta.hot?.dispose(() => {
+    window.removeEventListener('beforeinstallprompt', available);
+    window.removeEventListener('appinstalled', installed);
+  });
+}
 
-  return { canInstall: !!deferredPrompt && !isInstalled, isInstalled, install };
+async function install() {
+  const prompt = state;
+  if (!prompt || prompt === 'installed') return false;
+  setState(null);
+  try {
+    await prompt.prompt();
+    const { outcome } = await prompt.userChoice;
+    if (outcome === 'accepted') setState('installed');
+    return outcome === 'accepted';
+  } catch {
+    // An expired prompt cannot be reused. Wait for a fresh browser event.
+    return false;
+  }
+}
+
+export function useInstallPrompt() {
+  const current = useSyncExternalStore(subscribe, () => state);
+  return { canInstall: !!current && current !== 'installed', isInstalled: current === 'installed', install };
 }

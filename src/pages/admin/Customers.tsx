@@ -152,7 +152,7 @@ const Customers = () => {
   return (
     <div>
       {/* Header */}
-      <div className="flex flex-col sm:flex-row gap-4 justify-between items-start sm:items-center mb-6">
+      <div className="admin-heading flex flex-col sm:flex-row gap-4 justify-between items-start sm:items-center mb-6">
         <div className="flex items-center gap-3">
           <div
             className="p-3 bg-primary/10"
@@ -177,7 +177,7 @@ const Customers = () => {
               إضافة زبون
             </Button>
           </DialogTrigger>
-          <DialogContent className="max-w-md" style={{ borderRadius: '25px' }}>
+          <DialogContent data-admin-dialog="" dir="rtl" lang="ar" className="max-w-md" style={{ borderRadius: '25px' }}>
             <DialogHeader>
               <DialogTitle>
                 {editingCustomer ? 'تعديل بيانات الزبون' : 'إضافة زبون جديد'}
@@ -266,7 +266,7 @@ const Customers = () => {
       </div>
 
       {/* Tabs */}
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="mb-6">
+      <Tabs dir="rtl" value={activeTab} onValueChange={setActiveTab} className="mb-6">
         <TabsList className="grid w-full grid-cols-2 max-w-md" style={{ borderRadius: '20px' }}>
           <TabsTrigger value="customers" className="gap-2" style={{ borderRadius: '15px' }}>
             <Users size={16} />
@@ -288,7 +288,7 @@ const Customers = () => {
             <Input
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="بحث بالاسم أو رقم الهاتف..."
+              aria-label="بحث بالاسم أو رقم الهاتف..." placeholder="بحث بالاسم أو رقم الهاتف..."
               className="pr-10"
               style={{ borderRadius: '15px' }}
             />
@@ -328,7 +328,7 @@ const Customers = () => {
                           <Trash2 size={14} />
                         </Button>
                       </AlertDialogTrigger>
-                      <AlertDialogContent style={{ borderRadius: '20px' }}>
+                      <AlertDialogContent data-admin-dialog="" dir="rtl" lang="ar" style={{ borderRadius: '20px' }}>
                         <AlertDialogHeader>
                           <AlertDialogTitle>حذف الزبون</AlertDialogTitle>
                           <AlertDialogDescription>
@@ -383,7 +383,7 @@ const Customers = () => {
           </div>
 
           {filteredCustomers.length === 0 && (
-            <div className="text-center py-12 text-muted-foreground">
+            <div className="admin-empty text-center py-12 text-muted-foreground">
               <Users size={48} className="mx-auto mb-4 opacity-50" />
               <p>لا يوجد زبائن</p>
             </div>
@@ -427,7 +427,7 @@ const Customers = () => {
                       </div>
                       
                       <div className="space-y-1 text-sm text-muted-foreground mb-3">
-                        <div>تاريخ التسجيل: {format(user.createdAt, 'dd MMM yyyy', { locale: ar })}</div>
+                        <div>تاريخ التسجيل: {Number.isFinite(user.createdAt.getTime()) ? format(user.createdAt, 'dd MMM yyyy', { locale: ar }) : '—'}</div>
                         {userOrders.length > 0 && (
                           <div>إجمالي المشتريات: {totalSpent.toLocaleString()} د.ع</div>
                         )}
@@ -467,7 +467,7 @@ const Customers = () => {
           )}
 
           {!usersLoading && registeredUsers.length === 0 && (
-            <div className="text-center py-12 text-muted-foreground">
+            <div className="admin-empty text-center py-12 text-muted-foreground">
               <UserCheck size={48} className="mx-auto mb-4 opacity-50" />
               <p>لا يوجد مستخدمين مسجلين</p>
             </div>
@@ -490,7 +490,7 @@ const Customers = () => {
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
             </div>
           ) : customerOrders.length === 0 ? (
-            <div className="text-center py-12 text-muted-foreground">
+            <div className="admin-empty text-center py-12 text-muted-foreground">
               <ShoppingBag size={48} className="mx-auto mb-4 opacity-50" />
               <p>لا توجد طلبات لهذا الزبون</p>
             </div>

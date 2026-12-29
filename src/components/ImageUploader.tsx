@@ -37,6 +37,7 @@ const ImageUploader = ({ images, onImagesChange, maxImages, folder = 'products' 
 
     const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 
+    const added: ProductImage[] = [];
     for (const file of files) {
       if (!file.type.startsWith('image/')) {
         toast({
@@ -63,12 +64,13 @@ const ImageUploader = ({ images, onImagesChange, maxImages, folder = 'products' 
         const newImage: ProductImage = {
           id: `img_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
           url: imageUrl,
-          isMain: images.length === 0,
+          isMain: images.length === 0 && added.length === 0,
         };
-        onImagesChange([...images, newImage]);
+        added.push(newImage);
       }
     }
 
+    if (added.length) onImagesChange([...images, ...added]);
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
@@ -78,7 +80,7 @@ const ImageUploader = ({ images, onImagesChange, maxImages, folder = 'products' 
     const newImages = images.filter((img) => img.id !== id);
     // If removed main, set first as main
     if (newImages.length > 0 && !newImages.some((img) => img.isMain)) {
-      newImages[0].isMain = true;
+      newImages[0] = { ...newImages[0], isMain: true };
     }
     onImagesChange(newImages);
   };

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import type { Tables, TablesUpdate } from '@/integrations/supabase/types';
 import { useToast } from './use-toast';
 
 export interface Promotion {
@@ -16,11 +17,11 @@ export interface Promotion {
   createdAt: string;
 }
 
-const mapDb = (d: any): Promotion => ({
+const mapDb = (d: Tables<'promotions'>): Promotion => ({
   id: d.id,
   name: d.name,
   discountPercentage: Number(d.discount_percentage),
-  scopeType: d.scope_type,
+  scopeType: d.scope_type as Promotion['scopeType'],
   scopeValues: d.scope_values || [],
   ribbonText: d.ribbon_text,
   ribbonColor: d.ribbon_color || '#ef4444',
@@ -35,6 +36,8 @@ export const usePromotions = () => {
   const [promotions, setPromotions] = useState<Promotion[]>([]);
   const [loading, setLoading] = useState(true);
 
+  const [failed, setFailed] = useState(false);
+
   const fetchPromotions = async () => {
     try {
       setLoading(true);
@@ -43,9 +46,10 @@ export const usePromotions = () => {
         .select('*')
         .order('created_at', { ascending: false });
       if (error) throw error;
+      setFailed(false);
       setPromotions((data || []).map(mapDb));
-    } catch (err: any) {
-      console.error('Error fetching promotions:', err);
+    } catch (err) {
+      setFailed(true);
     } finally {
       setLoading(false);
     }
@@ -65,21 +69,21 @@ export const usePromotions = () => {
           is_active: promo.isActive,
           starts_at: promo.startsAt,
           ends_at: promo.endsAt,
-        } as any)
+        })
         .select()
         .single();
       if (error) throw error;
       setPromotions(prev => [mapDb(data), ...prev]);
       return { success: true };
-    } catch (err: any) {
+    } catch (err) {
       toast({ title: 'خطأ', description: 'فشل في إضافة العرض', variant: 'destructive' });
       return { success: false };
     }
   };
 
-  const updatePromotion = async (id: string, updates: Partial<any>) => {
+  const updatePromotion = async (id: string, updates: Partial<Promotion>) => {
     try {
-      const dbUpdates: any = {};
+      const dbUpdates: TablesUpdate<'promotions'> = {};
       if (updates.name !== undefined) dbUpdates.name = updates.name;
       if (updates.discountPercentage !== undefined) dbUpdates.discount_percentage = updates.discountPercentage;
       if (updates.scopeType !== undefined) dbUpdates.scope_type = updates.scopeType;
@@ -94,7 +98,7 @@ export const usePromotions = () => {
       if (error) throw error;
       setPromotions(prev => prev.map(p => p.id === id ? { ...p, ...updates } : p));
       return { success: true };
-    } catch (err: any) {
+    } catch (err) {
       toast({ title: 'خطأ', description: 'فشل في تحديث العرض', variant: 'destructive' });
       return { success: false };
     }
@@ -106,7 +110,7 @@ export const usePromotions = () => {
       if (error) throw error;
       setPromotions(prev => prev.filter(p => p.id !== id));
       return { success: true };
-    } catch (err: any) {
+    } catch (err) {
       toast({ title: 'خطأ', description: 'فشل في حذف العرض', variant: 'destructive' });
       return { success: false };
     }
@@ -114,7 +118,10 @@ export const usePromotions = () => {
 
   // Check if a product is under promotion, returns the best promotion
   const getProductPromotion = (productId: string, categoryName: string): Promotion | null => {
-    const activePromos = promotions.filter(p => p.isActive);
+    const now = Date.now();
+    const activePromos = promotions.filter(p => p.isActive &&
+      (!p.startsAt || Date.parse(p.startsAt) <= now) &&
+      (!p.endsAt || Date.parse(p.endsAt) > now));
     for (const promo of activePromos) {
       if (promo.scopeType === 'all') return promo;
       if (promo.scopeType === 'category' && promo.scopeValues.includes(categoryName)) return promo;
@@ -127,5 +134,5 @@ export const usePromotions = () => {
     fetchPromotions();
   }, []);
 
-  return { promotions, loading, refetch: fetchPromotions, addPromotion, updatePromotion, deletePromotion, getProductPromotion };
+  return { promotions, loading, failed, refetch: fetchPromotions, addPromotion, updatePromotion, deletePromotion, getProductPromotion };
 };

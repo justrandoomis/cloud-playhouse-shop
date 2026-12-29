@@ -39,7 +39,7 @@ const Purchases = () => {
   // Get unique shelf codes
   const existingShelves = useMemo(() => {
     const shelves = new Set<string>();
-    products.forEach((p: any) => { if (p.shelfCode?.trim()) shelves.add(p.shelfCode.trim()); });
+    products.forEach((p) => { if (p.shelfCode?.trim()) shelves.add(p.shelfCode.trim()); });
     return Array.from(shelves).sort();
   }, [products]);
 
@@ -73,7 +73,7 @@ const Purchases = () => {
     return result;
   }, [purchases, searchQuery, dateFilter]);
 
-  const filteredProducts = products.filter(p => !productSearch || p.name.includes(productSearch) || (p as any).barcode?.includes(productSearch));
+  const filteredProducts = products.filter(p => !productSearch || p.name.includes(productSearch) || p.barcode?.includes(productSearch));
 
   const resetForm = () => {
     setFormData({ supplierName: '', purchaseDate: new Date().toISOString().split('T')[0], notes: '' });
@@ -103,7 +103,7 @@ const Purchases = () => {
 
   const handleBarcodeSearch = () => {
     if (!barcodeSearch) return;
-    const product = products.find((p: any) => p.barcode === barcodeSearch);
+    const product = products.find((p) => p.barcode === barcodeSearch);
     if (product) { handleProductSelect(product.id); setBarcodeSearch(''); }
     else toast({ title: 'لم يتم العثور على المنتج', description: `لا يوجد منتج بالباركود: ${barcodeSearch}`, variant: 'destructive' });
   };
@@ -264,7 +264,7 @@ const Purchases = () => {
   return (
     <div>
       {/* Header */}
-      <div className="flex flex-col sm:flex-row gap-4 justify-between items-start sm:items-center mb-6">
+      <div className="admin-heading flex flex-col sm:flex-row gap-4 justify-between items-start sm:items-center mb-6">
         <div className="flex items-center gap-3">
           <div className="p-3 bg-primary/10" style={{ borderRadius: '60% 40% 60% 40% / 50% 60% 40% 50%' }}>
             <Archive size={24} className="text-primary" />
@@ -304,7 +304,7 @@ const Purchases = () => {
                 إضافة مشتريات
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto" style={{ borderRadius: '25px' }}>
+            <DialogContent data-admin-dialog="" dir="rtl" lang="ar" className="max-w-2xl max-h-[90vh] overflow-y-auto" style={{ borderRadius: '25px' }}>
               <DialogHeader>
                 <DialogTitle>{editingPurchase ? 'تعديل سجل الشراء' : 'إضافة سجل شراء جديد'}</DialogTitle>
               </DialogHeader>
@@ -354,7 +354,7 @@ const Purchases = () => {
       </div>
 
       {/* Tabs */}
-      <Tabs defaultValue="purchases" className="space-y-4">
+      <Tabs dir="rtl" defaultValue="purchases" className="space-y-4">
         <TabsList className="w-full grid grid-cols-3" style={{ borderRadius: '15px' }}>
           <TabsTrigger value="purchases" className="gap-1" style={{ borderRadius: '12px' }}><ShoppingCart size={14} /> المشتريات</TabsTrigger>
           <TabsTrigger value="shelves" className="gap-1" style={{ borderRadius: '12px' }}><MapPin size={14} /> الأرفف</TabsTrigger>
@@ -366,9 +366,9 @@ const Purchases = () => {
           <div className="flex gap-2">
             <div className="relative flex-1">
               <Search className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={18} />
-              <Input value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="بحث باسم المورد أو المنتج..." className="pr-10" style={{ borderRadius: '15px' }} />
+              <Input value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} aria-label="بحث باسم المورد أو المنتج..." placeholder="بحث باسم المورد أو المنتج..." className="pr-10" style={{ borderRadius: '15px' }} />
             </div>
-            <Select value={dateFilter} onValueChange={(v: any) => setDateFilter(v)}>
+            <Select value={dateFilter} onValueChange={v => { if (v === 'all' || v === 'week' || v === 'month' || v === 'year') setDateFilter(v); }}>
               <SelectTrigger className="w-36" style={{ borderRadius: '15px' }}><Filter size={14} className="ml-1" /><SelectValue /></SelectTrigger>
               <SelectContent style={{ borderRadius: '15px' }}>
                 <SelectItem value="all">الكل</SelectItem>
@@ -407,7 +407,7 @@ const Purchases = () => {
                   </CollapsibleTrigger>
                   <CollapsibleContent>
                     <CardContent className="pt-0 px-4 pb-4">
-                      <div className="bg-muted/30 overflow-hidden mb-3" style={{ borderRadius: '14px' }}>
+                      <div role="region" aria-label="تفاصيل المشتريات" tabIndex={0} className="purchase-items bg-muted/30 mb-3" style={{ borderRadius: '14px' }}>
                         <div className="grid grid-cols-12 gap-2 p-2 text-xs font-medium text-muted-foreground border-b border-border">
                           <div className="col-span-5">المنتج</div>
                           <div className="col-span-2 text-center">الكمية</div>
@@ -442,7 +442,7 @@ const Purchases = () => {
                           <AlertDialogTrigger asChild>
                             <Button variant="destructive" size="sm" className="gap-1" style={{ borderRadius: '10px' }}><Trash2 size={14} /> حذف</Button>
                           </AlertDialogTrigger>
-                          <AlertDialogContent style={{ borderRadius: '20px' }}>
+                          <AlertDialogContent data-admin-dialog="" dir="rtl" lang="ar" style={{ borderRadius: '20px' }}>
                             <AlertDialogHeader>
                               <AlertDialogTitle>حذف سجل الشراء</AlertDialogTitle>
                               <AlertDialogDescription>هل أنت متأكد من حذف سجل الشراء هذا؟</AlertDialogDescription>
@@ -462,7 +462,7 @@ const Purchases = () => {
           </div>
 
           {filteredPurchases.length === 0 && (
-            <div className="text-center py-12 text-muted-foreground">
+            <div className="admin-empty text-center py-12 text-muted-foreground">
               <ShoppingCart size={48} className="mx-auto mb-4 opacity-50" />
               <p>لا يوجد سجلات شراء</p>
             </div>
@@ -470,14 +470,14 @@ const Purchases = () => {
         </TabsContent>
 
         <TabsContent value="shelves">
-          <ShelfView products={products} onProductsUpdated={() => refetchProducts(true)} />
+          <ShelfView products={products} onProductsUpdated={() => refetchProducts()} />
         </TabsContent>
 
         <TabsContent value="lowstock" className="space-y-3">
           {products
             .filter(p => (p.stock || 0) <= 5)
             .sort((a, b) => (a.stock || 0) - (b.stock || 0))
-            .map((product: any) => (
+            .map((product) => (
               <Card key={product.id} style={{ borderRadius: '16px' }} className={(product.stock || 0) === 0 ? 'border-destructive/50' : ''}>
                 <CardContent className="flex items-center gap-3 p-3">
                   <img src={product.image || '/logo.png'} alt={product.name} className="w-12 h-12 object-cover rounded-lg shrink-0" />
@@ -496,7 +496,7 @@ const Purchases = () => {
               </Card>
             ))}
           {products.filter(p => (p.stock || 0) <= 5).length === 0 && (
-            <div className="text-center py-12 text-muted-foreground">
+            <div className="admin-empty text-center py-12 text-muted-foreground">
               <Package size={48} className="mx-auto mb-4 opacity-50" />
               <p>جميع المنتجات بمخزون كافٍ 🎉</p>
             </div>

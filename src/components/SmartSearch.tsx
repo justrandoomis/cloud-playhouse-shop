@@ -1,4 +1,4 @@
-import { useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Search, X } from 'lucide-react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useStore } from '@/context/StoreContext';
@@ -25,6 +25,19 @@ export default function SmartSearch({ onSelectProduct }: { onSelectProduct: (pro
     ? filterCatalog(products, searchQuery, category, 'newest', language).slice(0, 6)
     : [], [expanded, products, searchQuery, language, category]);
 
+  useEffect(() => {
+    function focusSearch(event: KeyboardEvent) {
+      if (event.key !== '/' || event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
+      if (event.target instanceof HTMLElement && event.target.closest('input,select,textarea,[contenteditable]')) return;
+      if (document.querySelector('[aria-modal=true], [role=dialog], [role=menu]')) return;
+      event.preventDefault();
+      input.current?.focus();
+      input.current?.select();
+    }
+    document.addEventListener('keydown', focusSearch);
+    return () => document.removeEventListener('keydown', focusSearch);
+  }, []);
+
   const select = (product: Product) => {
     setOpen(false);
     setActive(-1);
@@ -43,8 +56,8 @@ export default function SmartSearch({ onSelectProduct }: { onSelectProduct: (pro
       if (location.pathname !== '/') navigate('/');
       requestAnimationFrame(() => document.getElementById('catalog')?.scrollIntoView());
     }}>
-      <Search size={19} className="absolute start-4 top-1/2 -translate-y-1/2 text-muted-foreground" />
-      <input role="combobox" aria-label={t('searchProducts')} aria-expanded={expanded}
+      <Search size={20} className="pointer-events-none absolute start-4 top-1/2 -translate-y-1/2 text-primary" />
+      <input role="combobox" aria-keyshortcuts="/" enterKeyHint="search" aria-label={t('searchProducts')} aria-expanded={expanded}
         aria-autocomplete="list" aria-controls={expanded ? id : undefined}
         aria-activedescendant={expanded && items[active] ? id + active : undefined}
         ref={input} autoComplete="off" placeholder={t('searchProducts')} value={searchQuery}
@@ -60,7 +73,8 @@ export default function SmartSearch({ onSelectProduct }: { onSelectProduct: (pro
             document.getElementById(id + next)?.scrollIntoView({ block: 'nearest' });
           }
         }}
-        className="h-11 w-full rounded-full border bg-secondary/70 px-11 text-base placeholder:text-muted-foreground focus-visible:outline-primary" />
+        className="h-11 w-full rounded-2xl border bg-secondary/60 px-11 text-base placeholder:text-muted-foreground focus:border-primary focus:bg-card focus:outline-none focus:ring-2 focus:ring-primary/20" />
+      {!searchQuery && <kbd aria-hidden="true" className="pointer-events-none absolute end-3 top-1/2 hidden size-6 -translate-y-1/2 place-items-center rounded-md border bg-card text-xs text-muted-foreground xl:grid">/</kbd>}
       {searchQuery && <button type="button" aria-label={t('clearSearch')}
         className="absolute end-1 top-1 grid size-9 place-items-center rounded-full hover:bg-muted"
         onClick={() => { setSearchQuery(''); setActive(-1); input.current?.focus(); }}>

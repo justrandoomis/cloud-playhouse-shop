@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Star, ThumbsUp, Camera, Video, ChevronDown, ChevronUp } from 'lucide-react';
+import { useLanguage } from '@/context/LanguageContext';
+import { Star, UserRound, ChevronDown, ChevronUp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useProductReviews, useCanReview } from '@/hooks/useReviews';
 import { useAuth } from '@/hooks/useAuth';
@@ -17,7 +18,7 @@ interface ProductReviewsProps {
 }
 
 const StarRating = ({ rating, size = 14 }: { rating: number; size?: number }) => (
-  <div className="flex gap-0.5">
+  <div role="img" aria-label={rating + ' / 5'} className="flex gap-0.5">
     {[1, 2, 3, 4, 5].map((star) => (
       <Star
         key={star}
@@ -29,6 +30,8 @@ const StarRating = ({ rating, size = 14 }: { rating: number; size?: number }) =>
 );
 
 const ProductReviews = ({ productId, productName }: ProductReviewsProps) => {
+  const { t, language } = useLanguage();
+  const [submitted, setSubmitted] = useState(false);
   const { reviews, loading, averageRating } = useProductReviews(productId);
   const { user } = useAuth();
   const { canReview, eligibleOrderId } = useCanReview(productId, user?.id || null);
@@ -42,27 +45,29 @@ const ProductReviews = ({ productId, productName }: ProductReviewsProps) => {
   return (
     <div className="mt-6">
       {/* Header */}
-      <div className="flex items-center justify-between mb-4">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Star size={20} className="text-warning fill-warning" />
-          <h3 className="text-lg font-bold text-foreground">التقييمات</h3>
+          <h3 className="text-lg font-bold text-foreground">{t('productReviews')}</h3>
           {reviews.length > 0 && (
             <span className="text-sm text-muted-foreground">
-              ({averageRating} / 5) · {reviews.length} تقييم
+              ({reviews.length})
             </span>
           )}
         </div>
-        {canReview && eligibleOrderId && (
+        {canReview && eligibleOrderId && !submitted && (
           <Button
             size="sm"
             className="gap-1.5 rounded-full text-xs"
             onClick={() => setShowReviewForm(true)}
           >
             <Star size={14} />
-            قيّم المنتج
+            {t('rateProduct')}
           </Button>
         )}
       </div>
+
+      {submitted && <p role="status" className="mb-3 rounded-xl bg-secondary p-3 text-sm">{t('reviewPending')}</p>}
 
       {/* Average Rating Bar */}
       {reviews.length > 0 && (
@@ -96,10 +101,7 @@ const ProductReviews = ({ productId, productName }: ProductReviewsProps) => {
 
       {/* Reviews List */}
       {reviews.length === 0 ? (
-        <div className="text-center py-6 text-muted-foreground text-sm">
-          لا توجد تقييمات بعد
-          {canReview && ' — كن أول من يقيّم!'}
-        </div>
+        !submitted && <p className="text-sm text-muted-foreground">{t('noProductReviews')}</p>
       ) : (
         <div className="space-y-3">
           {displayedReviews.map((review) => (
@@ -110,12 +112,12 @@ const ProductReviews = ({ productId, productName }: ProductReviewsProps) => {
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <div className="w-7 h-7 rounded-full bg-primary/15 flex items-center justify-center">
-                    <span className="text-xs font-bold text-primary">م</span>
+                    <UserRound size={15} className="text-primary" />
                   </div>
                   <StarRating rating={review.rating} size={12} />
                 </div>
                 <span className="text-xs text-muted-foreground">
-                  {new Date(review.created_at).toLocaleDateString('ar-IQ')}
+                  {new Date(review.created_at).toLocaleDateString(language === 'ku' ? 'ckb-IQ' : language)}
                 </span>
               </div>
 
@@ -133,7 +135,7 @@ const ProductReviews = ({ productId, productName }: ProductReviewsProps) => {
                     >
                       <img
                         src={img}
-                        alt="صورة التقييم"
+                        alt={t('attachedImage') + ' ' + (i + 1)}
                         className="w-20 h-20 rounded-xl object-cover border border-border/50 flex-shrink-0 cursor-pointer hover:opacity-80 transition-opacity"
                         loading="lazy"
                       />
@@ -153,19 +155,6 @@ const ProductReviews = ({ productId, productName }: ProductReviewsProps) => {
                 />
               )}
 
-              {/* Media badges */}
-              <div className="flex gap-2">
-                {review.images.length > 0 && (
-                  <span className="inline-flex items-center gap-1 text-xs text-primary bg-primary/10 px-2 py-0.5 rounded-full">
-                    <Camera size={10} /> {review.images.length} صور
-                  </span>
-                )}
-                {review.video_url && (
-                  <span className="inline-flex items-center gap-1 text-xs text-success bg-success/10 px-2 py-0.5 rounded-full">
-                    <Video size={10} /> فيديو
-                  </span>
-                )}
-              </div>
             </div>
           ))}
 
@@ -176,9 +165,9 @@ const ProductReviews = ({ productId, productName }: ProductReviewsProps) => {
               onClick={() => setShowAll(!showAll)}
             >
               {showAll ? (
-                <>عرض أقل <ChevronUp size={16} /></>
+                <>{t('showLess')} <ChevronUp size={16} /></>
               ) : (
-                <>عرض الكل ({reviews.length}) <ChevronDown size={16} /></>
+                <>{t('showMore')} ({reviews.length}) <ChevronDown size={16} /></>
               )}
             </Button>
           )}
@@ -187,9 +176,9 @@ const ProductReviews = ({ productId, productName }: ProductReviewsProps) => {
 
       {/* Review Form Dialog */}
       <Dialog open={showReviewForm} onOpenChange={setShowReviewForm}>
-        <DialogContent className="max-w-md rounded-3xl">
+        <DialogContent aria-describedby={undefined} className="max-h-[92dvh] w-[94vw] max-w-md overflow-y-auto rounded-3xl bg-card p-4 sm:rounded-3xl sm:p-6">
           <DialogHeader>
-            <DialogTitle className="text-center">تقييم المنتج</DialogTitle>
+            <DialogTitle className="px-9 text-center leading-relaxed">{t('rateProduct')}</DialogTitle>
           </DialogHeader>
           {eligibleOrderId && user && (
             <ReviewForm
@@ -197,7 +186,7 @@ const ProductReviews = ({ productId, productName }: ProductReviewsProps) => {
               orderId={eligibleOrderId}
               userId={user.id}
               productName={productName}
-              onSuccess={() => setShowReviewForm(false)}
+              onSuccess={() => { setSubmitted(true); setShowReviewForm(false); }}
               onCancel={() => setShowReviewForm(false)}
             />
           )}

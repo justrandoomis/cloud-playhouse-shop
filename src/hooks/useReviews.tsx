@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import type { Tables, TablesUpdate } from '@/integrations/supabase/types';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from './use-toast';
+import { useLanguage } from '@/context/LanguageContext';
 import { useQuery } from '@tanstack/react-query';
 
 export interface ProductReview {
@@ -162,6 +163,7 @@ export const useCanReview = (productId: string | null, userId: string | null) =>
 
 // Hook for submitting reviews
 export const useSubmitReview = () => {
+  const { t } = useLanguage();
   const { toast } = useToast();
   const [submitting, setSubmitting] = useState(false);
 
@@ -189,15 +191,14 @@ export const useSubmitReview = () => {
       if (error) throw error;
 
       toast({
-        title: 'تم إرسال التقييم ✨',
-        description: 'سيتم مراجعته من قبل الإدارة قبل النشر',
+        title: t('reviewSubmitted'),
+        description: t('reviewPending'),
       });
       return true;
     } catch (err) {
       console.error('Error submitting review:', err);
       toast({
-        title: 'خطأ',
-        description: reviewError(err, 'فشل في إرسال التقييم'),
+        title: t('reviewFailed'),
         variant: 'destructive',
       });
       return false;

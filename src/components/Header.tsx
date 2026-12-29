@@ -63,7 +63,7 @@ const Header = () => {
               className="h-[62px] w-[76px] bg-transparent object-contain drop-shadow-sm sm:h-[66px] sm:w-[82px]" />
           </Link>
 
-          <nav className="hidden items-center gap-5 text-sm font-bold lg:flex">
+          <nav aria-label={t('home')} className="shop-links hidden items-center gap-5 font-bold lg:flex">
             {[['/', 'home'], ['/reels', 'reels'], ['/global-chat', 'support'], ['/special-order', 'specialOrder']].map(([path, label]) => (
               <NavLink key={path} to={path} className="whitespace-nowrap py-3 text-muted-foreground transition-colors hover:text-primary aria-[current=page]:text-primary"
                 onClick={() => { if (path === '/') setSearchQuery(''); }}>
@@ -76,28 +76,28 @@ const Header = () => {
             <SmartSearch onSelectProduct={handleProductSelect} />
           </div>
 
-          <div className="flex shrink-0 items-center gap-0.5">
+          <div className="shop-tools flex shrink-0 items-center gap-0.5">
             <Link aria-label={t('helpCenter')} title={t('helpCenter')} to="/help"
               className="grid size-10 place-items-center rounded-full hover:bg-secondary">
               <CircleHelp size={19} />
             </Link>
             <ThemeToggle />
             <LanguageSwitcher />
-            <Link to="/favorites" aria-label={t('favorites') + ' ' + favoritesCount}
+            <Link to="/favorites" title={t('favorites')} aria-label={t('favorites') + ' ' + favoritesCount}
               className="relative grid size-10 place-items-center rounded-full hover:bg-secondary">
               <Heart size={20} />
               {favoritesCount > 0 && <span className="shop-badge">{favoritesCount}</span>}
             </Link>
-            <Link to="/cart" aria-label={t('cart') + ' ' + cartCount}
+            <Link to="/cart" title={t('cart')} aria-label={t('cart') + ' ' + cartCount}
               className="relative hidden size-10 place-items-center rounded-full hover:bg-secondary lg:grid">
               <ShoppingCart size={20} />
               {cartCount > 0 && <span className="shop-badge">{cartCount}</span>}
             </Link>
 
             {/* Account Dropdown */}
-            <DropdownMenu>
+            <DropdownMenu dir={language === 'en' ? 'ltr' : 'rtl'}>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" aria-label={t('myAccount')} className="relative rounded-full bg-secondary text-primary">
+                <Button variant="ghost" size="icon" aria-label={t('myAccount')} title={t('myAccount')} className="relative rounded-full bg-primary/15 text-primary">
                   <User size={20} />
                   {dbUnreadCount > 0 && (
                     <span className="absolute -top-1 -right-1 bg-destructive text-destructive-foreground text-[10px] rounded-full h-4 w-4 flex items-center justify-center">
@@ -106,9 +106,9 @@ const Header = () => {
                   )}
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent 
-                align="end" 
-                className="w-56 bg-card max-h-[80vh] overflow-y-auto"
+              <DropdownMenuContent
+                align="end"
+                className="w-60 bg-card max-h-[80dvh] overflow-y-auto p-2 shadow-xl [&_[role=menuitem]]:min-h-11 [&_[role=menuitem]]:rounded-xl"
                 style={{ borderRadius: '20px' }}
               >
                 {user ? (

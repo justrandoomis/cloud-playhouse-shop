@@ -7,7 +7,9 @@ import {
   User, 
   MapPin, 
   Package, 
-  Lock, 
+  ShieldCheck,
+  Phone,
+  UserRoundPen,
   ArrowRight, 
   Search,
   X,
@@ -183,17 +185,17 @@ const Profile = () => {
 
       <main className="relative z-10 mx-auto max-w-[1280px] px-4 pt-5 pb-28 sm:pt-8 lg:px-8">
         {/* Back button */}
-        <Link to="/" className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground mb-4 transition-colors">
+        <Link to="/" className="inline-flex min-h-9 items-center gap-2 text-sm font-medium text-muted-foreground hover:text-primary mb-3 sm:mb-4 transition-colors">
           <ArrowRight size={20} className="ltr:rotate-180" />
           <span>{t('backToHome')}</span>
         </Link>
 
         <Tabs dir={dir} value={activeTab} onValueChange={handleTabChange} className="space-y-5">
-          <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between lg:mb-7">
             <div className="flex items-center gap-4 min-w-0">
-              <Avatar className="size-16 shrink-0 ring-2 ring-primary/40 ring-offset-4 ring-offset-background">
+              <Avatar className="size-14 sm:size-16 shrink-0 ring-1 ring-primary/40 ring-offset-4 ring-offset-background ms-1">
                 <AvatarImage alt="" src={profile.data?.avatar_url || undefined} />
-                <AvatarFallback className="bg-primary/15 text-primary font-extrabold text-3xl">
+                <AvatarFallback className="bg-primary text-primary-foreground font-extrabold text-2xl sm:text-3xl">
                   {profile.data?.full_name?.trim().charAt(0) || <User size={28} />}
                 </AvatarFallback>
               </Avatar>
@@ -202,10 +204,10 @@ const Profile = () => {
                 <p className="font-medium text-muted-foreground truncate">{profile.data?.full_name}</p>
               </div>
             </div>
-            <TabsList className="grid h-auto w-full lg:max-w-lg grid-cols-3 rounded-2xl border bg-card p-1.5">
+            <TabsList className="grid h-auto w-full lg:max-w-lg grid-cols-3 rounded-none border-b bg-transparent p-0">
               {([['profile', 'myProfile', User], ['orders', 'myOrders', Package], ['addresses', 'addresses', MapPin]] as const).map(([key, label, Icon]) => (
                 <TabsTrigger key={key} value={key}
-                  className="gap-1.5 min-h-11 flex-col sm:flex-row rounded-xl px-1 py-2 text-sm font-bold text-muted-foreground data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+                  className="min-w-0 gap-1 sm:gap-2 min-h-12 flex-col sm:flex-row rounded-none px-0 py-2.5 border-b-[3px] border-transparent text-sm sm:text-base font-bold text-muted-foreground hover:text-foreground data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:border-primary data-[state=active]:shadow-none">
                   <Icon size={18} />
                   <span className="max-w-full truncate">{t(label)}</span>
                 </TabsTrigger>
@@ -215,16 +217,16 @@ const Profile = () => {
 
           {/* Profile Tab */}
           <TabsContent value="profile" className="space-y-6">
-            <div className="grid md:grid-cols-2 gap-5">
+            <div className="grid md:grid-cols-2 gap-4 md:gap-6">
               {/* Profile Info */}
-              <Card className="flex flex-col rounded-3xl">
-                <CardHeader className="pb-4">
+              <Card className="flex flex-col rounded-3xl border-border/90 shadow-sm">
+                <CardHeader className="p-5 pb-4 sm:p-6 sm:pb-5">
                   <CardTitle className="flex items-center gap-2.5 text-xl font-extrabold">
-                    <User size={20} className="text-primary" />
+                    <UserRoundPen size={22} className="text-primary" />
                     {t('personalInfo')}
                   </CardTitle>
                 </CardHeader>
-                <CardContent className="flex-1 flex flex-col">
+                <CardContent className="flex-1 flex flex-col px-5 pb-5 sm:px-6 sm:pb-6">
                   {profile.isError || profile.isPaused ? (
                     <div className="space-y-3">
                       <p role="alert">{t('accountLoadError')}</p>
@@ -249,13 +251,13 @@ const Profile = () => {
                       </div>
                       {loginPhone && (
                         <div>
-                          <Label htmlFor="phone">{t('phone')}</Label>
+                          <Label htmlFor="phone" className="flex items-center gap-1.5"><Phone size={14} className="text-muted-foreground" />{t('phone')}</Label>
                           <Input
                             id="phone"
                             value={loginPhone}
                             readOnly
                             type="tel"
-                            className="mt-1.5 h-12 rounded-xl bg-muted/50 text-base"
+                            className="mt-1.5 h-12 rounded-xl bg-muted/30 text-base tabular-nums"
                             dir="ltr"
                             aria-describedby="login-phone-hint"
                           />
@@ -267,7 +269,7 @@ const Profile = () => {
                       <Button
                         type="submit"
                         disabled={saveName.isPending || !name.trim() || name.trim() === profile.data?.full_name}
-                        className="mt-auto w-full h-12 text-base rounded-xl font-bold"
+                        className="mt-auto w-full h-12 text-base rounded-xl font-bold disabled:bg-secondary disabled:text-muted-foreground disabled:opacity-100"
                       >
                         {t(saveName.isPending ? 'saving' : 'saveChanges')}
                       </Button>
@@ -277,14 +279,14 @@ const Profile = () => {
               </Card>
 
               {/* Change Password */}
-              <Card className="flex flex-col rounded-3xl">
-                <CardHeader className="pb-4">
+              <Card className="flex flex-col rounded-3xl border-border/90 shadow-sm">
+                <CardHeader className="p-5 pb-4 sm:p-6 sm:pb-5">
                   <CardTitle className="flex items-center gap-2.5 text-xl font-extrabold">
-                    <Lock size={20} className="text-primary" />
+                    <ShieldCheck size={22} className="text-primary" />
                     {t('changePassword')}
                   </CardTitle>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="px-5 pb-5 sm:px-6 sm:pb-6">
                   <form className="space-y-4" onSubmit={handleChangePassword}>
                     {(['current', 'new', 'confirm'] as const).map(key => (
                       <div key={key}>
@@ -325,13 +327,13 @@ const Profile = () => {
           {/* Orders Tab */}
           <TabsContent value="orders">
             <Card className="rounded-3xl">
-              <CardHeader>
+              <CardHeader className="p-5 sm:p-6">
                 <CardTitle className="flex items-center gap-2.5 text-xl font-extrabold">
                   <Package size={20} className="text-primary" />
                   {t('myOrders')} ({orders.length})
                 </CardTitle>
               </CardHeader>
-              <CardContent className="px-3 pb-4 sm:px-6 sm:pb-6">
+              <CardContent className="px-4 pb-4 sm:px-6 sm:pb-6">
                 {ordersLoading ? (
                   <div className="flex items-center justify-center py-12">
                     <Loader2 className="animate-spin text-primary" size={40} />
@@ -366,7 +368,7 @@ const Profile = () => {
                       <div className="flex gap-1.5 flex-wrap">
                         {['orderAll', 'openOrders', 'closedOrders'].map(key => (
                           <Button key={key} size="sm" variant={orderGroup === key ? 'default' : 'outline'}
-                            aria-pressed={orderGroup === key} className="flex-1 rounded-full px-2 sm:px-4"
+                            aria-pressed={orderGroup === key} className="flex-1 rounded-xl px-2 sm:px-4 min-h-10"
                             onClick={() => { setOrderGroup(key); setOrderLimit(10); }}>
                             {t(key)}
                           </Button>
@@ -377,7 +379,7 @@ const Profile = () => {
                       <p role="status" className="text-center text-muted-foreground py-10">{t('noMatchingOrders')}</p>
                     )}
                     {matchingOrders.slice(0, orderLimit).map(order => (
-                      <article key={order.id} className="rounded-2xl border bg-background/60 p-4 sm:p-5 space-y-4">
+                      <article key={order.id} className="border-t pt-5 sm:pt-6 space-y-3">
                         <div className="flex flex-wrap items-center gap-2.5">
                           <bdi dir="ltr" className="font-extrabold break-all">#{order.id}</bdi>
                           <span className={`rounded-full px-3 py-1 text-sm font-bold ${orderColors[order.status]}`}>
@@ -388,14 +390,14 @@ const Profile = () => {
                           </time>
                         </div>
                         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                          <div className="flex -space-x-2 rtl:space-x-reverse shrink-0">
+                          <div className="flex gap-2 flex-wrap shrink-0">
                             {order.items.slice(0, 3).map((item, i) => (
                               <img key={i} loading="lazy" alt={item.product.name}
                                 src={item.selectedVariant?.image || item.product.image || '/logo.png'}
                                 onError={event => imageFallback(event.currentTarget)}
-                                className="size-14 rounded-xl object-cover ring-2 ring-card bg-secondary" />
+                                className="size-12 sm:size-14 rounded-xl object-cover bg-secondary" />
                             ))}
-                            {order.items.length > 3 && <span className="size-14 grid place-items-center rounded-xl bg-secondary ring-2 ring-card">+{order.items.length - 3}</span>}
+                            {order.items.length > 3 && <span className="size-12 sm:size-14 grid place-items-center rounded-xl bg-secondary">+{order.items.length - 3}</span>}
                           </div>
                           <div className="min-w-0 flex-1">
                             <p className="truncate font-bold">{order.items.map(item => item.product.name).join(' · ')}</p>
@@ -409,14 +411,14 @@ const Profile = () => {
                             <p className="text-lg font-extrabold text-primary">{order.totalPrice.toLocaleString()} {t('currency')}</p>
                           </div>
                         </div>
-                        <div className="flex items-center justify-end flex-wrap gap-2 pt-3 border-t">
+                        <div className="flex items-center justify-end flex-wrap gap-2 pt-1">
                           {order.status === 'pending' && (
                             <Button variant="ghost" size="sm" className="me-auto px-1.5 text-rose-700 dark:text-rose-300"
                               disabled={!!cancellingId} onClick={() => handleCancelOrder(order.id)}>
                               {cancellingId === order.id ? <Loader2 className="animate-spin" size={16} /> : t('cancelOrder')}
                             </Button>
                           )}
-                          <Button size="sm" variant="outline" className="gap-1.5 rounded-xl text-primary"
+                          <Button size="sm" variant="outline" className="gap-1.5 rounded-xl text-primary min-h-10 font-bold"
                             onClick={() => setSelectedOrder(order)}>
                             {t('orderDetails')}<ChevronLeft size={16} className="ltr:rotate-180" />
                           </Button>

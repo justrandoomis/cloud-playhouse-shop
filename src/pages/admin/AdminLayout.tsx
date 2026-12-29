@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, Outlet, useLocation } from 'react-router-dom';
 import {
   Archive, BarChart3, ChevronLeft, ClipboardList, Clock, FileText, Grid3X3,
   Menu, MessageSquare, Package, Settings, ShoppingBag, Sparkles, Star, Store, Users,
@@ -33,20 +33,38 @@ const groups = [
   ] },
 ];
 
-function Navigation({ onSelect }: { onSelect?: () => void }) {
+function Navigation({ current, onSelect }: { current: string; onSelect?: () => void }) {
+  const navigation = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const list = navigation.current;
+    const selected = list?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!list || !selected) return;
+    // Keep the selected item visible on shorter screens without scrolling the page.
+    const outer = list.getBoundingClientRect();
+    const inner = selected.getBoundingClientRect();
+    if (inner.bottom > outer.bottom || inner.top < outer.top) {
+      list.scrollTop += inner.top - outer.top - (outer.height - inner.height) / 2;
+    }
+  }, [current]);
+
   return (
-    <nav className="admin-links" aria-label="أقسام لوحة التحكم">
+    <nav ref={navigation} className="admin-links" aria-label="أقسام لوحة التحكم">
       {groups.map(group => (
-        <div key={group.label}>
-          <p>{group.label}</p>
+        <section key={group.label}>
+          <h2>{group.label}</h2>
           {group.links.map(({ path, label, icon: Icon }) => (
-            <NavLink key={path} to={root + path} end onClick={onSelect}>
-              <Icon size={19} aria-hidden="true" />
+            <Link
+              key={path}
+              to={root + path}
+              onClick={onSelect}
+              aria-current={current === path ? 'page' : undefined}
+            >
+              <Icon size={20} aria-hidden="true" />
               {label}
-              <ChevronLeft className="admin-pointer" size={16} aria-hidden="true" />
-            </NavLink>
+            </Link>
           ))}
-        </div>
+        </section>
       ))}
     </nav>
   );
@@ -56,7 +74,8 @@ const AdminLayout = () => {
   const { pathname } = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
   const path = pathname.replace(/\/$/, '').slice(root.length);
-  const section = groups.flatMap(group => group.links).find(item => item.path === path);
+  const group = groups.find(group => group.links.some(item => item.path === path));
+  const section = group?.links.find(item => item.path === path);
 
   useEffect(() => {
     setMenuOpen(false);
@@ -71,22 +90,37 @@ const AdminLayout = () => {
           <img src="/icon-192.png" alt="Cute Smile" width="48" height="48" />
           <strong>لوحة التحكم</strong>
         </div>
-        <Navigation />
+        <Navigation current={path} />
       </aside>
       <div className="admin-workspace">
         <header className="admin-toolbar">
           <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
-            <SheetTrigger className="admin-menu" aria-label="فتح قائمة الإدارة">
-              <Menu size={22} />
+            <SheetTrigger className="admin-menu" aria-label={`${section?.label || 'لوحة التحكم'}، فتح قائمة الإدارة`}>
+              <Menu size={22} aria-hidden="true" />
+              <span>{section?.label}</span>
             </SheetTrigger>
-            <SheetContent side="right" dir="rtl" lang="ar" className="admin-drawer">
+            <SheetContent
+              side="right"
+              dir="rtl"
+              lang="ar"
+              className="admin-drawer"
+              onOpenAutoFocus={event => {
+                const current = event.target instanceof HTMLElement
+                  ? event.target.querySelector<HTMLElement>('[aria-current="page"]')
+                  : null;
+                if (current) {
+                  event.preventDefault();
+                  current.focus({ preventScroll: true });
+                }
+              }}
+            >
               <SheetTitle>لوحة التحكم</SheetTitle>
               <SheetDescription className="sr-only">اختر القسم المطلوب</SheetDescription>
-              <Navigation onSelect={() => setMenuOpen(false)} />
+              <Navigation current={path} onSelect={() => setMenuOpen(false)} />
             </SheetContent>
           </Sheet>
-          <div className="admin-breadcrumb">
-            <Link to={root}>الرئيسية</Link>
+          <div className="admin-breadcrumb" aria-live="polite">
+            {group?.label}
             <ChevronLeft size={15} aria-hidden="true" />
             <strong>{section?.label}</strong>
           </div>

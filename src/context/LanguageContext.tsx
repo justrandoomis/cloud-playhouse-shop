@@ -85,6 +85,22 @@ export const translations: Translations = {
   'products': { ar: 'منتج', ku: 'بەرهەم', en: 'products' },
   'noProducts': { ar: 'لا توجد منتجات', ku: 'هیچ بەرهەمێک نییە', en: 'No products' },
   
+  everyCategory: { ar: 'الكل', ku: 'هەموو', en: 'All' },
+  productReviews: { ar: 'التقييمات', ku: 'هەڵسەنگاندنەکان', en: 'Reviews' },
+  rateProduct: { ar: 'قيّم المنتج', ku: 'بەرهەم هەڵبسەنگێنە', en: 'Rate product' },
+  reviewText: { ar: 'اكتب تجربتك مع المنتج', ku: 'ئەزموونت لەگەڵ بەرهەمەکە بنووسە', en: 'Describe your experience with this product' },
+  ratingRequired: { ar: 'اختر عدد النجوم', ku: 'ژمارەی ئەستێرەکان هەڵبژێرە', en: 'Choose a star rating' },
+  noProductReviews: { ar: 'لا توجد تقييمات بعد', ku: 'هێشتا هیچ هەڵسەنگاندنێک نییە', en: 'No reviews yet' },
+  submitReview: { ar: 'إرسال التقييم', ku: 'ناردنی هەڵسەنگاندن', en: 'Submit review' },
+  reviewSubmitted: { ar: 'شكرًا لتقييمك', ku: 'سوپاس بۆ هەڵسەنگاندنەکەت', en: 'Thanks for your review' },
+  reviewPending: { ar: 'سنراجع تقييمك قبل نشره', ku: 'پێش بڵاوکردنەوە هەڵسەنگاندنەکەت دەپشکنین', en: 'Your review will be checked before publication.' },
+  reviewFailed: { ar: 'تعذّر إرسال التقييم. حاول مجددًا.', ku: 'هەڵسەنگاندنەکە نەنێردرا. دووبارە هەوڵ بدەوە.', en: 'Could not submit your review. Try again.' },
+  reviewPhotos: { ar: 'صور', ku: 'وێنە', en: 'Photos' },
+  reviewVideo: { ar: 'فيديو', ku: 'ڤیدیۆ', en: 'Video' },
+  reviewUploadFailed: { ar: 'تعذّر رفع الملف. حاول مجددًا.', ku: 'فایلەکە بار نەکرا. دووبارە هەوڵ بدەوە.', en: 'Could not upload the file. Try again.' },
+  reviewUploading: { ar: 'جارٍ الرفع…', ku: 'بارکردن…', en: 'Uploading…' },
+  reviewUploaded: { ar: 'تم الرفع', ku: 'بارکرا', en: 'Uploaded' },
+  reviewVideoLimit: { ar: 'الحد الأقصى للفيديو 50 ميجابايت', ku: 'زۆرترین قەبارەی ڤیدیۆ ٥٠ مێگابایتە', en: 'Video files must be 50 MB or smaller.' },
   // Categories
   'allCategories': { ar: 'جميع الأقسام', ku: 'هەموو بەشەکان', en: 'All Categories' },
   

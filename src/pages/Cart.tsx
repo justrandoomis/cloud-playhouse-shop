@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ShoppingCart, Trash2, Minus, Plus, ReceiptText, ArrowRight, MapPin, StickyNote, ChevronDown, Loader2, CheckCircle, Tag, X, Star, Gift } from 'lucide-react';
+import { ShoppingCart, Trash2, Minus, Plus, ReceiptText, ArrowRight, MapPin, StickyNote, ChevronDown, Loader2, CheckCircle, Tag, X, Star, Gift, Camera, Video, ArrowDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
@@ -51,13 +51,13 @@ const Cart = () => {
     <div className="min-h-screen relative">
       <CloudBackground />
       <Header />
-      <main className="relative z-10 px-4 py-16 pb-32 text-center">
-        <div className="mx-auto mb-6 grid size-24 place-items-center rounded-full bg-primary/10 ring-8 ring-primary/5">
+      <main className="relative z-10 mx-auto max-w-lg px-5 pt-[12vh] pb-32 text-center">
+        <div className="mx-auto mb-7 grid size-24 place-items-center rounded-[2rem] bg-primary/10 text-primary -rotate-6">
           <ShoppingCart size={42} className="text-primary" />
         </div>
-        <h1 className="text-2xl font-extrabold mb-6">{t('cartEmpty')}</h1>
+        <h1 className="text-2xl sm:text-3xl font-extrabold mb-7">{t('cartEmpty')}</h1>
         <div className="flex flex-col items-center gap-4">
-          <Button asChild size="lg" className="rounded-xl text-base font-bold">
+          <Button asChild size="lg" className="min-w-56 h-12 rounded-2xl text-base font-extrabold">
             <Link to="/">{t('browseProducts')}<ArrowRight size={18} className="rtl:rotate-180" /></Link>
           </Button>
           <Link className="text-primary font-bold py-2 hover:underline" to="/favorites">{t('favorites')}</Link>
@@ -276,13 +276,13 @@ const Checkout = ({ successOrderId, onSuccess }: { successOrderId: string; onSuc
                 <p className="text-xs text-muted-foreground leading-relaxed text-center">
                   {t('reviewRewardHint')}
                 </p>
-                <div className="flex items-center justify-center gap-4 pt-1">
+                <div className="flex flex-wrap items-center justify-center gap-4 pt-1">
                   <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                    <span>📸</span>
+                    <Camera size={16} />
                     <span>{t('photosEqualGift')}</span>
                   </div>
                   <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                    <span>🎬</span>
+                    <Video size={16} />
                     <span>{t('videoEqualBiggerGift')}</span>
                   </div>
                 </div>
@@ -310,20 +310,21 @@ const Checkout = ({ successOrderId, onSuccess }: { successOrderId: string; onSuc
 
       <main className="relative z-10 mx-auto max-w-[1280px] px-4 pt-5 sm:pt-8 lg:px-8 pb-32">
         {/* Back button */}
-        <Link to="/" className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground mb-6 transition-colors">
+        <Link to="/" className="inline-flex min-h-9 items-center gap-2 text-sm font-medium text-muted-foreground hover:text-primary mb-2 sm:mb-4 transition-colors">
           <ArrowRight size={20} className="ltr:rotate-180" />
           <span>{t('backToShopping')}</span>
         </Link>
 
-        <div className="flex flex-wrap gap-3 items-center mb-5">
+        <div className="flex flex-wrap gap-x-2.5 gap-y-1 items-center mb-4 sm:mb-6">
           <ShoppingCart size={26} className="text-primary" />
           <h1 className="text-2xl sm:text-3xl font-extrabold">{t('shoppingCart')}</h1>
-          <a href="#cart-summary" className="lg:hidden ms-auto text-sm font-bold text-primary inline-flex items-center gap-1">
-            {t('cartReview')}<ChevronDown size={16} />
+          <a href="#cart-summary" className="lg:hidden ms-auto min-h-10 text-sm font-bold text-primary inline-flex items-center gap-1.5">
+            {t('cartReview')}<ArrowDown size={16} />
           </a>
         </div>
         <fieldset disabled={isSubmitting} className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(360px,36%)] items-start">
-            <div className="min-w-0 space-y-4">
+            <div className="min-w-0 space-y-5">
+              <section aria-label={t('shoppingCart')} className="rounded-3xl border bg-card px-4 sm:px-6 divide-y divide-border">
               {(() => {
                 // Build render groups: each group is either { type: 'single', item } or { type: 'bundle', instanceId, items, title, bundlePrice, intact, savings }
                 type Group =
@@ -361,23 +362,21 @@ const Checkout = ({ successOrderId, onSuccess }: { successOrderId: string; onSuc
                   const price = quote.prices[index];
                   const name = item.selectedVariant ? `${productLabel(item)} (${item.selectedVariant.name})` : productLabel(item);
                   return (
-                    <Card key={itemKey} className="overflow-hidden" style={{ borderRadius: '20px' }}>
-                      <CardContent className="p-4">
-                        <div className="flex gap-3 sm:gap-4">
+                    <article key={itemKey} className="py-4 sm:py-5">
+                        <div className="flex gap-3.5 sm:gap-5">
                           <img
                             src={item.selectedVariant?.image || item.product.image || '/logo.png'}
                             alt={productLabel(item)}
                             onError={event => imageFallback(event.currentTarget)}
-                            className="size-16 sm:size-24 object-cover shrink-0"
-                            style={{ borderRadius: '15px' }}
+                            className="size-[78px] sm:size-24 object-cover shrink-0 rounded-2xl bg-secondary"
                           />
                           <div className="flex-1 min-w-0 break-words">
-                            <h2 className="font-extrabold text-foreground sm:text-lg mb-1">
+                            <h2 className="text-lg font-extrabold leading-snug text-foreground sm:text-xl">
                               {byId.has(item.product.id) ? (
                                 <Link className="hover:underline" state={{ fromCatalog: true }} to={`/?product=${encodeURIComponent(item.product.id)}`}>{productLabel(item)}</Link>
                               ) : productLabel(item)}
                             </h2>
-                            <p className="text-sm text-muted-foreground mb-1">{item.product.category}</p>
+                            <p className="text-sm text-muted-foreground mb-1.5">{item.product.category}</p>
                             {item.selectedVariant && (
                               <div className="flex items-center gap-2 mb-2">
                                 <div className="w-4 h-4 border border-border" style={{ backgroundColor: item.selectedVariant.color, borderRadius: '50%' }} />
@@ -385,68 +384,62 @@ const Checkout = ({ successOrderId, onSuccess }: { successOrderId: string; onSuc
                               </div>
                             )}
                             <div className="flex flex-wrap gap-x-2 items-baseline">
-                              {price !== originalPrice ? (
-                                <>
-                                  <span className="text-sm text-muted-foreground line-through">
-                                    {originalPrice.toLocaleString()} {t('currency')}
-                                  </span>
-                                  <span className="text-rose-700 dark:text-rose-300 font-extrabold">
-                                    {price.toLocaleString()} {t('currency')}
-                                  </span>
-                                </>
-                              ) : (
-                                <span className="text-primary font-bold">
-                                  {price.toLocaleString()} {t('currency')}
+                              <span className="text-primary text-lg font-extrabold">
+                                {(price * item.quantity).toLocaleString()} {t('currency')}
+                              </span>
+                              {price !== originalPrice && (
+                                <del className="text-sm text-muted-foreground">
+                                  {(originalPrice * item.quantity).toLocaleString()} {t('currency')}
+                                </del>
+                              )}
+                              {item.quantity > 1 && (
+                                <span className="basis-full text-sm text-muted-foreground">
+                                  {item.quantity} × {price.toLocaleString()} {t('currency')}
                                 </span>
                               )}
                             </div>
                           </div>
-                          <div className="flex flex-col items-end justify-between shrink-0">
+                          <div className="shrink-0 -me-1.5 -mt-1.5">
                             <Button
                               variant="ghost"
                               size="icon"
                               aria-label={`${t('delete')} ${name}`}
                               onClick={() => removeFromCart(item.product.id, item.selectedVariant?.id, item.bundleInstanceId)}
-                              className="text-rose-700 dark:text-rose-300 hover:text-rose-800 dark:hover:text-rose-200 hover:bg-destructive/10"
+                              className="text-muted-foreground hover:text-rose-700 dark:hover:text-rose-300 hover:bg-destructive/10 rounded-xl"
                             >
                               <Trash2 size={18} />
                             </Button>
-                            <div className="flex items-center gap-0.5 rounded-xl border bg-background">
-                              <Button variant="ghost" size="icon" className="size-8 sm:size-10" style={{ borderRadius: '10px' }}
-                                aria-label={`${t('decreaseQuantity')} ${name}`}
-                                onClick={() => updateCartQuantity(item.product.id, item.quantity - 1, item.selectedVariant?.id, item.bundleInstanceId)}>
-                                <Minus size={14} />
-                              </Button>
-                              <span className="w-6 text-center font-extrabold">{item.quantity}</span>
-                              <Button variant="ghost" size="icon" className="size-8 sm:size-10" style={{ borderRadius: '10px' }}
-                                aria-label={`${t('increaseQuantity')} ${name}`}
-                                onClick={() => updateCartQuantity(item.product.id, item.quantity + 1, item.selectedVariant?.id, item.bundleInstanceId)}
-                                disabled={pricingLoading || quote.remainingStock[index] <= 0}>
-                                <Plus size={14} />
-                              </Button>
-                            </div>
                           </div>
                         </div>
                         {!pricingLoading && !pricingError && quote.remainingStock[index] < 0 && (
                           <p className="text-rose-700 dark:text-rose-300 text-sm mt-2">{t('unavailableQuantity')}</p>
                         )}
-                        <div className="mt-3 pt-2 border-t border-border relative">
-                          <Collapsible open={!!openNoteItems[itemKey]} onOpenChange={() => toggleItemNote(itemKey)}>
+                        <div className="mt-3 sm:ms-[116px]">
+                          <Collapsible className="flex flex-wrap items-center justify-between gap-2" open={!!openNoteItems[itemKey]} onOpenChange={() => toggleItemNote(itemKey)}>
                             <CollapsibleTrigger asChild>
-                              <Button variant="ghost" size="sm" className="px-1 gap-2 text-muted-foreground hover:text-foreground">
-                                <div className="flex items-center gap-2">
-                                  <StickyNote size={14} />
+                              <Button variant="ghost" size="sm" className="h-10 px-0 gap-1 text-primary font-bold hover:bg-transparent hover:text-foreground">
+                                <div className="flex items-center gap-1.5">
+                                  <StickyNote size={16} />
                                   <span className="text-sm">{itemNotes[itemKey] ? t('editNote') : t('addNote')}</span>
                                 </div>
                                 <ChevronDown size={14} className={`transition-transform ${openNoteItems[itemKey] ? 'rotate-180' : ''}`} />
                               </Button>
                             </CollapsibleTrigger>
-                            {item.quantity > 1 && (
-                              <span className="absolute end-0 top-4 text-sm font-extrabold">
-                                {(price * item.quantity).toLocaleString()} {t('currency')}
-                              </span>
-                            )}
-                            <CollapsibleContent className="pt-2">
+                            <div className="flex items-center gap-0.5 rounded-xl border bg-background">
+                              <Button variant="ghost" size="icon" className="size-10" style={{ borderRadius: '10px' }}
+                                aria-label={`${t('decreaseQuantity')} ${name}`}
+                                onClick={() => updateCartQuantity(item.product.id, item.quantity - 1, item.selectedVariant?.id, item.bundleInstanceId)}>
+                                <Minus size={16} />
+                              </Button>
+                              <span aria-live="polite" className="min-w-7 text-center font-extrabold">{item.quantity}</span>
+                              <Button variant="ghost" size="icon" className="size-10" style={{ borderRadius: '10px' }}
+                                aria-label={`${t('increaseQuantity')} ${name}`}
+                                onClick={() => updateCartQuantity(item.product.id, item.quantity + 1, item.selectedVariant?.id, item.bundleInstanceId)}
+                                disabled={pricingLoading || quote.remainingStock[index] <= 0}>
+                                <Plus size={16} />
+                              </Button>
+                            </div>
+                            <CollapsibleContent className="basis-full min-w-0 pt-1">
                               <Textarea
                                 value={itemNotes[itemKey] || ''}
                                 onChange={(e) => setItemNotes(prev => ({ ...prev, [itemKey]: e.target.value }))}
@@ -454,13 +447,12 @@ const Checkout = ({ successOrderId, onSuccess }: { successOrderId: string; onSuc
                                 placeholder={t('itemNote')}
                                 style={{ borderRadius: '12px' }}
                                 rows={2}
-                                className="text-sm"
+                                className="text-base"
                               />
                             </CollapsibleContent>
                           </Collapsible>
                         </div>
-                      </CardContent>
-                    </Card>
+                    </article>
                   );
                 };
 
@@ -473,15 +465,15 @@ const Checkout = ({ successOrderId, onSuccess }: { successOrderId: string; onSuc
                   return (
                     <div
                       key={`bundle-${g.instanceId}`}
-                      className="relative rounded-[20px] border border-primary/40 bg-card p-4 overflow-hidden"
+                      className="py-4 sm:py-5"
                     >
                       <div className="flex items-center justify-between gap-2 mb-2 min-w-0">
                         <div className="flex items-center gap-1.5 min-w-0 flex-1">
                           <Gift size={16} className="text-primary shrink-0" />
-                          <span className="text-base font-extrabold text-foreground truncate">{g.title}</span>
+                          <span className="text-lg font-extrabold text-foreground truncate">{g.title}</span>
                           {g.intact && savings > 0 && (
-                            <span className="text-xs font-bold bg-amber-500/15 text-amber-800 dark:text-amber-300 px-1.5 py-0.5 rounded-full whitespace-nowrap shrink-0">
-                              -{savings.toLocaleString()}
+                            <span className="text-sm font-bold text-emerald-800 dark:text-emerald-300 whitespace-nowrap shrink-0">
+                              -{savings.toLocaleString()} {t('currency')}
                             </span>
                           )}
                           {!pricingLoading && !pricingError && !g.intact && (
@@ -493,27 +485,27 @@ const Checkout = ({ successOrderId, onSuccess }: { successOrderId: string; onSuc
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="text-rose-700 dark:text-rose-300 hover:text-rose-800 dark:hover:text-rose-200 hover:bg-destructive/10 size-10 shrink-0"
+                          className="text-muted-foreground hover:text-rose-700 dark:hover:text-rose-300 hover:bg-destructive/10 size-10 shrink-0 rounded-xl -me-1.5"
                           onClick={() => removeBundle(g.instanceId)}
                           aria-label={`${t('delete')} ${g.title}`}
                         >
                           <Trash2 size={18} />
                         </Button>
                       </div>
-                      <div className="grid sm:grid-cols-2 gap-2">
+                      <div className="grid sm:grid-cols-2 gap-x-5 gap-y-1">
                         {g.items.map(({ item, index }) => (
                           <div
                             key={`${g.instanceId}-${item.product.id}-${item.selectedVariant?.id || 'd'}`}
-                            className="flex items-center gap-3 bg-background/60 rounded-xl p-2 min-w-0"
+                            className="flex items-center gap-3 py-1.5 min-w-0"
                           >
                             <img
                               src={item.selectedVariant?.image || item.product.image || '/logo.png'}
                               alt={productLabel(item)}
                               onError={event => imageFallback(event.currentTarget)}
-                              className="w-12 h-12 rounded-lg object-cover shrink-0"
+                              className="size-14 rounded-xl bg-secondary object-cover shrink-0"
                             />
                             <div className="flex-1 min-w-0">
-                              <p className="text-sm font-bold text-foreground truncate">{productLabel(item)}</p>
+                              <p className="text-base font-bold text-foreground truncate">{productLabel(item)}</p>
                               <p className="text-sm text-muted-foreground">
                                 {quote.prices[index].toLocaleString()} {t('currency')}
                                 {!pricingLoading && !pricingError && quote.remainingStock[index] < 0 && (
@@ -530,9 +522,10 @@ const Checkout = ({ successOrderId, onSuccess }: { successOrderId: string; onSuc
 
                 });
               })()}
+              </section>
               {/* Address Selection */}
               <Card style={{ borderRadius: '25px' }}>
-                <CardContent className="p-4">
+                <CardContent className="p-4 sm:p-6">
                   <AddressManager
                     key={user?.id}
                     selectable
@@ -544,25 +537,24 @@ const Checkout = ({ successOrderId, onSuccess }: { successOrderId: string; onSuc
 
             </div>
             <div id="cart-summary" className="min-w-0 space-y-4 scroll-mt-36 lg:sticky lg:top-24">
-              {/* Progress Bar */}
-              {!pricingLoading && !pricingError && (
-                <CartProgressBar
-                  subtotal={subtotal}
-                  baseDeliveryPrice={baseDeliveryPrice}
-                  deliveryTiers={selectedAddress && !deliveryException ? deliveryTiers : []}
-                  discountTiers={discountTiers}
-                />
-              )}
-
               {/* Order Summary */}
               <Card style={{ borderRadius: '25px' }}>
-                <CardHeader>
-                  <CardTitle className="text-lg flex items-center gap-2">
+                <CardHeader className="px-4 pt-5 pb-4 sm:px-6">
+                  <CardTitle className="text-xl font-extrabold flex items-center gap-2.5">
                     <ReceiptText size={22} className="text-primary" />
                     {t('orderSummary')}
                   </CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-3">
+                <CardContent className="px-4 sm:px-6 space-y-3 tabular-nums">
+                  {/* Progress Bar */}
+                  {!pricingLoading && !pricingError && (
+                    <CartProgressBar
+                      subtotal={subtotal}
+                      baseDeliveryPrice={baseDeliveryPrice}
+                      deliveryTiers={selectedAddress && !deliveryException ? deliveryTiers : []}
+                      discountTiers={discountTiers}
+                    />
+                  )}
                   <div className="flex justify-between text-muted-foreground">
                     <span>{t('itemsCount')}</span>
                     <span>{cart.reduce((sum, item) => sum + item.quantity, 0)}</span>
@@ -573,7 +565,7 @@ const Checkout = ({ successOrderId, onSuccess }: { successOrderId: string; onSuc
                   </div>
 
                   {bundleDiscount > 0 && (
-                    <div className="flex justify-between text-amber-800 dark:text-amber-300">
+                    <div className="flex flex-wrap gap-x-2 justify-between text-emerald-800 dark:text-emerald-300">
                       <span className="flex items-center gap-1">
                         <Gift size={14} />
                         {t('bundleDiscount')}
@@ -583,7 +575,7 @@ const Checkout = ({ successOrderId, onSuccess }: { successOrderId: string; onSuc
                   )}
 
                   {autoDiscount > 0 && (
-                    <div className="flex justify-between text-amber-800 dark:text-amber-300">
+                    <div className="flex flex-wrap gap-x-2 justify-between text-emerald-800 dark:text-emerald-300">
                       <span className="flex items-center gap-1">
                         <Tag size={14} />
                         {t('autoDiscount') || 'خصم تلقائي'}
@@ -599,14 +591,14 @@ const Checkout = ({ successOrderId, onSuccess }: { successOrderId: string; onSuc
                         <div className="flex flex-wrap min-w-0 break-all items-center gap-2">
                           <Tag size={16} className="text-emerald-800 dark:text-emerald-300" />
                           <span className="text-sm font-medium">{couponValidation.code}</span>
-                          <span className="text-xs text-emerald-800 dark:text-emerald-300">
+                          <span className="text-sm font-bold text-emerald-800 dark:text-emerald-300">
                             -{couponDiscount.toLocaleString()} {t('currency')}
                           </span>
                         </div>
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="h-6 w-6"
+                          className="size-9 shrink-0"
                           aria-label={`${t('delete')} ${t('couponCode')}`}
                           onClick={handleRemoveCoupon}
                         >
@@ -643,18 +635,9 @@ const Checkout = ({ successOrderId, onSuccess }: { successOrderId: string; onSuc
                     )}
                   </div>
 
-                  {couponDiscount > 0 && (
-                    <div className="flex justify-between text-emerald-800 dark:text-emerald-300">
-                      <span className="flex items-center gap-1">
-                        <Tag size={14} />
-                        {t('discount')}
-                      </span>
-                      <span>-{couponDiscount.toLocaleString()} {t('currency')}</span>
-                    </div>
-                  )}
 
 
-                  <div className="flex justify-between text-muted-foreground">
+                  <div className="flex flex-wrap gap-2 justify-between text-muted-foreground">
                     <span className="flex items-center gap-1">
                       <MapPin size={14} />
                       {t('deliveryFee')} ({selectedAddress?.province || t('notSpecified')})
@@ -677,10 +660,10 @@ const Checkout = ({ successOrderId, onSuccess }: { successOrderId: string; onSuc
                       </span>
                     )}
                   </div>
-                  <div className="border-t pt-3">
-                    <div className="flex justify-between gap-2 flex-wrap font-extrabold text-xl">
+                  <div className="border-t border-dashed pt-4">
+                    <div className="flex justify-between items-baseline gap-2 flex-wrap font-extrabold text-xl">
                       <span>{t('total')}</span>
-                      <span className="text-primary" aria-live="polite">
+                      <span className="text-primary text-2xl" aria-live="polite">
                         {pricingLoading ? t('loading') : pricingError ? '—' : `${total.toLocaleString()} ${t('currency')}`}
                       </span>
                     </div>
@@ -698,7 +681,7 @@ const Checkout = ({ successOrderId, onSuccess }: { successOrderId: string; onSuc
                   {!user ? (
                     <Button asChild className="w-full"><Link to="/auth?redirect=cart">{t('login')}</Link></Button>
                   ) : <Button
-                    className="w-full mt-4 h-12 text-base font-extrabold"
+                    className="w-full mt-4 min-h-12 text-base font-extrabold motion-safe:transition-transform motion-safe:active:scale-[0.98]"
                     size="lg"
                     onClick={handleConfirmOrder}
                     disabled={!canSubmit}
@@ -710,7 +693,9 @@ const Checkout = ({ successOrderId, onSuccess }: { successOrderId: string; onSuc
                         {t('submitting')}
                       </>
                     ) : (
-                      t('confirmOrder')
+                      <>
+                        {t('confirmOrder')} <ArrowRight size={18} className="rtl:rotate-180" />
+                      </>
                     )}
                   </Button>}
                 </CardContent>
@@ -728,7 +713,8 @@ const Checkout = ({ successOrderId, onSuccess }: { successOrderId: string; onSuc
             <AlertDialogTitle>{t('confirmOrderTitle')}</AlertDialogTitle>
             <AlertDialogDescription>
               {t('confirmOrderMessage')}
-              <span className="block mt-2">{selectedAddress?.name} · {selectedAddress?.province}</span>
+              <span className="block mt-4 font-bold text-foreground break-words">{selectedAddress?.name} · <bdi dir="ltr">{selectedAddress?.phone}</bdi></span>
+              <span className="block mt-1 mb-4 break-words">{[selectedAddress?.province, selectedAddress?.nearestLandmark, selectedAddress?.fullAddress].filter(Boolean).join(' · ')}</span>
               <strong className="block text-foreground">{t('total')} {total.toLocaleString()} {t('currency')}</strong>
             </AlertDialogDescription>
           </AlertDialogHeader>

@@ -1,6 +1,6 @@
 import { useState, lazy, Suspense, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { Cloud, ArrowDownUp, RefreshCw, X } from 'lucide-react';
+import { ChevronDown, ArrowDownUp, RefreshCw, X } from 'lucide-react';
 import CloudBackground from '@/components/CloudBackground';
 import Header from '@/components/Header';
 import ProductCard from '@/components/ProductCard';
@@ -90,7 +90,7 @@ export default function Index() {
       <CloudBackground />
       <a href="#catalog" className="sr-only z-50 rounded bg-card p-3 focus:not-sr-only focus:fixed">{t('skipToProducts')}</a>
       <Header />
-      <main className="relative z-10 mx-auto max-w-[1280px] px-4 py-5 lg:px-8 lg:py-7">
+      <main className="relative z-10 mx-auto max-w-[1280px] px-4 py-3 sm:py-5 lg:px-8 lg:py-6">
         <h1 className="sr-only">Cute Smile</h1>
         <div hidden={!browsing}>
           <BannerCarousel onViewDetails={showProduct} />
@@ -107,20 +107,20 @@ export default function Index() {
               <button aria-label={t('close')} onClick={closeProduct}><X /></button>
             </div>
           )}
-          <div className="mb-3 mt-2 flex flex-wrap items-center justify-between gap-2 sm:mb-4 sm:mt-4">
+          <div className="mb-3 mt-2 flex flex-wrap items-center justify-between gap-1 sm:mb-4 sm:mt-3">
             <div className="flex items-center gap-2">
-              <Cloud className="hidden fill-primary/20 text-primary sm:block" aria-hidden />
-              <h2 id="catalog-title" className="text-base font-extrabold sm:text-2xl">{heading}</h2>
-              <span role="status" className="text-sm text-muted-foreground">
-                {!productsLoading && !productsError && '(' + filtered.length + ')'}
+              <h2 id="catalog-title" className="text-base font-extrabold min-[365px]:text-lg sm:text-[1.65rem]">{heading}</h2>
+              <span role="status" className="rounded-lg bg-secondary px-2 text-sm font-bold text-muted-foreground empty:hidden">
+                {!productsLoading && !productsError && filtered.length}
               </span>
             </div>
-            <label className="flex items-center gap-1.5 rounded-full border bg-card px-2 sm:px-3">
+            <label className="relative flex items-center gap-1 rounded-xl border bg-card px-2 transition-colors hover:border-primary sm:gap-2 sm:px-3">
               <ArrowDownUp size={15} className="text-primary" />
               <select aria-label={t('sort')} value={sort} onChange={e => setSort(e.target.value as CatalogSort)}
-                className="h-9 w-[80px] cursor-pointer bg-card text-xs font-bold sm:h-10 sm:w-auto sm:text-sm">
+                className="h-10 w-[84px] cursor-pointer appearance-none bg-card pe-4 text-xs font-bold sm:w-auto sm:text-sm">
                 {SORT_OPTIONS.map(option => <option key={option} value={option}>{t(option)}</option>)}
               </select>
+              <ChevronDown className="pointer-events-none absolute end-2 text-muted-foreground" size={15} aria-hidden />
             </label>
           </div>
           {productsError && !productsLoading && (
@@ -138,8 +138,8 @@ export default function Index() {
           </div>
           {hasMore && <button ref={more} className="mx-auto my-6 block rounded-full border bg-card px-6 py-3" onClick={() => setLimit(n => n + PAGE_SIZE)}>{t('showMore')}</button>}
           {!productsLoading && !productsError && !filtered.length && (
-            <div className="py-12 text-center">
-              <p role="status">{t('noProducts')}</p>
+            <div className="my-3 rounded-3xl border border-dashed border-input bg-card/50 px-5 py-14 text-center">
+              <p className="text-lg font-bold" role="status">{t('noProducts')}</p>
               {!browsing && <button className="mt-3 rounded-full border bg-card px-5 py-2 text-primary" onClick={() => { setSearchQuery(''); setCategory(null); }}>{t('resetFilters')}</button>}
             </div>
           )}

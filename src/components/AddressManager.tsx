@@ -1,9 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { MapPin, Plus, Pencil, Trash2, Check, Cloud, Loader2 } from 'lucide-react';
+import { MapPin, Plus, Pencil, Trash2, Check, Loader2, MapPinned, Phone } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent } from '@/components/ui/card';
 import {
   Dialog,
   DialogContent,
@@ -181,12 +180,10 @@ const AddressManager: React.FC<AddressManagerProps> = ({
 
   if (!user) {
     return (
-      <Card style={{ borderRadius: '20px' }}>
-        <CardContent className="py-8 text-center">
-          <MapPin size={40} className="text-muted-foreground mx-auto mb-3 opacity-50" />
+      <div className="py-4 text-center">
+          <MapPin size={40} className="text-primary mx-auto mb-4" />
           <p className="text-muted-foreground">{t('loginToManageAddresses')}</p>
-        </CardContent>
-      </Card>
+      </div>
     );
   }
 
@@ -195,14 +192,13 @@ const AddressManager: React.FC<AddressManagerProps> = ({
       <div className="flex flex-wrap gap-2 items-center justify-between">
         <div className="flex items-center gap-2">
           <MapPin size={20} className="text-primary" />
-          <h3 className="text-lg font-extrabold">{t('deliveryAddresses')}</h3>
+          <h3 className="text-lg sm:text-xl font-extrabold">{t('deliveryAddresses')}</h3>
         </div>
         {addresses.length > 0 && <Button
-          variant="outline" 
-          size="sm" 
+          variant="ghost"
+          size="sm"
           onClick={openAddDialog}
-          className="gap-1"
-          style={{ borderRadius: '20px' }}
+          className="gap-1 h-10 px-1.5 text-primary rounded-xl font-bold"
         >
           <Plus size={16} />
           {t('addAddress')}
@@ -210,16 +206,14 @@ const AddressManager: React.FC<AddressManagerProps> = ({
       </div>
 
       {addresses.length === 0 ? (
-        <Card style={{ borderRadius: '20px' }}>
-          <CardContent className="py-8 text-center">
-            <MapPin size={40} className="text-muted-foreground mx-auto mb-3 opacity-50" />
+        <div className="py-6 text-center">
+            <MapPin size={40} className="text-primary mx-auto mb-4" />
             <p className="text-muted-foreground mb-4">{t('noAddresses')}</p>
             <Button onClick={openAddDialog} style={{ borderRadius: '20px' }}>
               <Plus size={16} className="ml-2" />
               {t('addNewAddress')}
             </Button>
-          </CardContent>
-        </Card>
+        </div>
       ) : (
         <div className={`grid gap-3 ${addresses.length > 1 ? 'sm:grid-cols-2' : ''} ${!selectable && addresses.length > 2 ? 'lg:grid-cols-3' : ''}`}>
           {addresses.map((address) => (
@@ -232,7 +226,7 @@ const AddressManager: React.FC<AddressManagerProps> = ({
                 <span className="flex items-center flex-wrap gap-2 mb-2">
                   {selectable && (
                     <input
-                      type="radio" name="deliveryAddress" className="size-4 accent-primary"
+                      type="radio" name="deliveryAddress" className="size-[18px] accent-primary"
                       aria-label={`${address.name} ${address.province} ${address.nearestLandmark}`}
                       checked={selectedId === address.id}
                       onChange={() => onSelect?.(address)}
@@ -240,28 +234,28 @@ const AddressManager: React.FC<AddressManagerProps> = ({
                   )}
                   <span className="font-extrabold break-words min-w-0">{address.name}</span>
                   {address.isDefault && (
-                    <span className="ms-auto text-xs font-bold rounded-full bg-primary/10 text-primary px-2 py-1">
-                      {t('defaultAddress')}
+                    <span className="ms-auto text-xs font-bold text-primary inline-flex items-center gap-1">
+                      <Check size={15} />{t('defaultAddress')}
                     </span>
                   )}
                 </span>
-                <span className="block text-sm text-muted-foreground break-words"><bdi dir="ltr">{address.phone}</bdi></span>
-                <span className="block mt-1 break-words">{address.province} · {address.nearestLandmark}</span>
+                <span className="flex items-center gap-2 text-sm text-muted-foreground tabular-nums break-words"><Phone size={14} className="shrink-0" /><bdi dir="ltr">{address.phone}</bdi></span>
+                <span className="block mt-1.5 break-words">{[address.province, address.nearestLandmark].filter(Boolean).join(' · ')}</span>
                 {address.fullAddress && <span className="block text-sm text-muted-foreground break-words">{address.fullAddress}</span>}
               </label>
-              <div className="mx-3 border-t flex items-center justify-end gap-1 py-1 flex-wrap">
+              <div className="mx-3 border-t border-border/70 flex items-center justify-end gap-1 py-1 flex-wrap">
                 {!address.isDefault && (
                   <Button variant="ghost" size="sm" className="me-auto px-1.5 gap-1 text-primary"
                     onClick={() => handleSetDefault(address.id)}>
                     <Check size={15} /> {t('setAsDefault')}
                   </Button>
                 )}
-                <Button variant="ghost" size="icon" className="size-9 rounded-lg"
+                <Button variant="ghost" size="icon" className="size-10 rounded-xl text-muted-foreground"
                   aria-label={t('editAddress')} onClick={() => openEditDialog(address)}>
                   <Pencil size={16} />
                 </Button>
                 <Button variant="ghost" size="icon" aria-label={t('delete')}
-                  className="size-9 rounded-lg text-rose-700 dark:text-rose-300"
+                  className="size-10 rounded-xl text-muted-foreground hover:text-rose-700 dark:hover:text-rose-300"
                   onClick={() => setPendingRemoval(address)}>
                   <Trash2 size={16} />
                 </Button>
@@ -289,16 +283,16 @@ const AddressManager: React.FC<AddressManagerProps> = ({
         </AlertDialogContent>
       </AlertDialog>
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent style={{ borderRadius: '25px' }} className="max-w-md w-[calc(100%-2rem)] max-h-[90dvh] overflow-y-auto">
+        <DialogContent style={{ borderRadius: '25px' }} className="max-w-lg w-[calc(100%-2rem)] max-h-[90dvh] overflow-y-auto p-5 sm:p-6">
           <DialogHeader className="px-5">
             <DialogTitle className="flex items-center gap-2">
-              <Cloud size={20} className="text-primary fill-primary/20" />
+              <MapPinned size={20} className="text-primary" />
               {editingAddress ? t('editAddress') : t('addNewAddress')}
             </DialogTitle>
             <DialogDescription className="sr-only">{t('requiredFields')}</DialogDescription>
           </DialogHeader>
 
-          <form className="space-y-4 [&_input]:text-base [&_input]:h-11" onSubmit={event => { event.preventDefault(); handleSubmit(); }}>
+          <form className="space-y-4 [&_input]:text-base [&_input]:h-11 [&_input]:rounded-xl" onSubmit={event => { event.preventDefault(); handleSubmit(); }}>
             <div>
               <Label htmlFor="addr-name">{t('fullName')} *</Label>
               <Input

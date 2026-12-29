@@ -27,7 +27,7 @@ const LoginRequiredAlert = ({ open, onOpenChange, productId }: LoginRequiredAler
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[380px] rounded-3xl border-primary/20 bg-card p-0 overflow-hidden animate-scale-in">
+      <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] max-w-[380px] overflow-y-auto rounded-3xl border-primary/20 bg-card p-0 sm:rounded-3xl">
         {/* Decorative top gradient */}
         <div className="h-2 bg-gradient-to-r from-primary via-primary/80 to-primary/60" />
         
@@ -35,7 +35,7 @@ const LoginRequiredAlert = ({ open, onOpenChange, productId }: LoginRequiredAler
           {/* Animated icon */}
           <div className="relative mx-auto w-20 h-20 mb-5">
             <div className="absolute inset-0 rounded-full bg-primary/10 animate-[pulse_2s_cubic-bezier(0.4,0,0.6,1)_infinite]" />
-            <div className="absolute inset-2 rounded-full bg-primary/20 flex items-center justify-center">
+            <div className="absolute inset-2 flex items-center justify-center rounded-full bg-primary/20">
               <ShoppingCart className="w-8 h-8 text-primary animate-fade-in" />
             </div>
           </div>

@@ -114,11 +114,14 @@ const Support = () => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [selected?.messages.length]);
 
+  const marking = useRef(new Set<string>());
   useEffect(() => {
-    if (selected) {
-      selected.messages.filter(m => !m.isRead && !m.isFromAdmin).forEach(m => markAsRead(m.id));
-    }
-  }, [selectedUserId, selected?.messages.length]);
+    selected?.messages.forEach(message => {
+      if (message.isRead || message.isFromAdmin || marking.current.has(message.id)) return;
+      marking.current.add(message.id);
+      void markAsRead(message.id).finally(() => marking.current.delete(message.id));
+    });
+  }, [selected, markAsRead]);
 
   const initials = (n: string | null) => n ? n.split(' ').map(w => w[0]).slice(0, 2).join('') : '؟';
 
@@ -145,10 +148,13 @@ const Support = () => {
     if (res.success) {
       if (sendTelegram && selected) {
         try {
-          await supabase.functions.invoke('telegram-notify', {
+          const { error } = await supabase.functions.invoke('telegram-notify', {
             body: { type: 'admin_reply', userName: selected.userName || 'مستخدم', userPhone: selected.userPhone || '', message: replyMessage || 'صورة', imageUrl: imgUrl },
           });
-        } catch {}
+          if (error) throw error;
+        } catch {
+          toast({ title: 'تم حفظ الرد، لكن تعذّر إرسال إشعار تيليجرام' });
+        }
       }
       setReplyMessage('');
       setShowQuickReplies(false);
@@ -176,11 +182,11 @@ const Support = () => {
   // ══════════ CHAT VIEW ══════════
   if (selected) {
     return (
-      <div className="-m-4 md:-m-6 flex flex-col" style={{ height: 'calc(100vh - 7rem)' }}>
+      <div className="admin-chat flex flex-col">
         {/* ── Top bar ── */}
         <div className="shrink-0 flex items-center gap-3 px-4 py-2.5 border-b border-border">
           <Button variant="ghost" size="icon" className="h-9 w-9" style={{ borderRadius: '50%' }}
-            onClick={() => setSelectedUserId(null)}>
+            aria-label="العودة إلى المحادثات" onClick={() => setSelectedUserId(null)}>
             <ArrowRight size={18} />
           </Button>
           <div className="relative">
@@ -199,7 +205,14 @@ const Support = () => {
           <Tooltip>
             <TooltipTrigger asChild>
               <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full"
-                onClick={() => { setPinnedUsers(p => { const n = new Set(p); n.has(selected.userId) ? n.delete(selected.userId) : n.add(selected.userId); return n; }); }}>
+                aria-label="تثبيت المحادثة"
+                aria-pressed={pinnedUsers.has(selected.userId)}
+                onClick={() => setPinnedUsers(previous => {
+                  const next = new Set(previous);
+                  if (next.has(selected.userId)) next.delete(selected.userId);
+                  else next.add(selected.userId);
+                  return next;
+                })}>
                 <Pin size={14} className={pinnedUsers.has(selected.userId) ? 'text-primary rotate-45' : 'text-muted-foreground'} />
               </Button>
             </TooltipTrigger>
@@ -303,7 +316,7 @@ const Support = () => {
 
   // ══════════ CONVERSATIONS LIST VIEW ══════════
   return (
-    <div className="-m-4 md:-m-6 flex flex-col" style={{ height: 'calc(100vh - 7rem)' }}>
+    <div className="admin-chat flex flex-col">
       {/* ── Header ── */}
       <div className="shrink-0 px-4 pt-4 pb-3">
         <div className="flex items-center justify-between mb-3">
@@ -312,7 +325,7 @@ const Support = () => {
             {totalUnread > 0 && (
               <Badge className="h-6 px-2 text-xs">{totalUnread} جديد</Badge>
             )}
-            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full" onClick={() => refetch()}>
+            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full" aria-label="تحديث المحادثات" onClick={() => refetch()}>
               <RefreshCw size={14} />
             </Button>
           </div>
@@ -322,10 +335,10 @@ const Support = () => {
         <div className="relative mb-2.5">
           <Search size={15} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <Input value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="بحث..." className="pr-9 h-10 bg-muted/30 border-none text-sm"
+            aria-label="بحث..." placeholder="بحث..." className="pr-9 h-10 bg-muted/30 border-none text-sm"
             style={{ borderRadius: '24px' }} />
           {searchQuery && (
-            <button onClick={() => setSearchQuery('')} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
+            <button aria-label="مسح البحث" onClick={() => setSearchQuery('')} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
               <X size={14} />
             </button>
           )}

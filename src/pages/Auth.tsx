@@ -1,5 +1,4 @@
-import { useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import AuthSheet from '@/components/AuthSheet';
 import CloudBackground from '@/components/CloudBackground';
@@ -7,43 +6,23 @@ import CloudBackground from '@/components/CloudBackground';
 const Auth = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { user, isLoading } = useAuth();
-  const [showAuth, setShowAuth] = useState(true);
+  const { user } = useAuth();
+  const product = searchParams.get('product');
+  const redirect = searchParams.get('redirect');
+  const target = redirect === 'home' && product
+    ? `/?product=${encodeURIComponent(product)}`
+    : redirect === 'cart' ? '/cart' : redirect === 'chat' ? '/global-chat' : '/';
 
-  const redirectParam = searchParams.get('redirect');
-  const productParam = searchParams.get('product');
-
-  useEffect(() => {
-    if (user && !isLoading) {
-      handleRedirectAfterAuth();
-    }
-  }, [user, isLoading]);
-
-  const handleRedirectAfterAuth = () => {
-    if (redirectParam === 'home' && productParam) {
-      navigate(`/?product=${productParam}`);
-    } else {
-      navigate('/');
-    }
-  };
-
-  useEffect(() => {
-    setShowAuth(true);
-  }, []);
-
-  const handleClose = (open: boolean) => {
-    if (!open) {
-      navigate('/');
-    }
-  };
+  if (user) return <Navigate to={target} replace />;
 
   return (
     <div className="min-h-screen relative">
       <CloudBackground />
-      <AuthSheet 
-        open={showAuth} 
-        onOpenChange={handleClose}
-        onSuccess={handleRedirectAfterAuth}
+      <AuthSheet
+        open
+        onOpenChange={open => {
+          if (!open) navigate(target, { replace: true });
+        }}
       />
     </div>
   );

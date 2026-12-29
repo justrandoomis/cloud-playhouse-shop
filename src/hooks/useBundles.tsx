@@ -1,9 +1,10 @@
 import { useEffect, useState, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Bundle } from '@/types';
+import type { Tables, TablesUpdate } from '@/integrations/supabase/types';
 import { useToast } from './use-toast';
 
-const mapRow = (r: any): Bundle => ({
+const mapRow = (r: Tables<'bundles'>): Bundle => ({
   id: r.id,
   title: r.title,
   imageUrl: r.image_url,
@@ -13,23 +14,25 @@ const mapRow = (r: any): Bundle => ({
   isActive: r.is_active,
 });
 
-export const useBundles = (adminMode = false) => {
+export const useBundles = (adminMode = false, enabled = true) => {
   const { toast } = useToast();
   const [bundles, setBundles] = useState<Bundle[]>([]);
   const [loading, setLoading] = useState(true);
 
+  const [failed, setFailed] = useState(false);
+
   const fetch = useCallback(async () => {
+    if (!enabled) return;
     setLoading(true);
     let query = supabase.from('bundles').select('*').order('sort_order', { ascending: true }).order('created_at', { ascending: false });
     if (!adminMode) query = query.eq('is_active', true);
     const { data, error } = await query;
-    if (error) {
-      console.error('bundles fetch error', error);
-    } else {
+    setFailed(!!error);
+    if (!error) {
       setBundles((data || []).map(mapRow));
     }
     setLoading(false);
-  }, [adminMode]);
+  }, [adminMode, enabled]);
 
   useEffect(() => { fetch(); }, [fetch]);
 
@@ -49,7 +52,7 @@ export const useBundles = (adminMode = false) => {
   };
 
   const updateBundle = async (id: string, b: Partial<Bundle>) => {
-    const payload: any = {};
+    const payload: TablesUpdate<'bundles'> = {};
     if (b.title !== undefined) payload.title = b.title;
     if (b.imageUrl !== undefined) payload.image_url = b.imageUrl;
     if (b.bundlePrice !== undefined) payload.bundle_price = b.bundlePrice;
@@ -71,5 +74,5 @@ export const useBundles = (adminMode = false) => {
     return true;
   };
 
-  return { bundles, loading, refetch: fetch, createBundle, updateBundle, deleteBundle };
+  return { bundles, loading: enabled && loading, failed: enabled && failed, refetch: fetch, createBundle, updateBundle, deleteBundle };
 };

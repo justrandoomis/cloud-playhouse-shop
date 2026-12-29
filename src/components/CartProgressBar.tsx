@@ -1,11 +1,14 @@
 import { useMemo } from 'react';
-import { Truck, Percent, Check, Zap } from 'lucide-react';
-import { useDeliveryPrices } from '@/hooks/useDeliveryPrices';
-import { useDiscountTiers } from '@/hooks/useDiscountTiers';
+import { Truck, Percent, Check } from 'lucide-react';
+import type { DeliveryTier } from '@/hooks/useDeliveryPrices';
+import type { DiscountTier } from '@/hooks/useDiscountTiers';
 import { useLanguage } from '@/context/LanguageContext';
 
 interface CartProgressBarProps {
   subtotal: number;
+  deliveryTiers: DeliveryTier[];
+  discountTiers: DiscountTier[];
+  baseDeliveryPrice: number;
 }
 
 interface MilestoneItem {
@@ -15,27 +18,26 @@ interface MilestoneItem {
   icon: React.ReactNode;
 }
 
-const CartProgressBar = ({ subtotal }: CartProgressBarProps) => {
-  const { deliveryTiers } = useDeliveryPrices();
-  const { discountTiers } = useDiscountTiers();
-  const { t, language, dir } = useLanguage();
+const CartProgressBar = ({ subtotal, deliveryTiers, discountTiers, baseDeliveryPrice }: CartProgressBarProps) => {
+  const { t, dir } = useLanguage();
 
-  // Get the NEXT unreached milestone for delivery
+  const deliveryOffers = useMemo(() => deliveryTiers.filter((tier, i) =>
+    tier.minOrderValue > 0 && tier.deliveryPrice < (deliveryTiers[i - 1]?.deliveryPrice ?? baseDeliveryPrice)
+  ), [deliveryTiers, baseDeliveryPrice]);
   const nextDeliveryMilestone = useMemo((): MilestoneItem | null => {
-    const sorted = [...deliveryTiers].sort((a, b) => a.minOrderValue - b.minOrderValue);
-    for (let i = 1; i < sorted.length; i++) {
-      if (sorted[i].deliveryPrice < sorted[i - 1].deliveryPrice && subtotal < sorted[i].minOrderValue) {
-        const isFree = sorted[i].deliveryPrice === 0;
+    for (const offer of deliveryOffers) {
+      if (subtotal < offer.minOrderValue) {
+        const isFree = offer.deliveryPrice === 0;
         return {
           label: isFree ? t('freeDelivery') : t('deliveryDiscount'),
-          threshold: sorted[i].minOrderValue,
+          threshold: offer.minOrderValue,
           type: 'delivery',
           icon: <Truck size={13} />,
         };
       }
     }
     return null;
-  }, [deliveryTiers, subtotal, language]);
+  }, [deliveryOffers, subtotal, t]);
 
   // Get the NEXT unreached milestone for discount
   const nextDiscountMilestone = useMemo((): MilestoneItem | null => {
@@ -56,7 +58,7 @@ const CartProgressBar = ({ subtotal }: CartProgressBarProps) => {
       }
     }
     return null;
-  }, [discountTiers, subtotal, language]);
+  }, [discountTiers, subtotal, t]);
 
   const milestones = [nextDeliveryMilestone, nextDiscountMilestone].filter(Boolean) as MilestoneItem[];
 
@@ -64,7 +66,7 @@ const CartProgressBar = ({ subtotal }: CartProgressBarProps) => {
   const allReached = milestones.length === 0;
 
   // Check if there are ANY tiers configured at all
-  const hasAnyDeliveryTiers = deliveryTiers.length > 1;
+  const hasAnyDeliveryTiers = deliveryOffers.length > 0;
   const hasAnyDiscountTiers = discountTiers.filter(t => t.isActive).length > 0;
 
   if (!hasAnyDeliveryTiers && !hasAnyDiscountTiers) return null;
@@ -76,7 +78,7 @@ const CartProgressBar = ({ subtotal }: CartProgressBarProps) => {
           <div className="w-6 h-6 rounded-full flex items-center justify-center bg-emerald-500/15 text-emerald-500">
             <Check size={14} />
           </div>
-          <p className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+          <p className="text-xs font-semibold text-emerald-800 dark:text-emerald-300">
             {t('allOffersUnlocked') || '🎉 تم فتح جميع العروض!'}
           </p>
         </div>
@@ -92,7 +94,7 @@ const CartProgressBar = ({ subtotal }: CartProgressBarProps) => {
         {milestones.map((m, i) => {
           const remaining = m.threshold - subtotal;
           const progress = Math.min((subtotal / m.threshold) * 100, 100);
-          const colorClass = m.type === 'discount' ? 'text-amber-500' : 'text-sky-500';
+          const colorClass = m.type === 'discount' ? 'text-amber-800 dark:text-amber-300' : 'text-sky-800 dark:text-sky-300';
           const bgClass = m.type === 'discount' ? 'bg-amber-500/15' : 'bg-sky-500/15';
           const barClass = m.type === 'discount'
             ? 'bg-gradient-to-r from-amber-500 to-orange-400'
@@ -104,7 +106,7 @@ const CartProgressBar = ({ subtotal }: CartProgressBarProps) => {
                 <div className={`w-6 h-6 rounded-full flex items-center justify-center ${bgClass} ${colorClass}`}>
                   {m.icon}
                 </div>
-                <p className="text-xs leading-tight truncate">
+                <p className="text-xs leading-snug">
                   <span className="text-muted-foreground">{t('addAmount')} </span>
                   <span className={`font-bold ${colorClass}`}>{remaining.toLocaleString()} {currency}</span>
                   <span className="text-muted-foreground"> {t('toGet')} </span>

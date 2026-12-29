@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import type { Tables } from '@/integrations/supabase/types';
 import { useToast } from './use-toast';
 
 export interface Category {
@@ -11,7 +12,7 @@ export interface Category {
   sortOrder: number;
 }
 
-const mapDbCategoryToCategory = (dbCategory: any): Category => ({
+const mapDbCategoryToCategory = (dbCategory: Tables<'categories'>): Category => ({
   id: dbCategory.id,
   name: dbCategory.name,
   nameKu: dbCategory.name_ku,
@@ -38,9 +39,9 @@ export const useCategories = () => {
 
       setCategories((data || []).map(mapDbCategoryToCategory));
       setError(null);
-    } catch (err: any) {
+    } catch (err) {
       console.error('Error fetching categories:', err);
-      setError(err.message);
+      setError(err instanceof Error ? err.message : String(err));
     } finally {
       setLoading(false);
     }

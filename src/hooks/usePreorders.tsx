@@ -1,15 +1,18 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
+import type { Tables, TablesUpdate } from '@/integrations/supabase/types';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
 import { Preorder, PreorderStatus } from '@/types';
 import { useToast } from './use-toast';
 
-const mapRow = (r: any): Preorder => ({
+const mapRow = (r: Tables<'preorders'>): Preorder => ({
   id: r.id,
   orderNumber: r.order_number,
   userId: r.user_id,
   productId: r.product_id,
-  productSnapshot: r.product_snapshot || {},
+  productSnapshot: r.product_snapshot && typeof r.product_snapshot === 'object' && !Array.isArray(r.product_snapshot)
+    ? r.product_snapshot as Preorder['productSnapshot']
+    : {},
   variantId: r.variant_id,
   quantity: r.quantity,
   unitPrice: Number(r.unit_price),
@@ -31,22 +34,23 @@ export const useUserPreorders = () => {
   const [preorders, setPreorders] = useState<Preorder[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const fetch = async () => {
-    if (!user) { setPreorders([]); setLoading(false); return; }
+  const userId = user?.id;
+  const fetch = useCallback(async () => {
+    if (!userId) { setPreorders([]); setLoading(false); return; }
     setLoading(true);
     const { data } = await supabase
-      .from('preorders' as any)
+      .from('preorders')
       .select('*')
-      .eq('user_id', user.id)
+      .eq('user_id', userId)
       .order('created_at', { ascending: false });
     setPreorders((data || []).map(mapRow));
     setLoading(false);
-  };
+  }, [userId]);
 
-  useEffect(() => { fetch(); }, [user?.id]);
+  useEffect(() => { fetch(); }, [fetch]);
 
   const cancel = async (orderNumber: string) => {
-    const { error } = await supabase.rpc('cancel_user_preorder' as any, { p_order_number: orderNumber });
+    const { error } = await supabase.rpc('cancel_user_preorder', { p_order_number: orderNumber });
     if (error) throw error;
     await fetch();
   };
@@ -59,30 +63,30 @@ export const useAdminPreorders = () => {
   const [preorders, setPreorders] = useState<Preorder[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const fetch = async () => {
+  const fetch = useCallback(async () => {
     setLoading(true);
     const { data, error } = await supabase
-      .from('preorders' as any)
+      .from('preorders')
       .select('*')
       .order('created_at', { ascending: false });
     if (error) toast({ title: 'خطأ', description: error.message, variant: 'destructive' });
     setPreorders((data || []).map(mapRow));
     setLoading(false);
-  };
+  }, [toast]);
 
-  useEffect(() => { fetch(); }, []);
+  useEffect(() => { fetch(); }, [fetch]);
 
   const updateStatus = async (id: string, status: PreorderStatus, adminNotes?: string) => {
-    const updates: any = { status, updated_at: new Date().toISOString() };
+    const updates: TablesUpdate<'preorders'> = { status, updated_at: new Date().toISOString() };
     if (adminNotes !== undefined) updates.admin_notes = adminNotes;
-    const { error } = await supabase.from('preorders' as any).update(updates).eq('id', id);
+    const { error } = await supabase.from('preorders').update(updates).eq('id', id);
     if (error) { toast({ title: 'خطأ', description: error.message, variant: 'destructive' }); return false; }
     setPreorders(prev => prev.map(p => p.id === id ? { ...p, status, adminNotes: adminNotes ?? p.adminNotes, updatedAt: new Date() } : p));
     return true;
   };
 
   const remove = async (id: string) => {
-    const { error } = await supabase.from('preorders' as any).delete().eq('id', id);
+    const { error } = await supabase.from('preorders').delete().eq('id', id);
     if (error) { toast({ title: 'خطأ', description: error.message, variant: 'destructive' }); return false; }
     setPreorders(prev => prev.filter(p => p.id !== id));
     return true;
@@ -101,7 +105,7 @@ export const createPreorder = async (params: {
   province: string;
   notes?: string;
 }) => {
-  const { data, error } = await supabase.rpc('create_preorder' as any, {
+  const { data, error } = await supabase.rpc('create_preorder', {
     p_product_id: params.productId,
     p_variant_id: params.variantId || null,
     p_quantity: params.quantity,

@@ -60,7 +60,7 @@ export const OrderExtraCostsDialog = ({ open, onOpenChange, orderId, initial, on
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md" style={{ borderRadius: '24px' }}>
+      <DialogContent data-admin-dialog="" dir="rtl" lang="ar" className="max-w-md" style={{ borderRadius: '24px' }}>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Megaphone size={18} className="text-warning" />

@@ -87,8 +87,8 @@ serve(async (req) => {
         }
 
         results.updated++;
-      } catch (fileError: any) {
-        results.errors.push(`Error processing ${file.name}: ${fileError.message}`);
+      } catch (fileError) {
+        results.errors.push(`Error processing ${file.name}: ${fileError instanceof Error ? fileError.message : String(fileError)}`);
       }
     }
 
@@ -130,7 +130,7 @@ serve(async (req) => {
         status: 200,
       }
     );
-  } catch (error: any) {
+  } catch (error) {
     console.error("Error updating cache headers:", error);
     return new Response(
       JSON.stringify({ success: false, error: "Internal server error" }),

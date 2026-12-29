@@ -1,4 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
+import * as Dialog from '@radix-ui/react-dialog';
+import { categoryLabel } from '@/lib/categoryLabel';
+import { defaultVariant } from '@/lib/catalog';
 import { Product, ProductVariant } from '@/types';
 import { Button } from '@/components/ui/button';
 import { ShoppingCart, Minus, Plus, ChevronDown, Check, ChevronLeft, ChevronRight, Heart, Loader2, ChevronUp, Share2 } from 'lucide-react';
@@ -29,20 +32,14 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
   const { user } = useAuth();
   const [showLoginAlert, setShowLoginAlert] = useState(false);
   const [showPreorder, setShowPreorder] = useState(false);
-  const [isClosing, setIsClosing] = useState(false);
-  const [isVisible, setIsVisible] = useState(false);
   const [dragY, setDragY] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
-  const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(null);
+  const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(() => product ? defaultVariant(product) ?? null : null);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [quantity, setQuantity] = useState(1);
-  const [isAddingToCart, setIsAddingToCart] = useState(false);
   const [showFullDescription, setShowFullDescription] = useState(false);
-  const sheetRef = useRef<HTMLDivElement>(null);
-  const contentRef = useRef<HTMLDivElement>(null);
-  const closeTimeoutRef = useRef<number | null>(null);
-  const startYRef = useRef<number>(0);
-  const scrollTopRef = useRef<number>(0);
+  const startYRef = useRef(0);
+  const opener = useRef<HTMLElement | null>(null);
 
   // Use auto-translation hooks
   const dummyProduct: Product = { id: '', name: '', description: '', price: 0, cost: 0, stock: 0, category: '', image: '', createdAt: new Date() };
@@ -52,43 +49,20 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
   );
   const { getTranslatedVariantName } = useVariantTranslation(language);
 
-  // Handle visibility for animation
-  useEffect(() => {
-    if (isOpen) {
-      if (closeTimeoutRef.current) {
-        clearTimeout(closeTimeoutRef.current);
-        closeTimeoutRef.current = null;
-      }
-      setIsClosing(false);
-      setDragY(0);
-      setIsDragging(false);
-      
-      const timer = setTimeout(() => setIsVisible(true), 10);
-      return () => clearTimeout(timer);
-    }
-  }, [isOpen]);
-
-  // Cleanup timeout on unmount
-  useEffect(() => {
-    return () => {
-      if (closeTimeoutRef.current) {
-        clearTimeout(closeTimeoutRef.current);
-      }
-    };
-  }, []);
-
   // Get cart item for current product/variant
   const cartItem = product ? cart.find(
     (item) => 
-      item.product.id === product.id && 
+      !item.bundleInstanceId && item.product.id === product.id &&
       item.selectedVariant?.id === selectedVariant?.id
   ) : null;
   const cartQuantity = cartItem?.quantity || 0;
+  const bundledQuantity = selectedVariant ? 0 : cart.reduce((total, item) =>
+    item.bundleInstanceId && item.product.id === product?.id ? total + item.quantity : total, 0);
 
   // Set default variant and reset state when product changes
   useEffect(() => {
     if (product?.variants && product.variants.length > 0) {
-      setSelectedVariant(product.variants[0]);
+      setSelectedVariant(defaultVariant(product) ?? null);
     } else {
       setSelectedVariant(null);
     }
@@ -105,7 +79,7 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
     const images: string[] = [];
     
     // Add video URL first if exists
-    const videoUrl = (product as any).videoUrl;
+    const videoUrl = product.videoUrl;
     if (videoUrl && !seen.has(videoUrl)) {
       seen.add(videoUrl);
       videos.push(videoUrl);
@@ -131,7 +105,10 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
       images.unshift(product.image);
     }
     
-    const result = [...videos, ...images];
+    const all = [...videos, ...images];
+    const result = selectedVariant?.image
+      ? [selectedVariant.image, ...all.filter(url => url !== selectedVariant.image)]
+      : all;
     return result.length > 0 ? result : ['/logo.png'];
   };
 
@@ -174,103 +151,10 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
 
   const productImages = getProductImages();
 
-  // Update image index when variant with image is selected
-  useEffect(() => {
-    if (selectedVariant?.image) {
-      setCurrentImageIndex(0);
-    }
-  }, [selectedVariant]);
-
-  useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
-    return () => {
-      document.body.style.overflow = '';
-    };
-  }, [isOpen]);
-
-  const handleClose = () => {
-    if (isClosing) return;
-    
-    if (closeTimeoutRef.current) {
-      clearTimeout(closeTimeoutRef.current);
-    }
-    
-    setIsClosing(true);
-    setIsVisible(false);
-    
-    closeTimeoutRef.current = window.setTimeout(() => {
-      onClose();
-      setTimeout(() => {
-        setIsClosing(false);
-        setDragY(0);
-        setIsDragging(false);
-        closeTimeoutRef.current = null;
-      }, 50);
-    }, 300);
-  };
-
-  // Handle browser back button
-  useEffect(() => {
-    if (isOpen) {
-      window.history.pushState({ productSheet: true }, '');
-      
-      const handlePopState = (e: PopStateEvent) => {
-        if (isOpen && !isClosing) {
-          e.preventDefault();
-          handleClose();
-        }
-      };
-      
-      window.addEventListener('popstate', handlePopState);
-      
-      return () => {
-        window.removeEventListener('popstate', handlePopState);
-      };
-    }
-  }, [isOpen, isClosing]);
-
-  const handleBackdropClick = (e: React.MouseEvent) => {
-    if (e.target === e.currentTarget) {
-      handleClose();
-    }
-  };
-
-  // Handle drag from ANYWHERE on the sheet
-  const handleTouchStart = (e: React.TouchEvent) => {
-    startYRef.current = e.touches[0].clientY;
-    scrollTopRef.current = contentRef.current?.scrollTop || 0;
-  };
-
-  const handleTouchMove = (e: React.TouchEvent) => {
-    const currentY = e.touches[0].clientY;
-    const deltaY = currentY - startYRef.current;
-    const scrollTop = contentRef.current?.scrollTop || 0;
-    
-    // Only start dragging if scrolled to top and dragging down
-    if (scrollTop <= 0 && deltaY > 0) {
-      if (!isDragging) {
-        setIsDragging(true);
-      }
-      e.preventDefault();
-      const resistance = 0.5;
-      setDragY(deltaY * resistance);
-    }
-  };
-
-  const handleTouchEnd = () => {
-    if (isDragging) {
-      if (dragY > 80) {
-        handleClose();
-      } else {
-        setDragY(0);
-      }
-      setIsDragging(false);
-    }
-    startYRef.current = 0;
+  const selectVariant = (variant: ProductVariant) => {
+    setSelectedVariant(variant);
+    setQuantity(1);
+    setCurrentImageIndex(0);
   };
 
   const nextImage = () => {
@@ -281,8 +165,8 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
     setCurrentImageIndex((prev) => (prev - 1 + productImages.length) % productImages.length);
   };
 
-  const handleAddToCart = async () => {
-    if (!product) return;
+  const handleAddToCart = () => {
+    if (!product || quantity > available || quantity < 1) return;
 
     if (!user) {
       setShowLoginAlert(true);
@@ -298,20 +182,15 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
       return;
     }
     
-    setIsAddingToCart(true);
-    
     for (let i = 0; i < quantity; i++) {
       addToCart(product, selectedVariant || undefined);
     }
-    
-    await new Promise(resolve => setTimeout(resolve, 500));
     
     toast({
       title: t('addedToCart'),
       description: `${productName} × ${quantity}`,
     });
     
-    setIsAddingToCart(false);
     setQuantity(1);
   };
 
@@ -330,10 +209,11 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
   const { getProductPromotion } = useSharedPromotions();
   const currentPrice = selectedVariant?.price ?? product?.price ?? 0;
   const currentStock = selectedVariant?.stock ?? product?.stock ?? 0;
+  const available = Math.max(0, currentStock - bundledQuantity);
   const promotion = product ? getProductPromotion(product.id, product.category) : null;
   const discountedPrice = promotion ? Math.round(currentPrice * (1 - promotion.discountPercentage / 100)) : null;
 
-  if (!isOpen && !isClosing) return null;
+  if (!isOpen) return null;
   if (!product) return null;
 
   return (
@@ -343,78 +223,44 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
       onOpenChange={setShowLoginAlert} 
       productId={product.id} 
     />
-    <div
-      className="fixed inset-0 z-50"
-      style={{
-        backgroundColor: isVisible && !isClosing ? 'rgba(0,0,0,0.4)' : 'transparent',
-        backdropFilter: isVisible && !isClosing ? 'blur(4px)' : 'none',
-        transition: 'background-color 0.35s ease-out, backdrop-filter 0.35s ease-out',
-        pointerEvents: isVisible || isClosing ? 'auto' : 'none',
-      }}
-      onClick={handleBackdropClick}
-    >
-      {/* Top close indicator */}
-      <div 
-        className="absolute top-0 left-0 right-0 h-32 flex flex-col items-center justify-center cursor-pointer group"
-        style={{
-          opacity: isVisible && !isClosing ? 1 : 0,
-          transition: 'opacity 0.3s ease-out',
-        }}
-        onClick={handleClose}
-      >
-        <ChevronDown 
-          size={32} 
-          className="text-card/80 animate-bounce group-hover:text-card transition-colors" 
-        />
-        <span className="text-card/60 text-sm mt-1 group-hover:text-card/80 transition-colors">
-          {t('dragToClose')}
-        </span>
-      </div>
-
-      <div
-        ref={sheetRef}
-        className="absolute bottom-0 left-0 right-0 bg-card shadow-cloud-lg max-h-[85vh] flex flex-col"
-        style={{
-          transform: isVisible && !isClosing 
-            ? `translateY(${dragY}px)` 
-            : 'translateY(100%)',
-          transition: isDragging 
-            ? 'none' 
-            : 'transform 0.45s cubic-bezier(0.16, 1, 0.3, 1)',
-          borderRadius: '60% 60% 0 0 / 30px 30px 0 0',
-          willChange: 'transform',
-        }}
-        onTouchStart={handleTouchStart}
-        onTouchMove={handleTouchMove}
-        onTouchEnd={handleTouchEnd}
-      >
-        {/* Drag handle indicator */}
-        <div className="flex-shrink-0 bg-card z-10 pt-4 pb-2">
-          <div 
-            className="w-16 h-2 bg-border mx-auto cursor-grab active:cursor-grabbing"
-            style={{
-              borderRadius: '50% 50% 50% 50% / 100% 100% 0 0',
-            }}
-          />
-          <p className="text-center text-xs text-muted-foreground mt-2">{t('dragToClose')}</p>
-        </div>
-
-        {/* Content - scrollable */}
-        <div 
-          ref={contentRef} 
-          className="flex-1 overflow-y-auto overscroll-y-contain pb-28 px-4"
-          style={{
-            WebkitOverflowScrolling: 'touch',
+    <Dialog.Root open={isOpen} onOpenChange={open => { if (!open) onClose(); }}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm" />
+        <Dialog.Content
+          aria-describedby={undefined}
+          onOpenAutoFocus={() => { opener.current = document.activeElement as HTMLElement; }}
+          onCloseAutoFocus={event => {
+            event.preventDefault();
+            opener.current?.focus({ preventScroll: true });
           }}
+          className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[92dvh] max-w-3xl flex-col overflow-hidden rounded-t-3xl border bg-card shadow-2xl outline-none"
+          style={{ transform: `translateY(${dragY}px)`, transition: isDragging ? undefined : 'transform 150ms ease-out' }}
         >
+          <Dialog.Title className="sr-only">{productName}</Dialog.Title>
+          <div className="relative shrink-0 touch-none select-none px-12 py-3"
+            onTouchStart={e => { startYRef.current = e.touches[0].clientY; setIsDragging(true); }}
+            onTouchMove={e => { if (isDragging) setDragY(Math.max(0, e.touches[0].clientY - startYRef.current)); }}
+            onTouchCancel={() => { setIsDragging(false); setDragY(0); }}
+            onTouchEnd={() => {
+              if (dragY > 80) onClose();
+              setIsDragging(false);
+              setDragY(0);
+            }}>
+            <div className="mx-auto h-1.5 w-14 rounded-full bg-muted-foreground" />
+            <p className="mt-1 text-center text-xs text-muted-foreground">{t('dragToClose')}</p>
+            <Dialog.Close aria-label={t('close')} className="absolute end-3 top-2 grid size-10 place-items-center rounded-full bg-secondary">
+              <ChevronDown />
+            </Dialog.Close>
+          </div>
+          <div className="flex-1 overflow-y-auto overscroll-y-contain px-4 pb-12">
           {/* Product image carousel */}
           <div className="relative w-full max-w-md mx-auto">
             <div 
               className="aspect-square w-full overflow-hidden relative rounded-2xl border border-border/50"
             >
               {(() => {
-                const currentSrc = selectedVariant?.image || productImages[currentImageIndex];
-                if (isVideoUrl(currentSrc) && !selectedVariant?.image) {
+                const currentSrc = productImages[currentImageIndex] ?? productImages[0];
+                if (isVideoUrl(currentSrc)) {
                   if (isDirectVideo(currentSrc)) {
                     return (
                       <video
@@ -430,6 +276,7 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
                   } else {
                     return (
                       <iframe
+                        title={productName}
                         src={getEmbedUrl(currentSrc)}
                         className="w-full h-full border-0"
                         allow="autoplay; encrypted-media; fullscreen"
@@ -452,13 +299,13 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
               {productImages.length > 1 && (
                 <>
                   <button
-                    onClick={(e) => { e.stopPropagation(); prevImage(); }}
+                    aria-label={t('previous')} onClick={prevImage}
                     className="absolute left-3 top-1/2 -translate-y-1/2 bg-card/90 hover:bg-card p-2 rounded-full shadow-lg border border-border/30 transition-all z-20"
                   >
                     <ChevronLeft size={20} className="text-foreground" />
                   </button>
                   <button
-                    onClick={(e) => { e.stopPropagation(); nextImage(); }}
+                    aria-label={t('next')} onClick={nextImage}
                     className="absolute right-3 top-1/2 -translate-y-1/2 bg-card/90 hover:bg-card p-2 rounded-full shadow-lg border border-border/30 transition-all z-20"
                   >
                     <ChevronRight size={20} className="text-foreground" />
@@ -468,10 +315,11 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
             </div>
             
             {productImages.length > 1 && (
-              <div className="flex justify-center gap-3 mt-4">
+              <div className="mt-4 flex flex-wrap justify-center gap-3">
                 {productImages.map((img, index) => (
                   <button
                     key={index}
+                    aria-label={productName + " " + (index + 1)} aria-pressed={currentImageIndex === index}
                     onClick={() => setCurrentImageIndex(index)}
                     className={`w-14 h-14 rounded-lg overflow-hidden border-2 transition-all relative ${
                       index === currentImageIndex 
@@ -498,10 +346,10 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
           </div>
 
           {/* Product details */}
-          <div className="px-6 mt-4 relative z-10">
+          <div className="mt-4 break-words sm:px-6">
             <div className="mb-3">
               <span className="text-sm text-muted-foreground bg-secondary px-3 py-1 rounded-full">
-                {product.category}
+                {categoryLabel(product.category, language)}
               </span>
             </div>
 
@@ -547,14 +395,15 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
                       {product.variants.filter(v => v.color).map((variant) => (
                         <button
                           key={variant.id}
-                          onClick={() => setSelectedVariant(variant)}
+                          aria-pressed={selectedVariant?.id === variant.id}
+                          onClick={() => selectVariant(variant)}
                           className={`relative flex items-center gap-2 px-4 py-2 border-2 transition-all ${
                             selectedVariant?.id === variant.id
                               ? 'border-primary bg-primary/5'
                               : 'border-border hover:border-primary/50'
                           }`}
                           style={{ borderRadius: '20px' }}
-                          disabled={variant.stock === 0}
+                          disabled={variant.stock <= 0 && !product.preorderEnabled}
                         >
                           <div 
                             className="w-5 h-5 border border-border shadow-sm"
@@ -586,14 +435,15 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
                       {product.variants.filter(v => !v.color).map((variant) => (
                         <button
                           key={variant.id}
-                          onClick={() => setSelectedVariant(variant)}
+                          aria-pressed={selectedVariant?.id === variant.id}
+                          onClick={() => selectVariant(variant)}
                           className={`relative flex items-center gap-2 px-4 py-2 border-2 transition-all ${
                             selectedVariant?.id === variant.id
                               ? 'border-primary bg-primary/5'
                               : 'border-border hover:border-primary/50'
                           }`}
                           style={{ borderRadius: '20px' }}
-                          disabled={variant.stock === 0}
+                          disabled={variant.stock <= 0 && !product.preorderEnabled}
                         >
                           {variant.image && (
                             <img 
@@ -665,6 +515,7 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
                   <Button
                     variant="outline"
                     size="icon"
+                    aria-label={t('favorites')} aria-pressed={isFavorite(product.id)}
                     onClick={handleToggleFavorite}
                     className={`h-9 w-9 rounded-full ${isFavorite(product.id) ? 'bg-destructive/10 border-destructive' : ''}`}
                   >
@@ -677,16 +528,20 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
                     variant="outline"
                     size="icon"
                     className="h-9 w-9 rounded-full"
+                    aria-label={t('share')}
                     onClick={async () => {
-                      const shareUrl = `${window.location.origin}/?product=${product.id}`;
-                      const text = `${productName} - ${currentPrice.toLocaleString()} ${t('currency')}`;
-                      if (navigator.share) {
-                        try {
-                          await navigator.share({ title: productName, text, url: shareUrl });
-                        } catch {}
-                      } else {
-                        await navigator.clipboard.writeText(`${text}\n${shareUrl}`);
-                        toast({ title: t('copied') || 'تم النسخ' });
+                      const url = window.location.origin + '/?product=' + encodeURIComponent(product.id);
+                      const text = productName + ' · ' + (discountedPrice ?? currentPrice).toLocaleString() + ' ' + t('currency');
+                      try {
+                        if (navigator.share) {
+                          await navigator.share({ title: productName, text, url });
+                        } else {
+                          await navigator.clipboard.writeText(text + '\n' + url);
+                          toast({ title: t('copied') });
+                        }
+                      } catch (error) {
+                        if (error instanceof Error && error.name === 'AbortError') return;
+                        toast({ title: t('shareFailed'), description: url, variant: 'destructive' });
                       }
                     }}
                   >
@@ -696,7 +551,7 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
               </div>
 
               {/* Quantity selector */}
-              {cartQuantity === 0 && (
+              {cartQuantity === 0 && available > 0 && (
                 <div className="flex items-center justify-between">
                   <span className="text-sm text-muted-foreground">{t('quantity')}:</span>
                   <div 
@@ -706,7 +561,7 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
                     <Button
                       size="icon"
                       variant="outline"
-                      onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                      aria-label={t('quantity') + ' −'} onClick={() => setQuantity(Math.max(1, quantity - 1))}
                       className="h-9 w-9 rounded-full"
                       disabled={quantity <= 1}
                     >
@@ -716,8 +571,8 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
                     <Button
                       size="icon"
                       variant="outline"
-                      onClick={() => setQuantity(Math.min(currentStock, quantity + 1))}
-                      disabled={quantity >= currentStock}
+                      aria-label={t('quantity') + ' +'} onClick={() => setQuantity(Math.min(available, quantity + 1))}
+                      disabled={quantity >= available}
                       className="h-9 w-9 rounded-full"
                     >
                       <Plus size={16} />
@@ -728,7 +583,7 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
 
               {/* Add to cart or update quantity */}
               {cartQuantity === 0 ? (
-                currentStock === 0 && (product as any).preorderEnabled ? (
+                currentStock === 0 && product.preorderEnabled ? (
                   <Button
                     size="lg"
                     onClick={() => {
@@ -738,27 +593,18 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
                     className="w-full gap-2 bg-warning text-warning-foreground hover:bg-warning/90"
                     style={{ borderRadius: '20px' }}
                   >
-                    🕒 اطلب مسبقاً
+                    {t('preorder')}
                   </Button>
                 ) : (
                   <Button
                     size="lg"
                     onClick={handleAddToCart}
-                    disabled={currentStock === 0 || isAddingToCart}
+                    disabled={quantity > available}
                     className="w-full gap-2"
                     style={{ borderRadius: '20px' }}
                   >
-                    {isAddingToCart ? (
-                      <>
-                        <Loader2 size={20} className="animate-spin" />
-                        {t('adding')}
-                      </>
-                    ) : (
-                      <>
-                        <ShoppingCart size={20} />
-                        {t('addToCart')}
-                      </>
-                    )}
+                    <ShoppingCart size={20} />
+                    {t(available > 0 ? 'addToCart' : 'outOfStock')}
                   </Button>
                 )
               ) : (
@@ -771,7 +617,7 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
                     <Button
                       size="icon"
                       variant="outline"
-                      onClick={() => handleUpdateQuantity(cartQuantity - 1)}
+                      aria-label={t('quantity') + ' −'} onClick={() => handleUpdateQuantity(cartQuantity - 1)}
                       className="h-9 w-9 rounded-full"
                     >
                       <Minus size={16} />
@@ -780,8 +626,8 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
                     <Button
                       size="icon"
                       variant="outline"
-                      onClick={() => handleUpdateQuantity(cartQuantity + 1)}
-                      disabled={cartQuantity >= currentStock}
+                      aria-label={t('quantity') + ' +'} onClick={() => handleUpdateQuantity(cartQuantity + 1)}
+                      disabled={cartQuantity >= available}
                       className="h-9 w-9 rounded-full"
                     >
                       <Plus size={16} />
@@ -794,9 +640,10 @@ const ProductSheet = ({ product, isOpen, onClose }: ProductSheetProps) => {
             {/* Reviews Section */}
             <ProductReviews productId={product.id} productName={productName} />
           </div>
-        </div>
-      </div>
-    </div>
+          </div>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
     <PreorderSheet
       product={product}
       variant={selectedVariant}

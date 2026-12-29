@@ -1,12 +1,12 @@
-import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Cloud, Phone, Lock, User, Eye, EyeOff } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Cloud, Phone, Lock, User, Eye, EyeOff, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Drawer,
+  DrawerClose,
   DrawerContent,
   DrawerHeader,
   DrawerTitle,
@@ -15,358 +15,182 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
 import { useLanguage } from '@/context/LanguageContext';
-import { z } from 'zod';
+import { formatPhoneInput, isIraqiMobile, normalizeIraqiPhone } from '@/lib/accountPhone';
 
 interface AuthSheetProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSuccess?: () => void;
 }
 
-const AuthSheet = ({ open, onOpenChange, onSuccess }: AuthSheetProps) => {
-  const navigate = useNavigate();
+const AuthForm = ({ signup }: { signup: boolean }) => {
   const { toast } = useToast();
-  const { user, signInWithPhone, signUpWithPhone, isLoading } = useAuth();
+  const { signInWithPhone, signUpWithPhone } = useAuth();
   const { t } = useLanguage();
-  
-  // Dynamic validation schemas using translations
-  const iraqiPhoneSchema = z.string()
-    .min(9, t('phoneValidationMin'))
-    .max(15, t('phoneValidationMax'))
-    .regex(/^(964|07|7|0)?[7][0-9]{8,9}$/, t('phoneValidationInvalid'));
-  const passwordSchema = z.string().min(6, t('passwordValidation'));
-  
-  const [activeTab, setActiveTab] = useState('login');
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  
-  const [loginData, setLoginData] = useState({ phone: '', password: '' });
-  const [signupData, setSignupData] = useState({ 
-    phone: '', 
-    confirmPhone: '', 
-    password: '', 
-    fullName: '' 
-  });
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const prefix = signup ? 'signup' : 'login';
 
-  useEffect(() => {
-    if (user && !isLoading) {
-      onOpenChange(false);
-      onSuccess?.();
-    }
-  }, [user, isLoading]);
+  const submit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (isSubmitting) return;
 
-  const formatPhoneForDisplay = (phone: string) => {
-    return phone.replace(/[^0-9+]/g, '');
-  };
+    const form = event.currentTarget;
+    const values = new FormData(form);
+    const name = String(values.get('name') ?? '').trim();
+    const phone = String(values.get('phone') ?? '');
+    const confirmation = String(values.get('confirm-phone') ?? '');
+    const password = String(values.get('password') ?? '');
+    const invalid: Record<string, string> = {};
 
-  const validateLogin = () => {
-    const newErrors: Record<string, string> = {};
-    
-    const cleanPhone = loginData.phone.replace(/\D/g, '');
-    try {
-      iraqiPhoneSchema.parse(cleanPhone);
-    } catch (e) {
-      if (e instanceof z.ZodError) {
-        newErrors.loginPhone = e.errors[0].message;
-      }
+    if (signup && !name) invalid.name = 'nameRequired';
+    // Keep older accounts with nonstandard number lengths accessible.
+    if (signup ? !isIraqiMobile(phone) : !/^7\d{8,10}$/.test(normalizeIraqiPhone(phone))) {
+      invalid.phone = 'phoneValidationInvalid';
     }
-    
-    try {
-      passwordSchema.parse(loginData.password);
-    } catch (e) {
-      if (e instanceof z.ZodError) {
-        newErrors.loginPassword = e.errors[0].message;
-      }
+    if (signup && (!isIraqiMobile(confirmation) || normalizeIraqiPhone(phone) !== normalizeIraqiPhone(confirmation))) {
+      invalid['confirm-phone'] = 'phoneMismatch';
     }
-    
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
-  };
-
-  const validateSignup = () => {
-    const newErrors: Record<string, string> = {};
-    
-    if (!signupData.fullName.trim()) {
-      newErrors.signupName = t('nameRequired');
-    }
-    
-    const cleanPhone = signupData.phone.replace(/\D/g, '');
-    try {
-      iraqiPhoneSchema.parse(cleanPhone);
-    } catch (e) {
-      if (e instanceof z.ZodError) {
-        newErrors.signupPhone = e.errors[0].message;
-      }
+    if (password.length < 6) invalid.password = 'passwordValidation';
+    setErrors(invalid);
+    const firstError = Object.keys(invalid)[0];
+    if (firstError) {
+      form.querySelector<HTMLInputElement>(`[name="${firstError}"]`)?.focus();
+      return;
     }
 
-    if (signupData.phone !== signupData.confirmPhone) {
-      newErrors.signupConfirmPhone = t('phoneMismatch');
-    }
-    
-    try {
-      passwordSchema.parse(signupData.password);
-    } catch (e) {
-      if (e instanceof z.ZodError) {
-        newErrors.signupPassword = e.errors[0].message;
-      }
-    }
-    
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
-  };
-
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!validateLogin()) return;
-    
     setIsSubmitting(true);
-    const { error } = await signInWithPhone(loginData.phone, loginData.password);
-    setIsSubmitting(false);
-    
-    if (error) {
-      toast({
-        title: t('loginError'),
-        description: error.message.includes('Invalid') 
-          ? t('invalidCredentials')
-          : error.message,
-        variant: 'destructive',
-      });
-    } else {
-      toast({ title: t('loginSuccess') });
-      onOpenChange(false);
-      onSuccess?.();
+    try {
+      const result = signup
+        ? await signUpWithPhone(phone, password, name)
+        : await signInWithPhone(phone, password);
+
+      if (result.error) {
+        const message = result.error.message;
+        const knownError = signup && /already (registered|exists)/i.test(message)
+          ? 'phoneAlreadyRegistered'
+          : !signup && /invalid login credentials/i.test(message)
+            ? 'invalidCredentials'
+            : 'accountRequestFailed';
+        setErrors({ form: knownError });
+      } else if ('signedIn' in result && !result.signedIn) {
+        setErrors({ form: 'signupIncomplete' });
+      } else {
+        toast({ title: t(signup ? 'signupSuccess' : 'loginSuccess') });
+      }
+    } catch {
+      setErrors({ form: 'accountRequestFailed' });
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
-  const handleSignup = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!validateSignup()) return;
-    
-    setIsSubmitting(true);
-    const { error } = await signUpWithPhone(
-      signupData.phone, 
-      signupData.password, 
-      signupData.fullName
+  const field = (key: 'name' | 'phone' | 'confirm-phone' | 'password', label: string, placeholder: string) => {
+    const id = `${prefix}-${key}`;
+    const isPassword = key === 'password';
+    const isPhone = key === 'phone' || key === 'confirm-phone';
+    const Icon = isPassword ? Lock : isPhone ? Phone : User;
+    const autocomplete = {
+      name: 'name',
+      phone: 'username',
+      'confirm-phone': 'off',
+      password: signup ? 'new-password' : 'current-password',
+    };
+
+    return (
+      <div>
+        <Label htmlFor={id}>{t(label)}</Label>
+        <div className="relative mt-1">
+          <Icon className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={18} />
+          <Input
+            id={id}
+            name={key}
+            dir={key === 'name' ? 'auto' : 'ltr'}
+            type={isPassword && !showPassword ? 'password' : isPhone ? 'tel' : 'text'}
+            autoComplete={autocomplete[key]}
+            maxLength={key === 'name' ? 50 : undefined}
+            aria-invalid={!!errors[key]}
+            aria-describedby={errors[key] ? `${id}-error` : undefined}
+            onChange={event => {
+              if (isPhone) event.target.value = formatPhoneInput(event.target.value);
+              if (errors[key] || errors.form) setErrors({ ...errors, [key]: '', form: '' });
+            }}
+            placeholder={placeholder}
+            className={isPassword ? 'rounded-2xl px-10' : 'rounded-2xl pr-10'}
+            required
+          />
+          {isPassword && (
+            <button
+              type="button"
+              aria-label={t('showPassword')}
+              aria-pressed={showPassword}
+              onClick={() => setShowPassword(!showPassword)}
+              className="absolute left-0 inset-y-0 w-10 grid place-items-center text-muted-foreground hover:text-foreground"
+            >
+              {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+            </button>
+          )}
+        </div>
+        {errors[key] && (
+          <p id={`${id}-error`} role="alert" className="text-sm text-destructive mt-1">{t(errors[key])}</p>
+        )}
+      </div>
     );
-    setIsSubmitting(false);
-    
-    if (error) {
-      let message = error.message;
-      if (error.message.includes('already registered') || error.message.includes('already exists')) {
-        message = t('phoneAlreadyRegistered');
-      }
-      toast({
-        title: t('signupError'),
-        description: message,
-        variant: 'destructive',
-      });
-    } else {
-      toast({ title: t('signupSuccess') });
-      onOpenChange(false);
-      onSuccess?.();
-    }
   };
 
   return (
-    <Drawer open={open} onOpenChange={onOpenChange} snapPoints={[1]}>
-      <DrawerContent className="max-h-[100vh] h-full rounded-t-[30px]">
-        <div className="overflow-y-auto px-4 sm:px-6 pb-6 sm:pb-8">
-          {/* Header */}
-          <DrawerHeader className="text-center pb-2">
-            <div className="flex items-center justify-center gap-2 mb-2">
+    <form noValidate onSubmit={submit} aria-busy={isSubmitting} className="space-y-4">
+      {signup && field('name', 'fullName', t('enterFullName'))}
+      {field('phone', 'phone', '07xxxxxxxxx')}
+      {signup && field('confirm-phone', 'confirmPhoneNumber', t('reenterPhone'))}
+      {field('password', 'password', signup ? t('minChars') : '••••••••')}
+      {errors.form && <p role="alert" className="text-sm text-destructive">{t(errors.form)}</p>}
+      <Button type="submit" className="w-full rounded-full" disabled={isSubmitting}>
+        {signup ? t(isSubmitting ? 'creatingAccount' : 'signUp') : t(isSubmitting ? 'signingIn' : 'signIn')}
+      </Button>
+    </form>
+  );
+};
+
+const AuthSheet = ({ open, onOpenChange }: AuthSheetProps) => {
+  const { user, isLoading } = useAuth();
+  const { t, dir } = useLanguage();
+
+  useEffect(() => {
+    if (open && user) onOpenChange(false);
+  }, [open, user, onOpenChange]);
+
+  return (
+    <Drawer open={open} onOpenChange={onOpenChange}>
+      <DrawerContent className="mx-auto max-h-[95dvh] max-w-lg rounded-t-[30px]">
+        <DrawerClose asChild>
+          <Button variant="ghost" size="icon" className="absolute top-3 end-3" aria-label={t('close')}>
+            <X size={20} />
+          </Button>
+        </DrawerClose>
+        <div className="overflow-y-auto px-5 sm:px-7 pb-8">
+          <DrawerHeader className="sm:text-center">
+            <DrawerTitle className="flex items-center justify-center gap-2 text-2xl">
               <Cloud size={36} className="text-primary fill-primary/20 floating-cloud" />
-              <span className="text-xl sm:text-2xl font-bold">
-                Cute <span className="text-primary">Smile</span>
-              </span>
-            </div>
-            <DrawerDescription>
-              {t('welcomeToStore')}
-            </DrawerDescription>
+              <span>Cute <span className="text-primary">Smile</span></span>
+              <span className="sr-only">{t('signIn')}</span>
+            </DrawerTitle>
+            <DrawerDescription>{t('welcomeToStore')}</DrawerDescription>
           </DrawerHeader>
-          
+
           {isLoading ? (
-            <div className="flex items-center justify-center py-12">
+            <div role="status" className="flex items-center justify-center py-12">
               <Cloud size={48} className="text-primary animate-pulse" />
+              <span className="sr-only">{t('loading')}</span>
             </div>
           ) : (
-            <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-              <TabsList className="grid grid-cols-2 w-full mb-4 sm:mb-6" style={{ borderRadius: '20px' }}>
-                <TabsTrigger value="login" className="text-sm sm:text-base" style={{ borderRadius: '15px' }}>
-                  {t('signIn')}
-                </TabsTrigger>
-                <TabsTrigger value="signup" className="text-sm sm:text-base" style={{ borderRadius: '15px' }}>
-                  {t('newAccount')}
-                </TabsTrigger>
+            <Tabs defaultValue="login" dir={dir}>
+              <TabsList className="grid grid-cols-2 w-full mb-5 rounded-full">
+                <TabsTrigger value="login" className="rounded-full">{t('signIn')}</TabsTrigger>
+                <TabsTrigger value="signup" className="rounded-full">{t('newAccount')}</TabsTrigger>
               </TabsList>
-              
-              <TabsContent value="login" className="mt-0">
-                <form onSubmit={handleLogin} className="space-y-3 sm:space-y-4">
-                  <div>
-                    <Label htmlFor="login-phone">{t('phone')}</Label>
-                    <div className="relative mt-1">
-                      <Phone className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={18} />
-                      <Input
-                        id="login-phone"
-                        type="tel"
-                        value={loginData.phone}
-                        onChange={(e) => setLoginData({ 
-                          ...loginData, 
-                          phone: formatPhoneForDisplay(e.target.value) 
-                        })}
-                        placeholder="07xxxxxxxxx"
-                        className="pr-10"
-                        style={{ borderRadius: '15px' }}
-                        dir="ltr"
-                      />
-                    </div>
-                    {errors.loginPhone && (
-                      <p className="text-sm text-destructive mt-1">{errors.loginPhone}</p>
-                    )}
-                  </div>
-                  
-                  <div>
-                    <Label htmlFor="login-password">{t('password')}</Label>
-                    <div className="relative mt-1">
-                      <Lock className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={18} />
-                      <Input
-                        id="login-password"
-                        type={showPassword ? 'text' : 'password'}
-                        value={loginData.password}
-                        onChange={(e) => setLoginData({ ...loginData, password: e.target.value })}
-                        placeholder="••••••••"
-                        className="pr-10 pl-10"
-                        style={{ borderRadius: '15px' }}
-                        dir="ltr"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowPassword(!showPassword)}
-                        className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                      >
-                        {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                      </button>
-                    </div>
-                    {errors.loginPassword && (
-                      <p className="text-sm text-destructive mt-1">{errors.loginPassword}</p>
-                    )}
-                  </div>
-                  
-                  <Button 
-                    type="submit" 
-                    className="w-full" 
-                    disabled={isSubmitting}
-                    style={{ borderRadius: '20px' }}
-                  >
-                    {isSubmitting ? t('signingIn') : t('signIn')}
-                  </Button>
-                </form>
-              </TabsContent>
-              
-              <TabsContent value="signup" className="mt-0">
-                <form onSubmit={handleSignup} className="space-y-3 sm:space-y-4">
-                  <div>
-                    <Label htmlFor="signup-name">{t('fullName')}</Label>
-                    <div className="relative mt-1">
-                      <User className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={18} />
-                      <Input
-                        id="signup-name"
-                        type="text"
-                        value={signupData.fullName}
-                        onChange={(e) => setSignupData({ ...signupData, fullName: e.target.value })}
-                        placeholder={t('enterFullName')}
-                        className="pr-10"
-                        style={{ borderRadius: '15px' }}
-                      />
-                    </div>
-                    {errors.signupName && (
-                      <p className="text-sm text-destructive mt-1">{errors.signupName}</p>
-                    )}
-                  </div>
-                  
-                  <div>
-                    <Label htmlFor="signup-phone">{t('phone')}</Label>
-                    <div className="relative mt-1">
-                      <Phone className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={18} />
-                      <Input
-                        id="signup-phone"
-                        type="tel"
-                        value={signupData.phone}
-                        onChange={(e) => setSignupData({ 
-                          ...signupData, 
-                          phone: formatPhoneForDisplay(e.target.value) 
-                        })}
-                        placeholder="07xxxxxxxxx"
-                        className="pr-10"
-                        style={{ borderRadius: '15px' }}
-                        dir="ltr"
-                      />
-                    </div>
-                    {errors.signupPhone && (
-                      <p className="text-sm text-destructive mt-1">{errors.signupPhone}</p>
-                    )}
-                  </div>
-
-                  <div>
-                    <Label htmlFor="signup-confirm-phone">{t('confirmPhoneNumber')}</Label>
-                    <div className="relative mt-1">
-                      <Phone className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={18} />
-                      <Input
-                        id="signup-confirm-phone"
-                        type="tel"
-                        value={signupData.confirmPhone}
-                        onChange={(e) => setSignupData({ 
-                          ...signupData, 
-                          confirmPhone: formatPhoneForDisplay(e.target.value) 
-                        })}
-                        placeholder={t('reenterPhone')}
-                        className="pr-10"
-                        style={{ borderRadius: '15px' }}
-                        dir="ltr"
-                      />
-                    </div>
-                    {errors.signupConfirmPhone && (
-                      <p className="text-sm text-destructive mt-1">{errors.signupConfirmPhone}</p>
-                    )}
-                  </div>
-                  
-                  <div>
-                    <Label htmlFor="signup-password">{t('password')}</Label>
-                    <div className="relative mt-1">
-                      <Lock className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={18} />
-                      <Input
-                        id="signup-password"
-                        type={showPassword ? 'text' : 'password'}
-                        value={signupData.password}
-                        onChange={(e) => setSignupData({ ...signupData, password: e.target.value })}
-                        placeholder={t('minChars')}
-                        className="pr-10 pl-10"
-                        style={{ borderRadius: '15px' }}
-                        dir="ltr"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowPassword(!showPassword)}
-                        className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                      >
-                        {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                      </button>
-                    </div>
-                    {errors.signupPassword && (
-                      <p className="text-sm text-destructive mt-1">{errors.signupPassword}</p>
-                    )}
-                  </div>
-                  
-                  <Button 
-                    type="submit" 
-                    className="w-full" 
-                    disabled={isSubmitting}
-                    style={{ borderRadius: '20px' }}
-                  >
-                    {isSubmitting ? t('creatingAccount') : t('signUp')}
-                  </Button>
-                </form>
-              </TabsContent>
+              <TabsContent value="login"><AuthForm signup={false} /></TabsContent>
+              <TabsContent value="signup"><AuthForm signup /></TabsContent>
             </Tabs>
           )}
         </div>

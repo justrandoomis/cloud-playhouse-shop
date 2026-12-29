@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from './use-toast';
+import type { Tables, TablesInsert } from '@/integrations/supabase/types';
 
 export interface SupportMessage {
   id: string;
@@ -14,7 +15,7 @@ export interface SupportMessage {
   createdAt: Date;
 }
 
-const mapDbMessageToMessage = (dbMessage: any): SupportMessage => ({
+const mapDbMessageToMessage = (dbMessage: Tables<'support_messages'>): SupportMessage => ({
   id: dbMessage.id,
   userId: dbMessage.user_id,
   userName: dbMessage.user_name,
@@ -32,7 +33,7 @@ export const useSupportMessages = (userId?: string, isAdmin = false) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchMessages = useCallback(async () => {
+  const fetchMessages = useCallback(async (signal?: AbortSignal) => {
     // Don't fetch if regular user without userId - prevents loading all messages
     if (!isAdmin && !userId) {
       setMessages([]);
@@ -45,7 +46,8 @@ export const useSupportMessages = (userId?: string, isAdmin = false) => {
       let query = supabase
         .from('support_messages')
         .select('*')
-        .order('created_at', { ascending: true });
+        .order('created_at', { ascending: false });
+      if (signal) query = query.abortSignal(signal);
 
       // CRITICAL: Regular users MUST filter by their own userId
       if (!isAdmin) {
@@ -53,15 +55,16 @@ export const useSupportMessages = (userId?: string, isAdmin = false) => {
       }
 
       const { data, error: fetchError } = await query;
+      if (signal?.aborted) return;
       if (fetchError) throw fetchError;
 
-      setMessages((data || []).map(mapDbMessageToMessage));
+      setMessages((data || []).reverse().map(mapDbMessageToMessage));
       setError(null);
-    } catch (err: any) {
+    } catch (err) {
       console.error('Error fetching support messages:', err);
-      setError(err.message);
+      setError(err instanceof Error ? err.message : String(err));
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) setLoading(false);
     }
   }, [userId, isAdmin]);
 
@@ -76,7 +79,7 @@ export const useSupportMessages = (userId?: string, isAdmin = false) => {
     try {
       const { data: { user } } = await supabase.auth.getUser();
 
-      const insertData: any = {
+      const insertData: TablesInsert<'support_messages'> = {
         message,
         is_from_admin: isAdminSender,
         is_read: false,
@@ -126,14 +129,14 @@ export const useSupportMessages = (userId?: string, isAdmin = false) => {
       }
 
       return { success: true, message: newMessage };
-    } catch (err: any) {
+    } catch (err) {
       console.error('Error sending message:', err);
       toast({ title: 'خطأ', description: 'فشل في إرسال الرسالة', variant: 'destructive' });
-      return { success: false, error: err.message };
+      return { success: false, error: err instanceof Error ? err.message : String(err) };
     }
   };
 
-  const markAsRead = async (messageId: string) => {
+  const markAsRead = useCallback(async (messageId: string) => {
     try {
       const { error: updateError } = await supabase
         .from('support_messages')
@@ -145,13 +148,16 @@ export const useSupportMessages = (userId?: string, isAdmin = false) => {
       setMessages(prev =>
         prev.map(m => (m.id === messageId ? { ...m, isRead: true } : m))
       );
-    } catch (err: any) {
+    } catch (err) {
       console.error('Error marking message as read:', err);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    fetchMessages();
+    const controller = new AbortController();
+    setMessages([]);
+    void fetchMessages(controller.signal);
+    if (!isAdmin && !userId) return;
 
     // Unique channel name per user/admin to avoid conflicts
     const channelName = isAdmin
@@ -160,7 +166,7 @@ export const useSupportMessages = (userId?: string, isAdmin = false) => {
 
     const channel = supabase
       .channel(channelName)
-      .on(
+      .on<Tables<'support_messages'>>(
         'postgres_changes',
         {
           event: 'INSERT',
@@ -180,7 +186,7 @@ export const useSupportMessages = (userId?: string, isAdmin = false) => {
           });
         }
       )
-      .on(
+      .on<Tables<'support_messages'>>(
         'postgres_changes',
         {
           event: 'UPDATE',
@@ -199,7 +205,8 @@ export const useSupportMessages = (userId?: string, isAdmin = false) => {
       .subscribe();
 
     return () => {
-      supabase.removeChannel(channel);
+      controller.abort();
+      void supabase.removeChannel(channel);
     };
   }, [userId, isAdmin, fetchMessages]);
 
@@ -207,7 +214,7 @@ export const useSupportMessages = (userId?: string, isAdmin = false) => {
     messages,
     loading,
     error,
-    refetch: fetchMessages,
+    refetch: () => fetchMessages(),
     sendMessage,
     markAsRead,
     unreadCount: messages.filter(m => !m.isRead && m.isFromAdmin).length,

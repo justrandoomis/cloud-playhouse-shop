@@ -189,7 +189,7 @@ const SpecialOrders = () => {
   return (
     <div>
       {/* Header */}
-      <div className="flex flex-col sm:flex-row gap-4 justify-between items-start sm:items-center mb-6">
+      <div className="admin-heading flex flex-col sm:flex-row gap-4 justify-between items-start sm:items-center mb-6">
         <div className="flex items-center gap-3">
           <div
             className="p-3 bg-primary/10"
@@ -217,7 +217,7 @@ const SpecialOrders = () => {
               طلب خاص جديد
             </Button>
           </DialogTrigger>
-          <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto" style={{ borderRadius: '25px' }}>
+          <DialogContent data-admin-dialog="" dir="rtl" lang="ar" className="max-w-lg max-h-[90vh] overflow-y-auto" style={{ borderRadius: '25px' }}>
             <DialogHeader>
               <DialogTitle>
                 {editingOrder ? `تعديل ${editingOrder.orderNumber}` : 'إنشاء طلب خاص جديد'}
@@ -397,7 +397,7 @@ const SpecialOrders = () => {
         <Input
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="بحث برقم الطلب أو اسم الزبون..."
+          aria-label="بحث برقم الطلب أو اسم الزبون..." placeholder="بحث برقم الطلب أو اسم الزبون..."
           className="pr-10"
           style={{ borderRadius: '15px' }}
         />
@@ -523,7 +523,7 @@ const SpecialOrders = () => {
                           حذف
                         </Button>
                       </AlertDialogTrigger>
-                      <AlertDialogContent style={{ borderRadius: '20px' }}>
+                      <AlertDialogContent data-admin-dialog="" dir="rtl" lang="ar" style={{ borderRadius: '20px' }}>
                         <AlertDialogHeader>
                           <AlertDialogTitle>حذف الطلب الخاص</AlertDialogTitle>
                           <AlertDialogDescription>
@@ -551,7 +551,7 @@ const SpecialOrders = () => {
       </div>
 
       {filteredOrders.length === 0 && (
-        <div className="text-center py-12 text-muted-foreground">
+        <div className="admin-empty text-center py-12 text-muted-foreground">
           <ClipboardList size={48} className="mx-auto mb-4 opacity-50" />
           <p>لا يوجد طلبات خاصة</p>
         </div>

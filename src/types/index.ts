@@ -30,6 +30,9 @@ export interface Product {
   variants?: ProductVariant[];
   dealType?: 'super_deals' | 'choice' | null;
   preorderEnabled?: boolean;
+  videoUrl?: string;
+  isHidden?: boolean;
+  shelfCode?: string;
 }
 
 export type PreorderStatus = 'new' | 'awaiting_stock' | 'available' | 'shipped' | 'completed' | 'cancelled';
@@ -39,7 +42,9 @@ export interface Preorder {
   orderNumber: string;
   userId: string;
   productId: string;
-  productSnapshot: any;
+  productSnapshot: Partial<Pick<Product, 'id' | 'name' | 'image' | 'category'>> & {
+    variant?: Partial<ProductVariant> | null;
+  };
   variantId?: string | null;
   quantity: number;
   unitPrice: number;

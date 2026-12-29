@@ -1,3 +1,4 @@
+import { useLanguage } from '@/context/LanguageContext';
 import { useNavigate } from 'react-router-dom';
 import { LogIn, ShoppingCart } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -17,11 +18,11 @@ interface LoginRequiredAlertProps {
 
 const LoginRequiredAlert = ({ open, onOpenChange, productId }: LoginRequiredAlertProps) => {
   const navigate = useNavigate();
+  const { t } = useLanguage();
 
   const handleLogin = () => {
-    localStorage.setItem('pending_product_id', productId);
     onOpenChange(false);
-    navigate(`/auth?redirect=home&product=${productId}`);
+    navigate(productId ? `/auth?redirect=home&product=${encodeURIComponent(productId)}` : '/auth');
   };
 
   return (
@@ -41,10 +42,10 @@ const LoginRequiredAlert = ({ open, onOpenChange, productId }: LoginRequiredAler
 
           <DialogHeader className="space-y-3">
             <DialogTitle className="text-xl font-bold text-foreground">
-              يجب تسجيل الدخول
+              {t('loginRequired')}
             </DialogTitle>
             <DialogDescription className="text-muted-foreground text-sm leading-relaxed px-2">
-              لإضافة المنتجات إلى سلة التسوق، يرجى تسجيل الدخول أو إنشاء حساب جديد أولاً
+              {t('signInToShop')}
             </DialogDescription>
           </DialogHeader>
 
@@ -54,14 +55,14 @@ const LoginRequiredAlert = ({ open, onOpenChange, productId }: LoginRequiredAler
               className="w-full h-12 rounded-2xl text-base font-semibold gap-2 bg-primary hover:bg-primary/90 text-primary-foreground shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-[1.02] active:scale-[0.98]"
             >
               <LogIn className="w-5 h-5" />
-              تسجيل الدخول
+              {t('signIn')}
             </Button>
             <Button 
               variant="ghost" 
               onClick={() => onOpenChange(false)}
               className="w-full h-10 rounded-2xl text-muted-foreground hover:text-foreground"
             >
-              ليس الآن
+              {t('cancel')}
             </Button>
           </div>
         </div>

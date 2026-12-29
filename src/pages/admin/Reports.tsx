@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useCallback } from 'react';
 import { BarChart3, TrendingUp, TrendingDown, DollarSign, Package, XCircle, RotateCcw, Calendar, Cloud, Truck, Filter, FileText, Pencil, Check, X, Loader2, Megaphone, Plus, Trash2 } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -13,72 +13,6 @@ import OrderExtraCostsDialog from '@/components/admin/OrderExtraCostsDialog';
 import { usePeriodExpenses, CATEGORY_LABELS, type ExpenseCategory } from '@/hooks/usePeriodExpenses';
 import type { OrderExtraCost } from '@/types';
 
-// Planet-styled icon container with ring, glow, crater, and shading
-type PlanetIconProps = {
-  children: React.ReactNode;
-  hue: number; // base hue for the planet
-  size?: number; // outer size in px
-  withRing?: boolean;
-};
-const PlanetIcon = ({ children, hue, size = 56, withRing = true }: PlanetIconProps) => {
-  return (
-    <div
-      className="relative shrink-0"
-      style={{ width: size, height: size }}
-    >
-      {/* Orbiting ring */}
-      {withRing && (
-        <div
-          className="absolute inset-0 pointer-events-none"
-          style={{
-            borderRadius: '50%',
-            transform: 'rotate(-22deg)',
-            border: `2px solid hsl(${hue} 70% 60% / 0.35)`,
-            boxShadow: `0 0 0 1px hsl(${hue} 80% 75% / 0.15) inset`,
-            scale: '1.18 0.45',
-          }}
-        />
-      )}
-      {/* Outer glow */}
-      <div
-        className="absolute inset-0"
-        style={{
-          borderRadius: '50%',
-          boxShadow: `0 0 18px 2px hsl(${hue} 80% 60% / 0.35), 0 0 40px 6px hsl(${hue} 80% 55% / 0.15)`,
-        }}
-      />
-      {/* Planet body */}
-      <div
-        className="absolute inset-0 flex items-center justify-center overflow-hidden"
-        style={{
-          borderRadius: '50%',
-          background: `radial-gradient(circle at 30% 28%, hsl(${hue} 85% 72%) 0%, hsl(${hue} 70% 50%) 45%, hsl(${hue} 75% 28%) 100%)`,
-          boxShadow: `inset -6px -8px 14px hsl(${hue} 70% 18% / 0.55), inset 4px 5px 10px hsl(${hue} 90% 90% / 0.35)`,
-        }}
-      >
-        {/* Surface highlight */}
-        <div
-          className="absolute"
-          style={{
-            top: '14%', left: '20%',
-            width: '32%', height: '22%',
-            borderRadius: '50%',
-            background: 'radial-gradient(ellipse, hsl(0 0% 100% / 0.55) 0%, transparent 70%)',
-            filter: 'blur(2px)',
-          }}
-        />
-        {/* Craters */}
-        <div className="absolute" style={{ top: '55%', left: '22%', width: 8, height: 8, borderRadius: '50%', background: `hsl(${hue} 60% 22% / 0.55)`, boxShadow: `inset 1px 1px 1px hsl(${hue} 30% 10% / 0.6)` }} />
-        <div className="absolute" style={{ top: '30%', right: '18%', width: 5, height: 5, borderRadius: '50%', background: `hsl(${hue} 60% 22% / 0.5)` }} />
-        <div className="absolute" style={{ bottom: '18%', right: '28%', width: 6, height: 6, borderRadius: '50%', background: `hsl(${hue} 60% 22% / 0.45)` }} />
-        {/* Icon on top */}
-        <div className="relative z-10 text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.5)]">
-          {children}
-        </div>
-      </div>
-    </div>
-  );
-};
 import {
   Popover,
   PopoverContent,
@@ -88,6 +22,12 @@ import { useAdminOrders } from '@/hooks/useOrders';
 import { useDeliveryPrices } from '@/hooks/useDeliveryPrices';
 import { format, startOfDay, startOfMonth, startOfYear, isAfter, isBefore, addDays, addMonths, addYears, parseISO } from 'date-fns';
 import { ar } from 'date-fns/locale';
+
+const ReportIcon = ({ children }: { children: React.ReactNode }) => (
+  <div className="grid shrink-0 size-12 place-items-center rounded-2xl bg-primary/10 text-primary" aria-hidden="true">
+    {children}
+  </div>
+);
 
 type PeriodType = 'daily' | 'monthly' | 'yearly' | 'custom';
 
@@ -137,10 +77,10 @@ const EditableNumber = ({ value, onSave, className, prefix }: EditableNumberProp
           className="h-8 px-2 text-sm"
           style={{ borderRadius: '10px' }}
         />
-        <Button size="icon" variant="ghost" className="h-7 w-7 text-success" onClick={save} disabled={saving}>
+        <Button size="icon" variant="ghost" className="h-7 w-7 text-success" aria-label="حفظ التعديل" onClick={save} disabled={saving}>
           {saving ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />}
         </Button>
-        <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive" onClick={cancel} disabled={saving}>
+        <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive" aria-label="إلغاء التعديل" onClick={cancel} disabled={saving}>
           <X size={14} />
         </Button>
       </div>
@@ -195,7 +135,7 @@ const Reports = () => {
     return map;
   }, [deliveryPrices]);
 
-  const calcDeliveryLoss = (ordersList: typeof orders) => {
+  const calcDeliveryLoss = useCallback((ordersList: typeof orders) => {
     let loss = 0;
     for (const o of ordersList) {
       const base = baseDeliveryByProvince.get(o.province);
@@ -204,7 +144,7 @@ const Reports = () => {
       if (diff > 0) loss += diff;
     }
     return loss;
-  };
+  }, [baseDeliveryByProvince]);
 
   const stats = useMemo(() => {
     const now = new Date();
@@ -320,7 +260,7 @@ const Reports = () => {
       profitMargin: revenue > 0 ? ((netProfit / revenue) * 100).toFixed(1) : 0,
       orderBreakdown,
     };
-  }, [orders, expenses, selectedPeriod, customStartDate, customEndDate, baseDeliveryByProvince]);
+  }, [orders, expenses, selectedPeriod, customStartDate, customEndDate, baseDeliveryByProvince, calcDeliveryLoss]);
 
 
   const getHistoricalData = useMemo(() => {
@@ -392,7 +332,7 @@ const Reports = () => {
     }
 
     return data;
-  }, [orders, expenses, selectedPeriod, baseDeliveryByProvince]);
+  }, [orders, expenses, selectedPeriod, calcDeliveryLoss]);
 
   const maxRevenue = Math.max(...getHistoricalData.map(d => d.revenue), 1);
 
@@ -407,18 +347,18 @@ const Reports = () => {
   return (
     <div>
       {/* Header */}
-      <div className="flex items-center gap-3 mb-6">
-        <PlanetIcon hue={260} size={48}>
+      <div className="admin-heading flex items-center gap-3 mb-6">
+        <ReportIcon>
           <BarChart3 size={22} />
-        </PlanetIcon>
+        </ReportIcon>
         <div>
-          <h1 className="text-2xl font-bold text-foreground">🧿 التقارير المالية</h1>
+          <h1 className="text-2xl font-bold text-foreground">التقارير المالية</h1>
           <p className="text-sm text-muted-foreground">تتبع الإيرادات والأرباح</p>
         </div>
       </div>
 
       {/* Main Tabs: Financial Reports / Order Details / Expenses */}
-      <Tabs value={mainTab} onValueChange={(v) => setMainTab(v as 'financial' | 'details' | 'expenses')} className="mb-6">
+      <Tabs dir="rtl" value={mainTab} onValueChange={(v) => setMainTab(v as 'financial' | 'details' | 'expenses')} className="mb-6">
         <TabsList className="grid grid-cols-3 bg-secondary/50 w-full max-w-2xl" style={{ borderRadius: '30px' }}>
           <TabsTrigger value="financial" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground text-xs sm:text-sm" style={{ borderRadius: '25px' }}>
             التقارير المالية
@@ -434,7 +374,7 @@ const Reports = () => {
         <TabsContent value="financial" className="mt-6">
       {/* Period Tabs */}
       <div className="flex flex-wrap items-center gap-4 mb-6">
-        <Tabs value={selectedPeriod} onValueChange={(v) => setSelectedPeriod(v as PeriodType)}>
+        <Tabs dir="rtl" value={selectedPeriod} onValueChange={(v) => setSelectedPeriod(v as PeriodType)}>
           <TabsList 
             className="grid grid-cols-4 bg-secondary/50"
             style={{ borderRadius: '30px' }}
@@ -516,9 +456,9 @@ const Reports = () => {
       >
         <CardContent className="p-4">
           <div className="flex items-center gap-3">
-            <PlanetIcon hue={210} size={44}>
+            <ReportIcon>
               <Calendar size={18} />
-            </PlanetIcon>
+            </ReportIcon>
             <div>
               <p className="text-sm text-muted-foreground">فترة التقرير</p>
               <p className="font-bold text-foreground">{stats.periodLabel}</p>
@@ -533,9 +473,9 @@ const Reports = () => {
         <Card style={{ borderRadius: '25px' }}>
           <CardContent className="p-6">
             <div className="flex items-center gap-4">
-              <PlanetIcon hue={210}>
+              <ReportIcon>
                 <DollarSign size={22} />
-              </PlanetIcon>
+              </ReportIcon>
               <div>
                 <p className="text-sm text-muted-foreground">الإيرادات</p>
                 <p className="text-2xl font-bold text-foreground">{stats.revenue.toLocaleString()} د.ع</p>
@@ -547,9 +487,9 @@ const Reports = () => {
         <Card style={{ borderRadius: '25px' }}>
           <CardContent className="p-6">
             <div className="flex items-center gap-4">
-              <PlanetIcon hue={140}>
+              <ReportIcon>
                 <TrendingUp size={22} />
-              </PlanetIcon>
+              </ReportIcon>
               <div>
                 <p className="text-sm text-muted-foreground">صافي الربح</p>
                 <p className="text-2xl font-bold text-success">{stats.netProfit.toLocaleString()} د.ع</p>
@@ -562,9 +502,9 @@ const Reports = () => {
         <Card style={{ borderRadius: '25px' }}>
           <CardContent className="p-6">
             <div className="flex items-center gap-4">
-              <PlanetIcon hue={280}>
+              <ReportIcon>
                 <Package size={22} />
-              </PlanetIcon>
+              </ReportIcon>
               <div>
                 <p className="text-sm text-muted-foreground">الطلبات</p>
                 <p className="text-2xl font-bold text-foreground">{stats.totalOrders}</p>
@@ -577,12 +517,12 @@ const Reports = () => {
         <Card style={{ borderRadius: '25px' }}>
           <CardContent className="p-6">
             <div className="flex items-center gap-4">
-              <PlanetIcon hue={30}>
+              <ReportIcon>
                 <Truck size={22} />
-              </PlanetIcon>
+              </ReportIcon>
               <div>
                 <p className="text-sm text-muted-foreground">كلفة التوصيل</p>
-                <p className="text-2xl font-bold text-accent">{stats.deliveryCost.toLocaleString()} د.ع</p>
+                <p className="text-2xl font-bold text-primary">{stats.deliveryCost.toLocaleString()} د.ع</p>
               </div>
             </div>
           </CardContent>
@@ -594,12 +534,12 @@ const Reports = () => {
         <Card className="border-warning/20" style={{ borderRadius: '25px' }}>
           <CardContent className="p-6">
             <div className="flex items-center gap-4">
-              <PlanetIcon hue={45}>
+              <ReportIcon>
                 <Truck size={22} />
-              </PlanetIcon>
+              </ReportIcon>
               <div>
                 <p className="text-sm text-muted-foreground">خسارة خصم التوصيل</p>
-                <p className="text-2xl font-bold text-warning">-{stats.deliveryDiscountLoss.toLocaleString()} د.ع</p>
+                <p className="text-2xl font-bold text-warning">{(-stats.deliveryDiscountLoss || 0).toLocaleString()} د.ع</p>
                 <p className="text-xs text-muted-foreground">مخصومة من الأرباح</p>
               </div>
             </div>
@@ -608,12 +548,12 @@ const Reports = () => {
         <Card className="border-warning/30" style={{ borderRadius: '25px' }}>
           <CardContent className="p-6">
             <div className="flex items-center gap-4">
-              <PlanetIcon hue={20}>
+              <ReportIcon>
                 <Megaphone size={22} />
-              </PlanetIcon>
+              </ReportIcon>
               <div>
                 <p className="text-sm text-muted-foreground">تكاليف الترويج/الإضافية</p>
-                <p className="text-2xl font-bold text-warning">-{stats.promotionCostsTotal.toLocaleString()} د.ع</p>
+                <p className="text-2xl font-bold text-warning">{(-stats.promotionCostsTotal || 0).toLocaleString()} د.ع</p>
                 <p className="text-xs text-muted-foreground">
                   طلبات: {stats.extraOrderCostsTotal.toLocaleString()} · عامة: {stats.periodExpensesTotal.toLocaleString()}
                 </p>
@@ -624,9 +564,9 @@ const Reports = () => {
         <Card style={{ borderRadius: '25px' }}>
           <CardContent className="p-6">
             <div className="flex items-center gap-4">
-              <PlanetIcon hue={0}>
+              <ReportIcon>
                 <TrendingDown size={22} />
-              </PlanetIcon>
+              </ReportIcon>
               <div>
                 <p className="text-sm text-muted-foreground">تكلفة المنتجات</p>
                 <p className="text-2xl font-bold text-foreground">{stats.cost.toLocaleString()} د.ع</p>
@@ -637,9 +577,9 @@ const Reports = () => {
         <Card className="border-destructive/20" style={{ borderRadius: '25px' }}>
           <CardContent className="p-6">
             <div className="flex items-center gap-4">
-              <PlanetIcon hue={355}>
+              <ReportIcon>
                 <XCircle size={22} />
-              </PlanetIcon>
+              </ReportIcon>
               <div>
                 <p className="text-sm text-muted-foreground">الطلبات الملغية</p>
                 <p className="text-2xl font-bold text-destructive">{stats.cancelledCount}</p>
@@ -652,9 +592,9 @@ const Reports = () => {
         <Card className="border-warning/20" style={{ borderRadius: '25px' }}>
           <CardContent className="p-6">
             <div className="flex items-center gap-4">
-              <PlanetIcon hue={50}>
+              <ReportIcon>
                 <RotateCcw size={22} />
-              </PlanetIcon>
+              </ReportIcon>
               <div>
                 <p className="text-sm text-muted-foreground">المرتجعات</p>
                 <p className="text-2xl font-bold text-warning">{stats.returnedCount}</p>
@@ -724,7 +664,7 @@ const Reports = () => {
             const pageItems = stats.orderBreakdown.slice(startIdx, startIdx + PAGE_SIZE);
 
             const handleSave = async (orderId: string, field: 'totalPrice' | 'deliveryPrice' | 'totalCost', value: number) => {
-              const ok = await updateOrderDetails(orderId, { [field]: value } as any);
+              const ok = await updateOrderDetails(orderId, { [field]: value });
               if (ok) toast({ title: 'تم الحفظ', description: 'تم تحديث القيمة بنجاح' });
               return ok;
             };
@@ -732,9 +672,9 @@ const Reports = () => {
             return (
               <div className="px-2 sm:px-3 md:px-4">
                 <div className="flex items-center gap-3 mb-4">
-                  <PlanetIcon hue={195} size={44}>
+                  <ReportIcon>
                     <FileText size={18} />
-                  </PlanetIcon>
+                  </ReportIcon>
                   <div>
                     <p className="font-bold text-foreground">تفاصيل الطلبات (داخلي)</p>
                     <p className="text-xs text-muted-foreground">
@@ -779,7 +719,7 @@ const Reports = () => {
                                   onSave={(v) => handleSave(o.id, 'totalPrice', v)}
                                 />
                               </TableCell>
-                              <TableCell className="text-accent">
+                              <TableCell className="text-primary">
                                 <EditableNumber
                                   value={o.deliveryPrice}
                                   onSave={(v) => handleSave(o.id, 'deliveryPrice', v)}
@@ -814,10 +754,10 @@ const Reports = () => {
                           <TableRow className="bg-primary/5 font-bold border-t-2 border-primary/20">
                             <TableCell colSpan={3} className="text-right">إجمالي الفترة</TableCell>
                             <TableCell>{stats.orderBreakdown.reduce((s, o) => s + o.totalPrice, 0).toLocaleString()}</TableCell>
-                            <TableCell className="text-accent">{stats.deliveryCost.toLocaleString()}</TableCell>
-                            <TableCell className="text-warning">-{stats.deliveryDiscountLoss.toLocaleString()}</TableCell>
+                            <TableCell className="text-primary">{stats.deliveryCost.toLocaleString()}</TableCell>
+                            <TableCell className="text-warning">{(-stats.deliveryDiscountLoss || 0).toLocaleString()}</TableCell>
                             <TableCell className="text-destructive">{stats.cost.toLocaleString()}</TableCell>
-                            <TableCell className="text-warning">-{stats.extraOrderCostsTotal.toLocaleString()}</TableCell>
+                            <TableCell className="text-warning">{(-stats.extraOrderCostsTotal || 0).toLocaleString()}</TableCell>
                             <TableCell className="text-success">{stats.netProfit.toLocaleString()}</TableCell>
                           </TableRow>
                         </TableBody>
@@ -860,13 +800,13 @@ const Reports = () => {
         <TabsContent value="expenses" className="mt-6">
           <div className="flex items-center justify-between mb-4 flex-wrap gap-3">
             <div className="flex items-center gap-3">
-              <PlanetIcon hue={20} size={44}>
+              <ReportIcon>
                 <Megaphone size={18} />
-              </PlanetIcon>
+              </ReportIcon>
               <div>
                 <p className="font-bold text-foreground">المصاريف العامة للفترة</p>
                 <p className="text-xs text-muted-foreground">
-                  {stats.periodExpensesList.length} مصروف · المجموع: -{stats.periodExpensesTotal.toLocaleString()} د.ع
+                  {stats.periodExpensesList.length} مصروف · المجموع: {(-stats.periodExpensesTotal || 0).toLocaleString()} د.ع
                 </p>
               </div>
             </div>
@@ -895,7 +835,7 @@ const Reports = () => {
                       <TableCell className="text-xs whitespace-nowrap">{e.expenseDate}</TableCell>
                       <TableCell className="text-xs">{CATEGORY_LABELS[e.category]}</TableCell>
                       <TableCell className="text-xs">{e.description || '-'}</TableCell>
-                      <TableCell className="text-warning font-semibold">-{e.amount.toLocaleString()}</TableCell>
+                      <TableCell className="text-warning font-semibold">{(-e.amount || 0).toLocaleString()}</TableCell>
                       <TableCell>
                         <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => deleteExpense(e.id)}>
                           <Trash2 size={14} />
@@ -905,7 +845,7 @@ const Reports = () => {
                   ))}
                   <TableRow className="bg-primary/5 font-bold border-t-2 border-primary/20">
                     <TableCell colSpan={3} className="text-right">الإجمالي</TableCell>
-                    <TableCell className="text-warning">-{stats.periodExpensesTotal.toLocaleString()}</TableCell>
+                    <TableCell className="text-warning">{(-stats.periodExpensesTotal || 0).toLocaleString()}</TableCell>
                     <TableCell></TableCell>
                   </TableRow>
                 </TableBody>
@@ -931,7 +871,7 @@ const Reports = () => {
 
       {/* Add general expense dialog */}
       <Dialog open={expenseDialogOpen} onOpenChange={setExpenseDialogOpen}>
-        <DialogContent className="max-w-md" style={{ borderRadius: '24px' }}>
+        <DialogContent data-admin-dialog="" dir="rtl" lang="ar" className="max-w-md" style={{ borderRadius: '24px' }}>
           <DialogHeader>
             <DialogTitle>إضافة مصروف عام</DialogTitle>
           </DialogHeader>

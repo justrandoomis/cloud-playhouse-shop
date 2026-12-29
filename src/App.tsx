@@ -1,23 +1,25 @@
-import { lazy, Suspense, useEffect } from "react";
+import { Component, lazy, Suspense, useLayoutEffect, useRef, type ReactNode } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
-import { StoreProvider } from "@/context/StoreContext";
-import { LanguageProvider } from "@/context/LanguageContext";
-import { FavoritesProvider } from "@/context/FavoritesContext";
-import { PromotionsProvider } from "@/context/PromotionsContext";
-import { AuthProvider } from "@/hooks/useAuth";
-import { MusicProvider } from "@/hooks/useMusic";
-import { ThemeProvider } from "@/hooks/useTheme";
-import ProtectedRoute from "@/components/ProtectedRoute";
+import { BrowserRouter, Routes, Route, useLocation, useNavigationType } from "react-router-dom";
+import { StoreProvider } from "@/context/StoreProvider";
+import { LanguageProvider } from "@/context/LanguageProvider";
+import { useLanguage } from "@/context/LanguageContext";
+import { FavoritesProvider } from "@/context/FavoritesProvider";
+import { PromotionsProvider } from "@/context/PromotionsProvider";
+import { AuthProvider } from "@/context/AuthProvider";
+import { MusicProvider } from "@/context/MusicProvider";
+import { ThemeProvider } from "@/context/ThemeProvider";
 import BottomNav from "@/components/BottomNav";
 
 // Critical pages - loaded immediately
 import Index from "./pages/Index";
 
 // Lazy loaded pages - loaded on demand
+const ProtectedRoute = lazy(() => import("@/components/ProtectedRoute"));
+const Help = lazy(() => import("./pages/Help"));
 const Cart = lazy(() => import("./pages/Cart"));
 const Profile = lazy(() => import("./pages/Profile"));
 const Favorites = lazy(() => import("./pages/Favorites"));
@@ -45,15 +47,48 @@ const Promotions = lazy(() => import("./pages/admin/Promotions"));
 
 const queryClient = new QueryClient();
 
+function ScrollOnNavigation() {
+  const { pathname } = useLocation();
+  const navigation = useNavigationType();
+  const previous = useRef(pathname);
+  useLayoutEffect(() => {
+    if (previous.current !== pathname && navigation !== 'POP') {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+    previous.current = pathname;
+  }, [pathname, navigation]);
+  return null;
+}
+
+function RetryPage() {
+  const { t } = useLanguage();
+  return (
+    <main className="grid min-h-screen place-content-center gap-4 p-6 text-center">
+      <p role="alert">{t('reloadPage')}</p>
+      <button className="rounded-xl bg-primary p-3 font-bold text-primary-foreground" onClick={() => window.location.reload()}>{t('retry')}</button>
+      <a href="/" className="text-primary underline">{t('backToHome')}</a>
+    </main>
+  );
+}
+
+class PageBoundary extends Component<{ children: ReactNode }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  render() { return this.state.failed ? <RetryPage /> : this.props.children; }
+}
+
 // Loading fallback component
-const PageLoader = () => (
+const PageLoader = () => {
+  const { t } = useLanguage();
+  return (
   <div className="min-h-screen flex items-center justify-center bg-background">
     <div className="flex flex-col items-center gap-4">
       <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin" />
-      <p className="text-muted-foreground text-sm">جاري التحميل...</p>
+      <p className="text-muted-foreground text-sm">{t('loading')}</p>
     </div>
   </div>
 );
+};
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
@@ -67,8 +102,10 @@ const App = () => (
               <TooltipProvider>
                 <Toaster />
                 <Sonner />
+                <PageBoundary>
                 <BrowserRouter>
                   <Suspense fallback={<PageLoader />}>
+                    <ScrollOnNavigation />
                     <Routes>
                       <Route path="/" element={<Index />} />
                       <Route path="/cart" element={<Cart />} />
@@ -76,6 +113,7 @@ const App = () => (
                       <Route path="/reels" element={<Reels />} />
                       <Route path="/global-chat" element={<SupportPage />} />
                       <Route path="/special-order" element={<SpecialOrderPage />} />
+                      <Route path="/help" element={<Help />} />
                       <Route path="/auth" element={<Auth />} />
                       <Route path="/profile" element={
                         <ProtectedRoute>
@@ -107,6 +145,7 @@ const App = () => (
                     <BottomNav />
                   </Suspense>
                 </BrowserRouter>
+                </PageBoundary>
               </TooltipProvider>
             </StoreProvider>
             </PromotionsProvider>

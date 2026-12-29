@@ -1,4 +1,7 @@
-/* Tajawal font is now inlined in index.html for faster loading */
+@import '@fontsource/tajawal/400.css';
+@import '@fontsource/tajawal/500.css';
+@import '@fontsource/tajawal/700.css';
+@import '@fontsource/tajawal/800.css';
 
 @tailwind base;
 @tailwind components;
@@ -15,29 +18,29 @@
     --popover: 200 30% 100%;
     --popover-foreground: 210 50% 20%;
 
-    --primary: 200 85% 55%;
+    --primary: 199 90% 31%;
     --primary-foreground: 0 0% 100%;
 
     --secondary: 200 40% 94%;
     --secondary-foreground: 210 50% 25%;
 
     --muted: 200 25% 92%;
-    --muted-foreground: 210 20% 50%;
+    --muted-foreground: 218 24% 36%;
 
-    --accent: 200 70% 60%;
+    --accent: 199 89% 31%;
     --accent-foreground: 0 0% 100%;
 
-    --destructive: 0 84% 60%;
+    --destructive: 348 76% 40%;
     --destructive-foreground: 0 0% 100%;
 
-    --success: 142 70% 45%;
+    --success: 154 74% 26%;
     --success-foreground: 0 0% 100%;
 
     --warning: 38 92% 50%;
-    --warning-foreground: 0 0% 100%;
+    --warning-foreground: 24 90% 10%;
 
     --border: 200 30% 88%;
-    --input: 200 30% 88%;
+    --input: 212 24% 66%;
     --ring: 200 85% 55%;
 
     --radius: 1rem;
@@ -60,32 +63,34 @@
   }
 
   .dark {
-    --background: 210 50% 10%;
+    --background: 228 45% 10%;
     --foreground: 200 30% 95%;
 
-    --card: 210 45% 15%;
+    --card: 226 39% 16%;
     --card-foreground: 200 30% 95%;
 
     --popover: 210 45% 15%;
     --popover-foreground: 200 30% 95%;
 
-    --primary: 200 80% 50%;
-    --primary-foreground: 0 0% 100%;
+    --primary: 190 88% 75%;
+    --primary-foreground: 225 51% 12%;
 
-    --secondary: 210 40% 20%;
+    --secondary: 226 33% 22%;
     --secondary-foreground: 200 30% 90%;
 
     --muted: 210 35% 25%;
-    --muted-foreground: 200 20% 60%;
+    --muted-foreground: 222 30% 77%;
 
-    --accent: 200 65% 45%;
-    --accent-foreground: 0 0% 100%;
+    --accent: 196 82% 79%;
+    --accent-foreground: 226 51% 13%;
 
-    --destructive: 0 70% 50%;
-    --destructive-foreground: 0 0% 100%;
+    --destructive: 349 99% 78%;
+    --destructive-foreground: 335 70% 14%;
+    --success: 155 69% 69%;
+    --success-foreground: 163 80% 10%;
 
-    --border: 210 40% 25%;
-    --input: 210 40% 25%;
+    --border: 226 24% 27%;
+    --input: 222 24% 39%;
     --ring: 200 80% 50%;
 
     --cloud-light: 210 40% 20%;
@@ -113,7 +118,32 @@
 
   body {
     @apply bg-background text-foreground font-tajawal;
-    direction: rtl;
+    direction: inherit;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1, h2, h3, h4 {
+    text-wrap: pretty;
+    overflow-wrap: anywhere;
+  }
+
+  :lang(ar), :lang(ku) {
+    letter-spacing: normal;
+  }
+
+  button, input, a, select, textarea {
+    scroll-margin-block: 8.5rem 6rem;
+  }
+
+  button, a {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+
+  .dark {
+    color-scheme: dark;
   }
 }
 
@@ -280,15 +310,40 @@
   animation: scaleIn 0.3s ease-out;
 }
 
-/* CLS Prevention - Reserve space for dynamic content */
-.product-grid-item {
-  contain: layout style;
-  content-visibility: auto;
+/* The sky stays still while the store scrolls above it. */
+.shop-sky {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  contain: strict;
+  background:
+    radial-gradient(ellipse at 10% 25%, #fff9 0%, transparent 48%),
+    linear-gradient(155deg, #d6f2fc, #eaf7ff 55%, #f7f4ff);
 }
 
-/* Prevent font swap layout shift */
-html {
-  font-size-adjust: 0.5;
+.dark .shop-sky {
+  color: #d5e7ff8f;
+  background:
+    radial-gradient(ellipse at 85% 25%, #28376d47, transparent 65%),
+    linear-gradient(180deg, #090f20, #151932 80%, #1a1c39);
+}
+
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]), textarea {
+    font-size: 1rem;
+  }
+}
+
+@media (max-width: 359px) {
+  .shop-header img { width: 58px; }
+}
+
+@media (min-width: 1024px) {
+  .shop-header { min-height: 78px; }
+}
+
+@media (max-width: 639px) {
+  .banner-loading { height: calc((100vw - 32px) / 2.65 + 84px); }
 }
 
 /* Image placeholder to prevent CLS */
@@ -331,9 +386,42 @@ img {
   transform: scale(1);
 }
 
-/* Bottom nav safe spacing for mobile */
-@media (max-width: 767px) {
-  main {
-    padding-bottom: 80px !important;
+@layer components {
+  .shop-badge {
+    @apply absolute top-0 end-0 grid h-4 min-w-4 place-items-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground;
+  }
+}
+
+:focus-visible {
+  outline: 2px solid hsl(var(--primary));
+  outline-offset: 2px;
+}
+
+.category-strip {
+  scrollbar-width: thin;
+  scrollbar-color: hsl(var(--border)) transparent;
+}
+
+.category-strip :focus-visible { outline-offset: -4px; }
+
+#catalog { scroll-margin-top: 8rem; }
+
+@media (min-width: 1024px) {
+  #root:has(.shop-header) .shop-bottom-nav { display: none; }
+  #catalog { scroll-margin-top: 5.5rem; }
+}
+
+@media (max-width: 1023px) {
+  #root:has(.shop-bottom-nav) main {
+    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

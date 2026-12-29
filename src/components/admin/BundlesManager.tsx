@@ -53,7 +53,7 @@ const BundleFormDialog = ({ open, onClose, products, onSave, initial }: {
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto" style={{ borderRadius: 25 }}>
+      <DialogContent data-admin-dialog="" dir="rtl" lang="ar" className="max-w-lg max-h-[90vh] overflow-y-auto" style={{ borderRadius: 25 }}>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Package2 size={20} className="text-primary" />
@@ -143,7 +143,7 @@ const BundlesManager = ({ open, onOpenChange, products }: Props) => {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto" style={{ borderRadius: 25 }}>
+      <DialogContent data-admin-dialog="" dir="rtl" lang="ar" className="max-w-2xl max-h-[90vh] overflow-y-auto" style={{ borderRadius: 25 }}>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Package2 size={20} className="text-primary" />

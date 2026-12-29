@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { cn } from '@/lib/utils';
-import { getOptimizedImageUrl, PRODUCT_IMAGE_SIZES } from '@/lib/imageOptimization';
+import { getOptimizedImageUrl, imageFallback, PRODUCT_IMAGE_SIZES } from '@/lib/imageOptimization';
 
 interface ProductDetailImageProps {
   src: string;
@@ -24,13 +24,9 @@ const ProductDetailImage = ({
   onClick,
   className,
 }: ProductDetailImageProps) => {
-  const [isLoaded, setIsLoaded] = useState(false);
-  const [currentSrc, setCurrentSrc] = useState(src);
-
-  useEffect(() => {
-    setIsLoaded(false);
-    setCurrentSrc(src);
-  }, [src]);
+  const [loadedSrc, setLoadedSrc] = useState('');
+  const currentSrc = src;
+  const isLoaded = loadedSrc === src;
 
   const isVideo = isVideoUrl(currentSrc);
 
@@ -38,12 +34,6 @@ const ProductDetailImage = ({
     ? getOptimizedImageUrl(currentSrc, PRODUCT_IMAGE_SIZES.detail)
     : getOptimizedImageUrl(currentSrc, PRODUCT_IMAGE_SIZES.thumbnail));
 
-  const handleError = () => {
-    if (currentSrc !== src) {
-      setCurrentSrc(src);
-    }
-    setIsLoaded(true);
-  };
 
   return (
     <div
@@ -82,8 +72,8 @@ const ProductDetailImage = ({
           playsInline
           autoPlay={isMain}
           loop
-          onLoadedData={() => setIsLoaded(true)}
-          onError={handleError}
+          onLoadedData={() => setLoadedSrc(src)}
+          onError={() => setLoadedSrc(src)}
           className={cn(
             'w-full h-full transition-all duration-700',
             isMain ? 'object-contain p-2' : 'object-cover',
@@ -94,12 +84,13 @@ const ProductDetailImage = ({
         />
       ) : (
         <img
+          key={optimizedSrc}
           src={optimizedSrc}
           alt={alt}
-          loading="lazy"
+          loading={isMain ? "eager" : "lazy"}
           decoding="async"
-          onLoad={() => setIsLoaded(true)}
-          onError={handleError}
+          onLoad={() => setLoadedSrc(src)}
+          onError={event => imageFallback(event.currentTarget, src)}
           className={cn(
             'w-full h-full transition-all duration-700',
             isMain ? 'object-contain p-2' : 'object-contain p-1',

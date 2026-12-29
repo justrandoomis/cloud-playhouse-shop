@@ -89,7 +89,7 @@ export const useManualInvoices = () => {
           customer_name: invoice.customerName,
           customer_phone: invoice.customerPhone || null,
           customer_address: invoice.customerAddress || null,
-          items: invoice.items as any,
+          items: invoice.items.map(item => ({ ...item })),
           subtotal: invoice.subtotal,
           discount: invoice.discount,
           total: invoice.total,

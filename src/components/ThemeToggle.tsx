@@ -2,7 +2,10 @@ import { Moon, Sun } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useTheme } from '@/hooks/useTheme';
 
+import { useLanguage } from '@/context/LanguageContext';
+
 const ThemeToggle = () => {
+  const { t } = useLanguage();
   const { theme, toggleTheme } = useTheme();
 
   return (
@@ -12,7 +15,7 @@ const ThemeToggle = () => {
       onClick={toggleTheme}
       className="relative"
       style={{ borderRadius: '50%' }}
-      aria-label={theme === 'dark' ? 'تفعيل الوضع النهاري' : 'تفعيل الوضع الليلي'}
+      aria-label={t(theme === 'dark' ? 'lightMode' : 'darkMode')}
     >
       <Sun 
         size={18} 

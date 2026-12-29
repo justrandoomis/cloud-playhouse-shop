@@ -34,9 +34,9 @@ export const useRegisteredUsers = () => {
         createdAt: new Date(u.created_at),
       })));
       setError(null);
-    } catch (err: any) {
+    } catch (err) {
       console.error('Error fetching registered users:', err);
-      setError(err.message);
+      setError(err instanceof Error ? err.message : 'تعذر تحميل حسابات المستخدمين');
     } finally {
       setLoading(false);
     }

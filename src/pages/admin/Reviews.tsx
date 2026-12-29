@@ -13,7 +13,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { useAdminReviews } from '@/hooks/useReviews';
+import { useAdminReviews, type ProductReview } from '@/hooks/useReviews';
 
 const statusConfig = {
   pending: { label: 'بانتظار المراجعة', color: 'bg-warning/15 text-warning border-warning/30' },
@@ -24,7 +24,7 @@ const statusConfig = {
 const Reviews = () => {
   const { reviews, loading, rewards, updateReviewStatus, updateReward, deleteReview } = useAdminReviews();
   const [activeTab, setActiveTab] = useState('pending');
-  const [previewReview, setPreviewReview] = useState<any>(null);
+  const [previewReview, setPreviewReview] = useState<ProductReview | null>(null);
   const [adminNote, setAdminNote] = useState('');
   const [showRewards, setShowRewards] = useState(false);
 
@@ -36,13 +36,13 @@ const Reviews = () => {
   const pendingCount = reviews.filter(r => r.status === 'pending').length;
 
   const handleApprove = async (id: string) => {
-    await updateReviewStatus(id, 'approved', adminNote || undefined);
+    if (!await updateReviewStatus(id, 'approved', adminNote || undefined)) return;
     setPreviewReview(null);
     setAdminNote('');
   };
 
   const handleReject = async (id: string) => {
-    await updateReviewStatus(id, 'rejected', adminNote || undefined);
+    if (!await updateReviewStatus(id, 'rejected', adminNote || undefined)) return;
     setPreviewReview(null);
     setAdminNote('');
   };
@@ -50,7 +50,7 @@ const Reviews = () => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between flex-wrap gap-3">
+      <div className="admin-heading flex items-center justify-between flex-wrap gap-3">
         <div className="flex items-center gap-3">
           <Star className="text-warning fill-warning" size={24} />
           <div>
@@ -71,7 +71,7 @@ const Reviews = () => {
       </div>
 
       {/* Tabs */}
-      <Tabs value={activeTab} onValueChange={setActiveTab}>
+      <Tabs dir="rtl" value={activeTab} onValueChange={setActiveTab}>
         <TabsList className="w-full grid grid-cols-4 rounded-xl">
           <TabsTrigger value="pending" className="rounded-lg gap-1 text-xs sm:text-sm">
             بانتظار {pendingCount > 0 && <Badge variant="destructive" className="h-5 w-5 p-0 text-[10px] justify-center rounded-full">{pendingCount}</Badge>}
@@ -87,7 +87,7 @@ const Reviews = () => {
               <Loader2 className="animate-spin text-primary" size={32} />
             </div>
           ) : filteredReviews.length === 0 ? (
-            <div className="text-center py-12 text-muted-foreground">
+            <div className="admin-empty text-center py-12 text-muted-foreground">
               <Star size={48} className="mx-auto mb-3 opacity-30" />
               <p>لا توجد تقييمات في هذا القسم</p>
             </div>
@@ -174,7 +174,7 @@ const Reviews = () => {
 
       {/* Preview Dialog */}
       <Dialog open={!!previewReview} onOpenChange={() => setPreviewReview(null)}>
-        <DialogContent className="max-w-lg rounded-3xl max-h-[80vh] overflow-y-auto">
+        <DialogContent data-admin-dialog="" dir="rtl" lang="ar" className="max-w-lg rounded-3xl max-h-[80vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>تفاصيل التقييم</DialogTitle>
           </DialogHeader>
@@ -227,7 +227,7 @@ const Reviews = () => {
 
       {/* Rewards Settings Dialog */}
       <Dialog open={showRewards} onOpenChange={setShowRewards}>
-        <DialogContent className="max-w-md rounded-3xl">
+        <DialogContent data-admin-dialog="" dir="rtl" lang="ar" className="max-w-md rounded-3xl">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Gift size={20} className="text-warning" />
@@ -280,7 +280,7 @@ const Reviews = () => {
                     <Label className="text-xs">الوصف (عربي)</Label>
                     <Input
                       value={reward.description_ar || ''}
-                      onChange={(e) => updateReward(reward.id, { description_ar: e.target.value } as any)}
+                      onChange={(e) => updateReward(reward.id, { description_ar: e.target.value })}
                       className="mt-1 rounded-lg"
                     />
                   </div>

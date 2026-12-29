@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Plus, Pencil, Trash2, Cloud, GripVertical, ArrowUp, ArrowDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -40,7 +40,7 @@ const Categories = () => {
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
   const [formData, setFormData] = useState({ name: '', icon: '' });
 
-  const fetchCategories = async () => {
+  const fetchCategories = useCallback(async () => {
     const { data, error } = await supabase
       .from('categories')
       .select('*')
@@ -52,11 +52,11 @@ const Categories = () => {
       setCategories(data || []);
     }
     setIsLoading(false);
-  };
+  }, [toast]);
 
   useEffect(() => {
-    fetchCategories();
-  }, []);
+    void fetchCategories();
+  }, [fetchCategories]);
 
   const handleSubmit = async () => {
     if (!formData.name.trim()) {
@@ -156,7 +156,7 @@ const Categories = () => {
   return (
     <div>
       {/* Header */}
-      <div className="flex flex-col sm:flex-row gap-4 justify-between items-start sm:items-center mb-6">
+      <div className="admin-heading flex flex-col sm:flex-row gap-4 justify-between items-start sm:items-center mb-6">
         <div className="flex items-center gap-3">
           <div 
             className="p-3 bg-primary/10"
@@ -177,7 +177,7 @@ const Categories = () => {
               إضافة قسم
             </Button>
           </DialogTrigger>
-          <DialogContent style={{ borderRadius: '25px' }}>
+          <DialogContent data-admin-dialog="" dir="rtl" lang="ar" style={{ borderRadius: '25px' }}>
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
                 <Cloud size={20} className="text-primary fill-primary/20" />
@@ -277,7 +277,7 @@ const Categories = () => {
                       <Trash2 size={14} />
                     </Button>
                   </AlertDialogTrigger>
-                  <AlertDialogContent style={{ borderRadius: '25px' }}>
+                  <AlertDialogContent data-admin-dialog="" dir="rtl" lang="ar" style={{ borderRadius: '25px' }}>
                     <AlertDialogHeader>
                       <AlertDialogTitle>حذف القسم</AlertDialogTitle>
                       <AlertDialogDescription>
@@ -303,7 +303,7 @@ const Categories = () => {
       </div>
 
       {categories.length === 0 && (
-        <div className="text-center py-12">
+        <div className="admin-empty text-center py-12">
           <Cloud size={64} className="text-muted-foreground mx-auto mb-4 opacity-50" />
           <p className="text-muted-foreground">لا توجد أقسام</p>
         </div>

@@ -199,7 +199,7 @@ const Invoices = () => {
   return (
     <div>
       {/* Header */}
-      <div className="flex flex-col sm:flex-row gap-4 justify-between items-start sm:items-center mb-6">
+      <div className="admin-heading flex flex-col sm:flex-row gap-4 justify-between items-start sm:items-center mb-6">
         <div className="flex items-center gap-3">
           <div
             className="p-3 bg-primary/10"
@@ -227,7 +227,7 @@ const Invoices = () => {
               إنشاء فاتورة
             </Button>
           </DialogTrigger>
-          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto" style={{ borderRadius: '25px' }}>
+          <DialogContent data-admin-dialog="" dir="rtl" lang="ar" className="max-w-2xl max-h-[90vh] overflow-y-auto" style={{ borderRadius: '25px' }}>
             <DialogHeader>
               <DialogTitle>إنشاء فاتورة جديدة</DialogTitle>
             </DialogHeader>
@@ -462,7 +462,7 @@ const Invoices = () => {
         <Input
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="بحث برقم الفاتورة أو اسم الزبون..."
+          aria-label="بحث برقم الفاتورة أو اسم الزبون..." placeholder="بحث برقم الفاتورة أو اسم الزبون..."
           className="pr-10"
           style={{ borderRadius: '15px' }}
         />
@@ -518,7 +518,7 @@ const Invoices = () => {
                       <Trash2 size={14} />
                     </Button>
                   </AlertDialogTrigger>
-                  <AlertDialogContent style={{ borderRadius: '20px' }}>
+                  <AlertDialogContent data-admin-dialog="" dir="rtl" lang="ar" style={{ borderRadius: '20px' }}>
                     <AlertDialogHeader>
                       <AlertDialogTitle>حذف الفاتورة</AlertDialogTitle>
                       <AlertDialogDescription>
@@ -544,7 +544,7 @@ const Invoices = () => {
       </div>
 
       {filteredInvoices.length === 0 && (
-        <div className="text-center py-12 text-muted-foreground">
+        <div className="admin-empty text-center py-12 text-muted-foreground">
           <FileText size={48} className="mx-auto mb-4 opacity-50" />
           <p>لا يوجد فواتير</p>
         </div>
@@ -552,7 +552,7 @@ const Invoices = () => {
 
       {/* Invoice Detail Dialog */}
       <Dialog open={!!selectedInvoice} onOpenChange={() => setSelectedInvoice(null)}>
-        <DialogContent className="max-w-lg" style={{ borderRadius: '25px' }}>
+        <DialogContent data-admin-dialog="" dir="rtl" lang="ar" className="max-w-lg" style={{ borderRadius: '25px' }}>
           <DialogHeader>
             <DialogTitle>فاتورة {selectedInvoice?.invoiceNumber}</DialogTitle>
           </DialogHeader>
@@ -565,7 +565,7 @@ const Invoices = () => {
                 <p><strong>التاريخ:</strong> {format(selectedInvoice.createdAt, 'dd MMMM yyyy HH:mm', { locale: ar })}</p>
               </div>
 
-              <div className="border rounded-lg overflow-hidden">
+              <div role="region" aria-label="بنود الفاتورة" tabIndex={0} className="border rounded-lg overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead className="bg-muted">
                     <tr>

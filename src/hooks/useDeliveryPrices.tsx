@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { deliveryFee } from '../../supabase/functions/_shared/checkout';
 import { useToast } from './use-toast';
 
 export interface DeliveryTier {
@@ -27,7 +28,7 @@ export const useDeliveryPrices = () => {
       setLoading(true);
       const [pricesResult, tiersResult] = await Promise.all([
         supabase.from('delivery_prices').select('*').order('province'),
-        supabase.from('delivery_tiers' as any).select('*').order('min_order_value', { ascending: true }),
+        supabase.from('delivery_tiers').select('*').order('min_order_value', { ascending: true }),
       ]);
 
       if (pricesResult.error) throw pricesResult.error;
@@ -37,19 +38,19 @@ export const useDeliveryPrices = () => {
         id: d.id,
         province: d.province,
         price: Number(d.price),
-        isException: (d as any).is_exception || false,
+        isException: d.is_exception || false,
       })) || []);
 
-      setDeliveryTiers((tiersResult.data || []).map((t: any) => ({
+      setDeliveryTiers((tiersResult.data || []).map((t) => ({
         id: t.id,
         minOrderValue: Number(t.min_order_value),
         deliveryPrice: Number(t.delivery_price),
       })));
 
       setError(null);
-    } catch (err: any) {
+    } catch (err) {
       console.error('Error fetching delivery data:', err);
-      setError(err.message);
+      setError((err instanceof Error ? err.message : String(err)));
     } finally {
       setLoading(false);
     }
@@ -83,10 +84,10 @@ export const useDeliveryPrices = () => {
         }]);
       }
       return { success: true };
-    } catch (err: any) {
+    } catch (err) {
       console.error('Error updating delivery price:', err);
       toast({ title: 'خطأ', description: 'فشل في تحديث سعر التوصيل', variant: 'destructive' });
-      return { success: false, error: err.message };
+      return { success: false, error: (err instanceof Error ? err.message : String(err)) };
     }
   };
 
@@ -97,7 +98,7 @@ export const useDeliveryPrices = () => {
       if (existing) {
         const { error: updateError } = await supabase
           .from('delivery_prices')
-          .update({ price, is_exception: isException } as any)
+          .update({ price, is_exception: isException })
           .eq('id', existing.id);
         if (updateError) throw updateError;
         setDeliveryPrices(prev => prev.map(d => 
@@ -106,7 +107,7 @@ export const useDeliveryPrices = () => {
       } else {
         const { data, error: insertError } = await supabase
           .from('delivery_prices')
-          .insert({ province, price, is_exception: isException } as any)
+          .insert({ province, price, is_exception: isException })
           .select()
           .single();
         if (insertError) throw insertError;
@@ -118,10 +119,10 @@ export const useDeliveryPrices = () => {
         }]);
       }
       return { success: true };
-    } catch (err: any) {
+    } catch (err) {
       console.error('Error setting province exception:', err);
       toast({ title: 'خطأ', description: 'فشل في تحديث استثناء المحافظة', variant: 'destructive' });
-      return { success: false, error: err.message };
+      return { success: false, error: (err instanceof Error ? err.message : String(err)) };
     }
   };
 
@@ -131,7 +132,7 @@ export const useDeliveryPrices = () => {
       if (existing) {
         const { error: updateError } = await supabase
           .from('delivery_prices')
-          .update({ is_exception: false } as any)
+          .update({ is_exception: false })
           .eq('id', existing.id);
         if (updateError) throw updateError;
         setDeliveryPrices(prev => prev.map(d => 
@@ -139,8 +140,8 @@ export const useDeliveryPrices = () => {
         ));
       }
       return { success: true };
-    } catch (err: any) {
-      return { success: false, error: err.message };
+    } catch (err) {
+      return { success: false, error: (err instanceof Error ? err.message : String(err)) };
     }
   };
 
@@ -148,17 +149,17 @@ export const useDeliveryPrices = () => {
   const addDeliveryTier = async (minOrderValue: number, deliveryPrice: number) => {
     try {
       const { data, error: insertError } = await supabase
-        .from('delivery_tiers' as any)
-        .insert({ min_order_value: minOrderValue, delivery_price: deliveryPrice } as any)
+        .from('delivery_tiers')
+        .insert({ min_order_value: minOrderValue, delivery_price: deliveryPrice })
         .select()
         .single();
       if (insertError) throw insertError;
-      const newTier = { id: (data as any).id, minOrderValue: Number((data as any).min_order_value), deliveryPrice: Number((data as any).delivery_price) };
+      const newTier = { id: data.id, minOrderValue: Number(data.min_order_value), deliveryPrice: Number(data.delivery_price) };
       setDeliveryTiers(prev => [...prev, newTier].sort((a, b) => a.minOrderValue - b.minOrderValue));
       return { success: true };
-    } catch (err: any) {
+    } catch (err) {
       toast({ title: 'خطأ', description: 'فشل في إضافة شريحة التوصيل', variant: 'destructive' });
-      return { success: false, error: err.message };
+      return { success: false, error: (err instanceof Error ? err.message : String(err)) };
     }
   };
 
@@ -166,42 +167,21 @@ export const useDeliveryPrices = () => {
   const deleteDeliveryTier = async (id: string) => {
     try {
       const { error: deleteError } = await supabase
-        .from('delivery_tiers' as any)
+        .from('delivery_tiers')
         .delete()
         .eq('id', id);
       if (deleteError) throw deleteError;
       setDeliveryTiers(prev => prev.filter(t => t.id !== id));
       return { success: true };
-    } catch (err: any) {
+    } catch (err) {
       toast({ title: 'خطأ', description: 'فشل في حذف شريحة التوصيل', variant: 'destructive' });
-      return { success: false, error: err.message };
+      return { success: false, error: (err instanceof Error ? err.message : String(err)) };
     }
   };
 
   // Calculate delivery price based on order value and province
-  const getDeliveryPrice = (province: string, orderValue?: number): number => {
-    // Check for province exception first
-    const exception = deliveryPrices.find(d => d.province === province && d.isException);
-    if (exception) {
-      return exception.price;
-    }
-
-    // Use tiered pricing based on order value
-    if (orderValue !== undefined && deliveryTiers.length > 0) {
-      // Find the highest tier that the order value qualifies for
-      let applicableTier = deliveryTiers[0];
-      for (const tier of deliveryTiers) {
-        if (orderValue >= tier.minOrderValue) {
-          applicableTier = tier;
-        }
-      }
-      return applicableTier?.deliveryPrice ?? 5000;
-    }
-
-    // Fallback to province-specific price
-    const found = deliveryPrices.find(d => d.province === province);
-    return found?.price ?? 5000;
-  };
+  const getDeliveryPrice = (province: string, orderValue?: number) =>
+    deliveryFee(province, orderValue, deliveryPrices, deliveryTiers);
 
   useEffect(() => {
     fetchDeliveryPrices();

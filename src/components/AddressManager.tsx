@@ -9,6 +9,7 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogDescription,
 } from '@/components/ui/dialog';
 import {
   Select,
@@ -17,6 +18,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import {
+  AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction,
+} from '@/components/ui/alert-dialog';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useAddresses } from '@/hooks/useAddresses';
 
@@ -28,7 +33,7 @@ import { useToast } from '@/hooks/use-toast';
 interface AddressManagerProps {
   selectable?: boolean;
   selectedId?: string;
-  onSelect?: (address: DeliveryAddress) => void;
+  onSelect?: (address: DeliveryAddress | undefined) => void;
 }
 
 const AddressManager: React.FC<AddressManagerProps> = ({
@@ -45,13 +50,13 @@ const AddressManager: React.FC<AddressManagerProps> = ({
     addAddress, 
     updateAddress, 
     deleteAddress, 
-    setDefaultAddress, 
-    getDefaultAddress 
+    setDefaultAddress,
   } = useAddresses();
   
   
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingAddress, setEditingAddress] = useState<DeliveryAddress | null>(null);
+  const [pendingRemoval, setPendingRemoval] = useState<DeliveryAddress | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   
   const [formData, setFormData] = useState({
@@ -63,15 +68,12 @@ const AddressManager: React.FC<AddressManagerProps> = ({
     isDefault: false,
   });
 
-  // Auto-select default address when addresses load
+  // An edited or removed address must not leave a stale copy in checkout.
   useEffect(() => {
-    if (selectable && addresses.length > 0 && !selectedId) {
-      const defaultAddr = getDefaultAddress();
-      if (defaultAddr && onSelect) {
-        onSelect(defaultAddr);
-      }
-    }
-  }, [addresses, selectable, selectedId]);
+    if (!selectable || loading) return;
+    const selected = addresses.find(a => a.id === selectedId);
+    onSelect?.(selected ?? addresses.find(a => a.isDefault) ?? addresses[0]);
+  }, [addresses, loading, selectable, selectedId, onSelect]);
 
   const resetForm = () => {
     setFormData({
@@ -104,7 +106,8 @@ const AddressManager: React.FC<AddressManagerProps> = ({
   };
 
   const handleSubmit = async () => {
-    if (!formData.name || !formData.phone || !formData.province) {
+    if (isSaving) return;
+    if (!formData.name.trim() || !formData.phone.trim() || !formData.province || !formData.nearestLandmark.trim()) {
       toast({
         title: t('error'),
         description: t('requiredFields'),
@@ -189,12 +192,12 @@ const AddressManager: React.FC<AddressManagerProps> = ({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap gap-2 items-center justify-between">
         <div className="flex items-center gap-2">
           <MapPin size={20} className="text-primary" />
-          <h3 className="font-bold">{t('deliveryAddresses')}</h3>
+          <h3 className="text-lg font-extrabold">{t('deliveryAddresses')}</h3>
         </div>
-        <Button 
+        {addresses.length > 0 && <Button
           variant="outline" 
           size="sm" 
           onClick={openAddDialog}
@@ -203,7 +206,7 @@ const AddressManager: React.FC<AddressManagerProps> = ({
         >
           <Plus size={16} />
           {t('addAddress')}
-        </Button>
+        </Button>}
       </div>
 
       {addresses.length === 0 ? (
@@ -218,104 +221,90 @@ const AddressManager: React.FC<AddressManagerProps> = ({
           </CardContent>
         </Card>
       ) : (
-        <div className="grid gap-3">
+        <div className={`grid gap-3 ${addresses.length > 1 ? 'sm:grid-cols-2' : ''} ${!selectable && addresses.length > 2 ? 'lg:grid-cols-3' : ''}`}>
           {addresses.map((address) => (
-            <Card 
+            <div
               key={address.id}
-              className={`cursor-pointer transition-all ${
-                selectable && selectedId === address.id 
-                  ? 'border-primary border-2' 
-                  : 'hover:border-primary/50'
-              }`}
-              style={{ borderRadius: '20px' }}
-              onClick={() => selectable && onSelect?.(address)}
+              className={`flex flex-col min-w-0 rounded-2xl border transition-colors ${selectable && selectedId === address.id
+                ? 'border-primary bg-primary/5 ring-1 ring-primary' : 'bg-background/60'}`}
             >
-              <CardContent className="p-4">
-                <div className="flex items-start justify-between">
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2 mb-2">
-                      <span className="font-bold">{address.name}</span>
-                      {address.isDefault && (
-                        <span 
-                          className="text-xs bg-primary/10 text-primary px-2 py-0.5"
-                          style={{ borderRadius: '10px' }}
-                        >
-                          {t('defaultAddress')}
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-sm text-muted-foreground">{address.phone}</p>
-                    <p className="text-sm mt-1">
-                      {address.province} - {address.nearestLandmark}
-                    </p>
-                    {address.fullAddress && (
-                      <p className="text-sm text-muted-foreground mt-1">{address.fullAddress}</p>
-                    )}
-                  </div>
-                  
-                  <div className="flex items-center gap-1">
-                    {selectable && selectedId === address.id && (
-                      <Check size={20} className="text-primary ml-2" />
-                    )}
-                    {!address.isDefault && (
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleSetDefault(address.id);
-                        }}
-                        title={t('setAsDefault')}
-                      >
-                        <Check size={16} className="text-muted-foreground" />
-                      </Button>
-                    )}
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-8 w-8"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        openEditDialog(address);
-                      }}
-                    >
-                      <Pencil size={16} />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-8 w-8 text-destructive hover:text-destructive"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleDelete(address.id);
-                      }}
-                    >
-                      <Trash2 size={16} />
-                    </Button>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
+              <label className={`flex-1 p-4 pb-3 ${selectable ? 'cursor-pointer' : ''}`}>
+                <span className="flex items-center flex-wrap gap-2 mb-2">
+                  {selectable && (
+                    <input
+                      type="radio" name="deliveryAddress" className="size-4 accent-primary"
+                      aria-label={`${address.name} ${address.province} ${address.nearestLandmark}`}
+                      checked={selectedId === address.id}
+                      onChange={() => onSelect?.(address)}
+                    />
+                  )}
+                  <span className="font-extrabold break-words min-w-0">{address.name}</span>
+                  {address.isDefault && (
+                    <span className="ms-auto text-xs font-bold rounded-full bg-primary/10 text-primary px-2 py-1">
+                      {t('defaultAddress')}
+                    </span>
+                  )}
+                </span>
+                <span className="block text-sm text-muted-foreground break-words"><bdi dir="ltr">{address.phone}</bdi></span>
+                <span className="block mt-1 break-words">{address.province} · {address.nearestLandmark}</span>
+                {address.fullAddress && <span className="block text-sm text-muted-foreground break-words">{address.fullAddress}</span>}
+              </label>
+              <div className="mx-3 border-t flex items-center justify-end gap-1 py-1 flex-wrap">
+                {!address.isDefault && (
+                  <Button variant="ghost" size="sm" className="me-auto px-1.5 gap-1 text-primary"
+                    onClick={() => handleSetDefault(address.id)}>
+                    <Check size={15} /> {t('setAsDefault')}
+                  </Button>
+                )}
+                <Button variant="ghost" size="icon" className="size-9 rounded-lg"
+                  aria-label={t('editAddress')} onClick={() => openEditDialog(address)}>
+                  <Pencil size={16} />
+                </Button>
+                <Button variant="ghost" size="icon" aria-label={t('delete')}
+                  className="size-9 rounded-lg text-rose-700 dark:text-rose-300"
+                  onClick={() => setPendingRemoval(address)}>
+                  <Trash2 size={16} />
+                </Button>
+              </div>
+            </div>
           ))}
         </div>
       )}
 
-      {/* Add/Edit Dialog */}
+      <AlertDialog open={!!pendingRemoval} onOpenChange={open => { if (!open) setPendingRemoval(null); }}>
+        <AlertDialogContent className="rounded-3xl w-[calc(100%-2rem)]">
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t('declineAddress')}</AlertDialogTitle>
+            <AlertDialogDescription className="break-words">
+              {pendingRemoval?.name} · {pendingRemoval?.province} · {pendingRemoval?.nearestLandmark}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t('cancel')}</AlertDialogCancel>
+            <AlertDialogAction className="bg-rose-700 hover:bg-rose-800 text-white"
+              onClick={() => pendingRemoval && handleDelete(pendingRemoval.id)}>
+              {t('delete')}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent style={{ borderRadius: '25px' }} className="max-w-md">
-          <DialogHeader>
+        <DialogContent style={{ borderRadius: '25px' }} className="max-w-md w-[calc(100%-2rem)] max-h-[90dvh] overflow-y-auto">
+          <DialogHeader className="px-5">
             <DialogTitle className="flex items-center gap-2">
               <Cloud size={20} className="text-primary fill-primary/20" />
               {editingAddress ? t('editAddress') : t('addNewAddress')}
             </DialogTitle>
+            <DialogDescription className="sr-only">{t('requiredFields')}</DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-4 py-4">
+          <form className="space-y-4 [&_input]:text-base [&_input]:h-11" onSubmit={event => { event.preventDefault(); handleSubmit(); }}>
             <div>
               <Label htmlFor="addr-name">{t('fullName')} *</Label>
               <Input
                 id="addr-name"
+                required
+                autoComplete="name"
                 value={formData.name}
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                 placeholder={t('fullName')}
@@ -328,6 +317,9 @@ const AddressManager: React.FC<AddressManagerProps> = ({
               <Label htmlFor="addr-phone">{t('phone')} *</Label>
               <Input
                 id="addr-phone"
+                inputMode="tel"
+                required
+                autoComplete="tel"
                 value={formData.phone}
                 onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                 placeholder="07xxxxxxxx"
@@ -343,7 +335,7 @@ const AddressManager: React.FC<AddressManagerProps> = ({
                 value={formData.province}
                 onValueChange={(value) => setFormData({ ...formData, province: value })}
               >
-                <SelectTrigger className="mt-1" style={{ borderRadius: '15px' }}>
+                <SelectTrigger id="addr-province" className="mt-1" style={{ borderRadius: '15px' }}>
                   <SelectValue placeholder={t('selectProvince')} />
                 </SelectTrigger>
                 <SelectContent style={{ borderRadius: '15px' }}>
@@ -360,6 +352,7 @@ const AddressManager: React.FC<AddressManagerProps> = ({
               <Label htmlFor="addr-landmark">{t('nearestLandmark')} *</Label>
               <Input
                 id="addr-landmark"
+                required
                 value={formData.nearestLandmark}
                 onChange={(e) => setFormData({ ...formData, nearestLandmark: e.target.value })}
                 placeholder={t('landmarkExample')}
@@ -394,8 +387,8 @@ const AddressManager: React.FC<AddressManagerProps> = ({
             </div>
 
             <Button 
-              onClick={handleSubmit} 
-              className="w-full"
+              type="submit"
+              className="w-full h-12 text-base font-bold"
               style={{ borderRadius: '20px' }}
               disabled={isSaving}
             >
@@ -408,7 +401,7 @@ const AddressManager: React.FC<AddressManagerProps> = ({
                 editingAddress ? t('saveChanges') : t('saveAddress')
               )}
             </Button>
-          </div>
+          </form>
         </DialogContent>
       </Dialog>
     </div>

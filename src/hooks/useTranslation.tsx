@@ -12,14 +12,14 @@ export const useTranslation = () => {
     try {
       setTranslating(true);
       
-      const { data, error } = await supabase.functions.invoke('translate-text', {
+      const { data, error } = await supabase.functions.invoke<{ translatedText?: string }>('translate-text', {
         body: { text, targetLanguage }
       });
 
       if (error) throw error;
 
       return data?.translatedText || text;
-    } catch (err: any) {
+    } catch (err) {
       console.error('Translation error:', err);
       toast({
         title: 'خطأ في الترجمة',

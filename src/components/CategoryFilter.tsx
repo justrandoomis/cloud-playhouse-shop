@@ -1,8 +1,5 @@
-import { Cloud, Sparkles } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
+import { Boxes, Cloud, Gamepad2, Gem, KeyRound, LayoutGrid, Mouse, Rabbit, Shirt, ShoppingBag, ToyBrick } from 'lucide-react';
 import { useCategories } from '@/hooks/useCategories';
-import { Skeleton } from '@/components/ui/skeleton';
 import { useLanguage } from '@/context/LanguageContext';
 import { useCategoryTranslation } from '@/hooks/useCategoryTranslation';
 
@@ -11,66 +8,34 @@ interface CategoryFilterProps {
   onSelectCategory: (category: string | null) => void;
 }
 
-const CategoryFilter = ({ selectedCategory, onSelectCategory }: CategoryFilterProps) => {
+const categoryIcons: Record<string, typeof Cloud> = {
+  'بلشيز': Rabbit, 'ملابس': Shirt, 'فيكرات': Boxes, 'ميداليات': KeyRound,
+  'حقائب': ShoppingBag, 'ماوس باد': Mouse, 'اوربيز': Gem, 'ماينكرافت': ToyBrick, 'ألعاب': Gamepad2,
+};
+
+export default function CategoryFilter({ selectedCategory, onSelectCategory }: CategoryFilterProps) {
   const { language, t } = useLanguage();
   const { categories, loading } = useCategories();
   const { getTranslatedName } = useCategoryTranslation(categories, language);
-
-  // Reserve minimum height to prevent layout shift
-  const minHeight = 'min-h-[72px]';
-
-  if (loading) {
-    return (
-      <div className={`mb-8 ${minHeight}`}>
-        <div className="flex gap-3 pb-4">
-          {[1, 2, 3, 4, 5].map((i) => (
-            <Skeleton 
-              key={i} 
-              className="h-12 w-24 shrink-0" 
-              style={{ borderRadius: '60% 40% 60% 40% / 50% 60% 40% 50%' }}
-            />
-          ))}
-        </div>
-      </div>
-    );
-  }
+  const filters = [{ id: 'all', name: null, label: t('allCategories'), icon: LayoutGrid },
+    ...categories.map(category => ({
+      id: category.id, name: category.name, label: getTranslatedName(category),
+      icon: categoryIcons[category.name.trim()] ?? Cloud,
+    }))];
 
   return (
-    <div className={`mb-8 ${minHeight}`}>
-      <ScrollArea className="w-full whitespace-nowrap">
-        <div className="flex gap-3 pb-4">
-          {/* All Category */}
-          <Button
-            variant={selectedCategory === null ? "default" : "outline"}
-            onClick={() => onSelectCategory(null)}
-            className="relative flex items-center gap-2 px-6 py-6 rounded-2xl min-w-[100px] transition-all duration-300 hover:scale-105"
-            style={{
-              borderRadius: '60% 40% 60% 40% / 50% 60% 40% 50%',
-            }}
-          >
-            <Sparkles size={18} className={selectedCategory === null ? "fill-primary-foreground/30" : "fill-primary/30 text-primary"} />
-            <span>{t('allCategories')}</span>
-          </Button>
-          
-          {categories.map((category) => (
-            <Button
-              key={category.id}
-              variant={selectedCategory === category.name ? "default" : "outline"}
-              onClick={() => onSelectCategory(category.name)}
-              className="relative flex items-center gap-2 px-6 py-6 min-w-[120px] transition-all duration-300 hover:scale-105"
-              style={{
-                borderRadius: '40% 60% 40% 60% / 50% 40% 60% 50%',
-              }}
-            >
-              <Cloud size={18} className={selectedCategory === category.name ? "fill-primary-foreground/30" : "fill-primary/30 text-primary"} />
-              <span>{getTranslatedName(category)}</span>
-            </Button>
-          ))}
-        </div>
-        <ScrollBar orientation="horizontal" className="invisible" />
-      </ScrollArea>
+    <div role="group" aria-label={t('allCategories')} className="category-strip flex gap-2 overflow-x-auto py-2">
+      {filters.map(({ id, name, label, icon: Icon }) => (
+        <button key={id} type="button" aria-pressed={name === selectedCategory}
+          onClick={e => {
+            onSelectCategory(name);
+            e.currentTarget.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+          }}
+          className="flex h-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full border bg-card px-4 text-sm font-bold transition-colors hover:border-primary aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground lg:grow">
+          <Icon size={17} aria-hidden />{label}
+        </button>
+      ))}
+      {loading && <div aria-hidden className="h-11 grow animate-pulse rounded-full bg-muted" />}
     </div>
   );
-};
-
-export default CategoryFilter;
+}

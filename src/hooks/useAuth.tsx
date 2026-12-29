@@ -1,155 +1,22 @@
-import { useState, useEffect, createContext, useContext, ReactNode } from 'react';
-import { User, Session } from '@supabase/supabase-js';
-import { supabase } from '@/integrations/supabase/client';
+import { createContext, useContext } from 'react';
+import type { User, Session } from '@supabase/supabase-js';
 
 interface AuthContextType {
   user: User | null;
   session: Session | null;
   isAdmin: boolean;
+  checkingAdmin: boolean;
+  adminCheckFailed: boolean;
+  retryAdminCheck: () => void;
   isLoading: boolean;
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
   signUp: (email: string, password: string, fullName: string) => Promise<{ error: Error | null }>;
   signInWithPhone: (phone: string, password: string) => Promise<{ error: Error | null }>;
-  signUpWithPhone: (phone: string, password: string, fullName: string) => Promise<{ error: Error | null }>;
-  signOut: () => Promise<void>;
+  signUpWithPhone: (phone: string, password: string, fullName: string) => Promise<{ error: Error | null; signedIn: boolean }>;
+  signOut: () => Promise<{ error: Error | null }>;
 }
 
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
-
-export const AuthProvider = ({ children }: { children: ReactNode }) => {
-  const [user, setUser] = useState<User | null>(null);
-  const [session, setSession] = useState<Session | null>(null);
-  const [isAdmin, setIsAdmin] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
-
-  const checkAdminRole = async (userId: string) => {
-    const { data, error } = await supabase
-      .from('user_roles')
-      .select('role')
-      .eq('user_id', userId)
-      .eq('role', 'admin')
-      .maybeSingle();
-    
-    return !error && data !== null;
-  };
-
-  useEffect(() => {
-    // Set up auth state listener FIRST
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (event, session) => {
-        setSession(session);
-        setUser(session?.user ?? null);
-        
-        // Defer admin check with setTimeout
-        if (session?.user) {
-          setTimeout(() => {
-            checkAdminRole(session.user.id).then(setIsAdmin);
-          }, 0);
-        } else {
-          setIsAdmin(false);
-        }
-      }
-    );
-
-    // THEN check for existing session
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setUser(session?.user ?? null);
-      
-      if (session?.user) {
-        checkAdminRole(session.user.id).then(setIsAdmin);
-      }
-      setIsLoading(false);
-    });
-
-    return () => subscription.unsubscribe();
-  }, []);
-
-  const signIn = async (email: string, password: string) => {
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    return { error: error as Error | null };
-  };
-
-  const signUp = async (email: string, password: string, fullName: string) => {
-    const redirectUrl = `${window.location.origin}/`;
-    
-    const { error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        emailRedirectTo: redirectUrl,
-        data: { full_name: fullName },
-      },
-    });
-    return { error: error as Error | null };
-  };
-
-  // Convert Iraqi phone to email format for auth
-  const normalizeIraqiPhone = (phone: string): string => {
-    let normalized = phone.replace(/\D/g, '');
-    if (normalized.startsWith('964')) {
-      normalized = normalized.slice(3);
-    }
-    if (normalized.startsWith('0')) {
-      normalized = normalized.slice(1);
-    }
-    return normalized;
-  };
-
-  const phoneToEmail = (phone: string): string => {
-    const normalized = normalizeIraqiPhone(phone);
-    return `${normalized}@phone.local`;
-  };
-
-  const signInWithPhone = async (phone: string, password: string) => {
-    const email = phoneToEmail(phone);
-    const { error } = await supabase.auth.signInWithPassword({ 
-      email, 
-      password 
-    });
-    return { error: error as Error | null };
-  };
-
-  const signUpWithPhone = async (phone: string, password: string, fullName: string) => {
-    const email = phoneToEmail(phone);
-    const normalizedPhone = normalizeIraqiPhone(phone);
-    const redirectUrl = `${window.location.origin}/`;
-    
-    const { error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        emailRedirectTo: redirectUrl,
-        data: { 
-          full_name: fullName,
-          phone: `964${normalizedPhone}` 
-        },
-      },
-    });
-    return { error: error as Error | null };
-  };
-
-  const signOut = async () => {
-    await supabase.auth.signOut();
-    setIsAdmin(false);
-  };
-
-  return (
-    <AuthContext.Provider value={{
-      user,
-      session,
-      isAdmin,
-      isLoading,
-      signIn,
-      signUp,
-      signInWithPhone,
-      signUpWithPhone,
-      signOut,
-    }}>
-      {children}
-    </AuthContext.Provider>
-  );
-};
+export const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const useAuth = () => {
   const context = useContext(AuthContext);

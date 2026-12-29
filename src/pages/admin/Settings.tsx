@@ -61,7 +61,9 @@ import { useProducts } from '@/hooks/useProducts';
 import { useImageUpload } from '@/hooks/useImageUpload';
 import { useMusic } from '@/hooks/useMusic';
 import { useNotifications } from '@/hooks/useNotifications';
-import { useRegisteredUsers } from '@/hooks/useRegisteredUsers';
+import { supabase } from '@/integrations/supabase/client';
+import { resolveNotificationRecipient } from '@/lib/notifications';
+import { showBrowserNotification } from '@/lib/serviceWorker';
 import { useDiscountTiers } from '@/hooks/useDiscountTiers';
 
 // Removed local Notification interface - now using DB-backed notifications
@@ -74,8 +76,7 @@ const Settings = () => {
   const { products } = useProducts(true);
   const { uploadImage, uploading } = useImageUpload();
   const { tracks, addTrack, deleteTrack, fetchTracks } = useMusic();
-  const { notifications: dbNotifications, sendNotification, loading: notificationsLoading } = useNotifications();
-  const { users: registeredUsers } = useRegisteredUsers();
+  const { notifications: dbNotifications, sendNotification, loading: notificationsLoading } = useNotifications(true);
   const { discountTiers: dTiers, addDiscountTier, deleteDiscountTier: deleteDiscTier } = useDiscountTiers();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const musicFileInputRef = useRef<HTMLInputElement>(null);
@@ -120,7 +121,7 @@ const Settings = () => {
     title: '',
     message: '',
     target: 'all' as 'all' | 'specific',
-    targetUserId: '',
+    phone: '',
   });
 
   // Music state
@@ -307,33 +308,31 @@ const Settings = () => {
   };
 
   const handleSendNotification = async () => {
-    if (!newNotification.title || !newNotification.message) {
+    const { title, message, target, phone } = newNotification;
+    if (!title.trim() || !message.trim()) {
       toast({ title: 'خطأ', description: 'يرجى ملء الحقول المطلوبة', variant: 'destructive' });
       return;
     }
+
     setSendingNotification(true);
-    
-    const targetUserId = newNotification.target === 'specific' ? newNotification.targetUserId || null : null;
-    const result = await sendNotification(
-      newNotification.title,
-      newNotification.message,
-      'system',
-      targetUserId
-    );
-    
-    setSendingNotification(false);
-    if (result.success) {
-      setNewNotification({ title: '', message: '', target: 'all', targetUserId: '' });
+    try {
+      const recipient = await resolveNotificationRecipient(target, phone, async phones => {
+        const { data, error } = await supabase.from('profiles').select('user_id').in('phone', phones).limit(2);
+        if (error) throw new Error('تعذّر البحث عن المستخدم. حاول مرة أخرى.');
+        return data;
+      });
+      const result = await sendNotification(title, message, 'system', recipient);
+      if (!result.success) return;
+
+      setNewNotification({ title: '', message: '', target: 'all', phone: '' });
       setNotificationDialogOpen(false);
       toast({ title: 'تم إرسال الإشعار بنجاح' });
-      
-      // Also send browser notification if granted
-      if ('Notification' in window && Notification.permission === 'granted') {
-        new Notification(newNotification.title, {
-          body: newNotification.message,
-          icon: '/logo.png',
-        });
-      }
+      void showBrowserNotification('Cute Smile', 'تم إرسال الإشعار بنجاح');
+    } catch (error) {
+      const description = error instanceof Error ? error.message : 'تعذّر إرسال الإشعار';
+      toast({ title: 'خطأ', description, variant: 'destructive' });
+    } finally {
+      setSendingNotification(false);
     }
   };
 
@@ -352,7 +351,7 @@ const Settings = () => {
 
   return (
     <div>
-      <div className="flex items-center gap-3 mb-6">
+      <div className="admin-heading flex items-center gap-3 mb-6">
         <div className="p-3 bg-primary/10" style={{ borderRadius: '60% 40% 60% 40% / 50% 60% 40% 50%' }}>
           <SettingsIcon size={24} className="text-primary" />
         </div>
@@ -362,31 +361,31 @@ const Settings = () => {
         </div>
       </div>
 
-      <Tabs defaultValue="delivery" className="space-y-6">
+      <Tabs dir="rtl" defaultValue="delivery" className="space-y-6">
         <TabsList className="grid grid-cols-6 w-full" style={{ borderRadius: '20px' }}>
           <TabsTrigger value="delivery" className="gap-2" style={{ borderRadius: '15px' }}>
             <Truck size={16} />
-            <span className="hidden sm:inline">التوصيل</span>
+            <span>التوصيل</span>
           </TabsTrigger>
           <TabsTrigger value="discounts" className="gap-2" style={{ borderRadius: '15px' }}>
             <Percent size={16} />
-            <span className="hidden sm:inline">الخصومات</span>
+            <span>الخصومات</span>
           </TabsTrigger>
           <TabsTrigger value="coupons" className="gap-2" style={{ borderRadius: '15px' }}>
             <Tag size={16} />
-            <span className="hidden sm:inline">الكوبونات</span>
+            <span>الكوبونات</span>
           </TabsTrigger>
           <TabsTrigger value="banners" className="gap-2" style={{ borderRadius: '15px' }}>
             <Megaphone size={16} />
-            <span className="hidden sm:inline">الإعلانات</span>
+            <span>الإعلانات</span>
           </TabsTrigger>
           <TabsTrigger value="music" className="gap-2" style={{ borderRadius: '15px' }}>
             <Music size={16} />
-            <span className="hidden sm:inline">الموسيقى</span>
+            <span>الموسيقى</span>
           </TabsTrigger>
           <TabsTrigger value="notifications" className="gap-2" style={{ borderRadius: '15px' }}>
             <Bell size={16} />
-            <span className="hidden sm:inline">الإشعارات</span>
+            <span>الإشعارات</span>
           </TabsTrigger>
         </TabsList>
 
@@ -412,7 +411,7 @@ const Settings = () => {
                         {tier.deliveryPrice === 0 ? 'مجاني' : `${tier.deliveryPrice.toLocaleString()} د.ع`}
                       </span>
                     </div>
-                    <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => deleteDeliveryTier(tier.id)}>
+                    <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" aria-label="حذف شريحة التوصيل" onClick={() => deleteDeliveryTier(tier.id)}>
                       <Trash2 size={14} />
                     </Button>
                   </div>
@@ -426,7 +425,7 @@ const Settings = () => {
                     <Label>سعر التوصيل (د.ع)</Label>
                     <Input type="number" value={newTierPrice} onChange={(e) => setNewTierPrice(e.target.value)} placeholder="0 = مجاني" dir="ltr" className="mt-1" style={{ borderRadius: '12px' }} />
                   </div>
-                  <Button onClick={handleAddTier} style={{ borderRadius: '12px' }}>
+                  <Button aria-label="إضافة شريحة توصيل" onClick={handleAddTier} style={{ borderRadius: '12px' }}>
                     <Plus size={18} />
                   </Button>
                 </div>
@@ -450,7 +449,7 @@ const Settings = () => {
                       <span className="mx-2 text-muted-foreground">←</span>
                       <span className="font-bold text-warning">{dp.price.toLocaleString()} د.ع (ثابت)</span>
                     </div>
-                    <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => removeProvinceException(dp.province)}>
+                    <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" aria-label="حذف الاستثناء" onClick={() => removeProvinceException(dp.province)}>
                       <Trash2 size={14} />
                     </Button>
                   </div>
@@ -471,7 +470,7 @@ const Settings = () => {
                     <Label>سعر التوصيل (د.ع)</Label>
                     <Input type="number" value={exceptionPrice} onChange={(e) => setExceptionPrice(e.target.value)} placeholder="0" dir="ltr" className="mt-1" style={{ borderRadius: '12px' }} />
                   </div>
-                  <Button onClick={handleAddException} style={{ borderRadius: '12px' }}>
+                  <Button aria-label="إضافة استثناء محافظة" onClick={handleAddException} style={{ borderRadius: '12px' }}>
                     <Plus size={18} />
                   </Button>
                 </div>
@@ -502,7 +501,7 @@ const Settings = () => {
                       {tier.discountFixed > 0 && `${tier.discountFixed.toLocaleString()} د.ع`}
                     </span>
                   </div>
-                  <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => deleteDiscTier(tier.id)}>
+                  <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" aria-label="حذف شريحة الخصم" onClick={() => deleteDiscTier(tier.id)}>
                     <Trash2 size={14} />
                   </Button>
                 </div>
@@ -557,7 +556,7 @@ const Settings = () => {
                     إضافة كوبون
                   </Button>
                 </DialogTrigger>
-                <DialogContent style={{ borderRadius: '25px' }}>
+                <DialogContent data-admin-dialog="" dir="rtl" lang="ar" style={{ borderRadius: '25px' }}>
                   <DialogHeader>
                     <DialogTitle>إضافة كوبون جديد</DialogTitle>
                   </DialogHeader>
@@ -623,7 +622,7 @@ const Settings = () => {
                         <AlertDialogTrigger asChild>
                           <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive"><Trash2 size={18} /></Button>
                         </AlertDialogTrigger>
-                        <AlertDialogContent style={{ borderRadius: '25px' }}>
+                        <AlertDialogContent data-admin-dialog="" dir="rtl" lang="ar" style={{ borderRadius: '25px' }}>
                           <AlertDialogHeader>
                             <AlertDialogTitle>حذف الكوبون</AlertDialogTitle>
                             <AlertDialogDescription>هل أنت متأكد من حذف كوبون "{coupon.code}"؟</AlertDialogDescription>
@@ -664,7 +663,7 @@ const Settings = () => {
                     إضافة إعلان
                   </Button>
                 </DialogTrigger>
-                <DialogContent style={{ borderRadius: '25px' }} className="max-w-md">
+                <DialogContent data-admin-dialog="" dir="rtl" lang="ar" style={{ borderRadius: '25px' }} className="max-w-md">
                   <DialogHeader>
                     <DialogTitle>{editingBanner ? 'تعديل الإعلان' : 'إضافة إعلان جديد'}</DialogTitle>
                   </DialogHeader>
@@ -759,7 +758,7 @@ const Settings = () => {
                               <AlertDialogTrigger asChild>
                                 <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive"><Trash2 size={18} /></Button>
                               </AlertDialogTrigger>
-                              <AlertDialogContent style={{ borderRadius: '25px' }}>
+                              <AlertDialogContent data-admin-dialog="" dir="rtl" lang="ar" style={{ borderRadius: '25px' }}>
                                 <AlertDialogHeader>
                                   <AlertDialogTitle>حذف الإعلان</AlertDialogTitle>
                                   <AlertDialogDescription>هل أنت متأكد من حذف إعلان "{banner.title}"؟</AlertDialogDescription>
@@ -800,7 +799,7 @@ const Settings = () => {
                     إرسال إشعار
                   </Button>
                 </DialogTrigger>
-                <DialogContent style={{ borderRadius: '25px' }}>
+                <DialogContent data-admin-dialog="" dir="rtl" lang="ar" style={{ borderRadius: '25px' }}>
                   <DialogHeader>
                     <DialogTitle>إرسال إشعار جديد</DialogTitle>
                   </DialogHeader>
@@ -816,7 +815,7 @@ const Settings = () => {
                     <div>
                       <Label>إرسال إلى</Label>
                       <div className="flex gap-3 mt-2">
-                        <Button type="button" variant={newNotification.target === 'all' ? 'default' : 'outline'} className="flex-1 gap-2" onClick={() => setNewNotification({ ...newNotification, target: 'all', targetUserId: '' })} style={{ borderRadius: '12px' }}>
+                        <Button type="button" variant={newNotification.target === 'all' ? 'default' : 'outline'} className="flex-1 gap-2" onClick={() => setNewNotification({ ...newNotification, target: 'all', phone: '' })} style={{ borderRadius: '12px' }}>
                           <Users size={18} />
                           جميع المستخدمين
                         </Button>
@@ -828,8 +827,8 @@ const Settings = () => {
                     </div>
                     {newNotification.target === 'specific' && (
                       <div>
-                        <Label>رقم هاتف المستخدم</Label>
-                        <Input value={newNotification.targetUserId} onChange={(e) => setNewNotification({ ...newNotification, targetUserId: e.target.value })} placeholder="07xxxxxxxxx" className="mt-1" dir="ltr" style={{ borderRadius: '12px' }} />
+                        <Label htmlFor="recipient-phone">رقم هاتف المستخدم</Label>
+                        <Input id="recipient-phone" type="tel" value={newNotification.phone} onChange={(e) => setNewNotification({ ...newNotification, phone: e.target.value })} placeholder="07xxxxxxxxx" className="mt-1" dir="ltr" style={{ borderRadius: '12px' }} />
                       </div>
                     )}
                     <Button onClick={handleSendNotification} disabled={sendingNotification} className="w-full gap-2" style={{ borderRadius: '15px' }}>

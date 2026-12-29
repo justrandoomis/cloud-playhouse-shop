@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react';
+import { useLanguage } from '@/context/LanguageContext';
+import { imageFallback } from '@/lib/imageOptimization';
 import { Package2 } from 'lucide-react';
 import { Bundle, Product } from '@/types';
 import { useBundles } from '@/hooks/useBundles';
@@ -18,6 +20,7 @@ const BundleCard = ({
   products: Product[];
   onOpen: () => void;
 }) => {
+  const { t } = useLanguage();
   const items = bundle.productIds
     .map(id => products.find(p => p.id === id))
     .filter(Boolean) as Product[];
@@ -44,7 +47,7 @@ const BundleCard = ({
             alt={bundle.title}
             className={`w-full h-full object-cover transition-transform duration-300 group-hover:scale-105 ${isOutOfStock ? 'grayscale opacity-60' : ''}`}
             loading="lazy"
-            onError={(e) => { (e.currentTarget as HTMLImageElement).src = '/logo.png'; }}
+            onError={e => imageFallback(e.currentTarget)}
           />
           <div className="absolute top-1.5 right-1.5 bg-primary/90 backdrop-blur text-primary-foreground text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1">
             <Package2 size={10} />
@@ -58,7 +61,7 @@ const BundleCard = ({
           {isOutOfStock && (
             <div className="absolute inset-0 flex items-center justify-center bg-black/40">
               <span className="bg-destructive text-destructive-foreground text-[10px] font-bold px-3 py-1 rounded-full">
-                نفد المخزون
+                {t('outOfStock')}
               </span>
             </div>
           )}
@@ -66,7 +69,7 @@ const BundleCard = ({
             <p className="text-white text-xs font-semibold truncate">{bundle.title}</p>
             <div className="flex items-baseline gap-1.5 mt-0.5">
               <span className="text-white font-bold text-sm">{bundle.bundlePrice.toLocaleString()}</span>
-              <span className="text-white/70 text-[9px]">د.ع</span>
+              <span className="text-white/70 text-[9px]">{t('currency')}</span>
               {savings > 0 && (
                 <span className="text-white/60 text-[10px] line-through">{originalTotal.toLocaleString()}</span>
               )}
@@ -79,6 +82,7 @@ const BundleCard = ({
 };
 
 const BundlesSection = ({ products }: BundlesSectionProps) => {
+  const { t } = useLanguage();
   const { bundles, loading } = useBundles(false);
   const [selectedBundle, setSelectedBundle] = useState<Bundle | null>(null);
   const [showLogin, setShowLogin] = useState(false);
@@ -95,7 +99,7 @@ const BundlesSection = ({ products }: BundlesSectionProps) => {
       <section className="mb-6">
         <div className="flex items-center gap-2 mb-3 px-1">
           <Package2 size={20} className="text-primary" />
-          <h2 className="text-lg font-bold text-foreground">بندلات</h2>
+          <h2 className="text-lg font-bold text-foreground">{t('bundleList')}</h2>
           <span className="text-xs text-muted-foreground">({visible.length})</span>
         </div>
         <div className="flex gap-3 overflow-x-auto snap-x snap-mandatory pb-2 -mx-2 px-2 scrollbar-hide">

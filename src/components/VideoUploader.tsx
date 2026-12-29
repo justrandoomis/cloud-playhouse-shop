@@ -58,9 +58,9 @@ const VideoUploader = ({ value, onChange }: VideoUploaderProps) => {
       setProgress(100);
       onChange(urlData.publicUrl);
       toast({ title: 'تم رفع الفيديو بنجاح ✅' });
-    } catch (err: any) {
+    } catch (err) {
       console.error('Video upload error:', err);
-      toast({ title: 'فشل رفع الفيديو', description: err.message, variant: 'destructive' });
+      toast({ title: 'فشل رفع الفيديو', description: err instanceof Error ? err.message : undefined, variant: 'destructive' });
     } finally {
       setUploading(false);
       setProgress(0);
